@@ -37,6 +37,12 @@ Usage:
                                      # the selected player has waitingFor input; this is the
                                      # default in multiplayer. Solo defaults to "change".
 
+  tfm.py create --players N [options] # create a game; N is mandatory. Options:
+                                     #   --player NAME[:COLOR]  repeat for named seats
+                                     #   --options FILE|-       merge a partial JSON config
+                                     #   --set PATH=VALUE       repeat; JSON values, dotted paths
+                                     #   --dry-run              print the request without creating
+
 InputResponse shapes (from upstream src/common/inputs/InputResponse.ts):
   {"type":"or","index":N,"response":{...}}      pick option N of an or-tree
   {"type":"option"}                             confirm a leaf option
@@ -59,6 +65,11 @@ from pathlib import Path
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 DEFAULT_BASE_URL = "https://terraforming-mars.herokuapp.com"
 _PLAYER_ID = None
+PLAYER_COLORS = ("red", "green", "yellow", "blue", "black", "purple",
+                 "orange", "pink")
+EXPANSIONS = ("corpera", "promo", "venus", "colonies", "prelude", "prelude2",
+              "turmoil", "community", "ares", "moon", "pathfinders", "ceo",
+              "starwars", "underworld", "deltaProject")
 
 # TileType enum from the open-source app (partial; raw number shown as fallback)
 TILE_TYPES = {
@@ -292,6 +303,261 @@ def fetch_from(base_url, path, request_timeout=30, **params):
 
 def fetch(path, request_timeout=30, **params):
     return fetch_from(base_url(), path, request_timeout=request_timeout, **params)
+
+def default_game_config(player_count):
+    """Conservative create-game request: base cards, Tharsis, no variants."""
+    players = [
+        {
+            "name": "You" if player_count == 1 else f"Player {index + 1}",
+            "color": PLAYER_COLORS[index],
+            "beginner": False,
+            "handicap": 0,
+            "first": index == 0,
+        }
+        for index in range(player_count)
+    ]
+    return {
+        "players": players,
+        "expansions": {name: False for name in EXPANSIONS},
+        "board": "tharsis",
+        "seed": 0.5,
+        "randomFirstPlayer": False,
+        "undoOption": False,
+        "showTimers": True,
+        "fastModeOption": False,
+        "showOtherPlayersVP": False,
+        "aresExtremeVariant": False,
+        "politicalAgendasExtension": "Standard",
+        "solarPhaseOption": False,
+        "removeNegativeGlobalEventsOption": False,
+        "modularMA": False,
+        "draftVariant": False,
+        "initialDraft": False,
+        "preludeDraftVariant": False,
+        "ceosDraftVariant": False,
+        "startingCorporations": 2,
+        "shuffleMapOption": False,
+        "randomMA": "No randomization",
+        "includeFanMA": False,
+        "soloTR": False,
+        "customCorporationsList": [],
+        "bannedCards": [],
+        "includedCards": [],
+        "customColoniesList": [],
+        "customPreludes": [],
+        "requiresMoonTrackCompletion": False,
+        "requiresVenusTrackCompletion": False,
+        "moonStandardProjectVariant": False,
+        "moonStandardProjectVariant1": False,
+        "altVenusBoard": False,
+        "twoCorpsVariant": False,
+        "customCeos": [],
+        "startingCeos": 3,
+        "startingPreludes": 4,
+    }
+
+
+def merge_dict(base, override):
+    """Recursively merge JSON objects; arrays and scalar values replace."""
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            merge_dict(base[key], value)
+        else:
+            base[key] = value
+    return base
+
+
+def set_game_option(config, expression):
+    """Apply a dotted PATH=VALUE override, parsing VALUE as JSON when possible."""
+    if "=" not in expression:
+        sys.exit("--set requires PATH=VALUE")
+    path, raw_value = expression.split("=", 1)
+    keys = path.split(".")
+    if not path or any(not key for key in keys):
+        sys.exit(f"Invalid --set path: {path!r}")
+    try:
+        value = json.loads(raw_value)
+    except json.JSONDecodeError:
+        value = raw_value
+    target = config
+    for key in keys[:-1]:
+        child = target.get(key)
+        if child is None:
+            child = {}
+            target[key] = child
+        if not isinstance(child, dict):
+            sys.exit(f"Cannot set {path!r}: {key!r} is not an object")
+        target = child
+    target[keys[-1]] = value
+
+
+def create_player(spec, index):
+    """Parse NAME[:COLOR], a JSON player object, or an unspecified seat."""
+    player = {}
+    if spec is None:
+        pass
+    elif spec.lstrip().startswith("{"):
+        try:
+            player = json.loads(spec)
+        except json.JSONDecodeError as error:
+            sys.exit(f"Invalid --player JSON: {error}")
+        if not isinstance(player, dict):
+            sys.exit("--player JSON must be an object")
+    else:
+        name = spec
+        prefix, separator, suffix = spec.rpartition(":")
+        if separator and suffix in PLAYER_COLORS:
+            name, player["color"] = prefix, suffix
+        player["name"] = name
+    defaults = {
+        "name": "You" if index == 0 else f"Player {index + 1}",
+        "color": PLAYER_COLORS[index],
+        "beginner": False,
+        "handicap": 0,
+        "first": False,
+    }
+    defaults.update(player)
+    return defaults
+
+
+def validate_game_config(config, player_count):
+    """Validate participant invariants while leaving game options extensible."""
+    players = config.get("players")
+    if not isinstance(players, list) or len(players) != player_count:
+        sys.exit(f"Game config must contain exactly {player_count} players")
+    normalized = []
+    for index, player in enumerate(players):
+        if not isinstance(player, dict):
+            sys.exit(f"Player {index + 1} must be a JSON object")
+        player = create_player(json.dumps(player), index)
+        if not isinstance(player["name"], str) or not player["name"].strip():
+            sys.exit(f"Player {index + 1} needs a nonempty name")
+        if player["color"] not in PLAYER_COLORS:
+            sys.exit(f"Player {index + 1} has invalid color {player['color']!r}")
+        if not isinstance(player["beginner"], bool):
+            sys.exit(f"Player {index + 1} beginner must be true or false")
+        if not isinstance(player["handicap"], (int, float)):
+            sys.exit(f"Player {index + 1} handicap must be numeric")
+        if not isinstance(player["first"], bool):
+            sys.exit(f"Player {index + 1} first must be true or false")
+        normalized.append(player)
+    colors = [player["color"] for player in normalized]
+    if len(colors) != len(set(colors)):
+        sys.exit("Player colors must be unique")
+    first = [player for player in normalized if player["first"]]
+    if not first:
+        normalized[0]["first"] = True
+    elif len(first) > 1:
+        sys.exit("Exactly one player may have first=true")
+    expansions = config.get("expansions")
+    if not isinstance(expansions, dict):
+        sys.exit("Game config expansions must be a JSON object")
+    for expansion in EXPANSIONS:
+        expansions.setdefault(expansion, False)
+    if not isinstance(config.get("board"), str) or not config["board"]:
+        sys.exit("Game config needs a board name")
+    config["players"] = normalized
+    return config
+
+
+def parse_create_args(args):
+    """Build a create-game request from conservative defaults plus overrides."""
+    player_count = None
+    options_file = None
+    player_specs = []
+    overrides = []
+    dry_run = False
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in ("--players", "--player", "--options", "--set"):
+            if index + 1 >= len(args):
+                sys.exit(f"{arg} requires a value")
+            value = args[index + 1]
+            index += 2
+            if arg == "--players":
+                try:
+                    player_count = int(value)
+                except ValueError:
+                    sys.exit("--players must be an integer from 1 to 6")
+            elif arg == "--player":
+                player_specs.append(value)
+            elif arg == "--options":
+                if options_file is not None:
+                    sys.exit("--options may be supplied only once")
+                options_file = value
+            else:
+                overrides.append(value)
+        elif arg == "--dry-run":
+            dry_run = True
+            index += 1
+        else:
+            sys.exit(f"Unknown create option: {arg}")
+    if player_count is None:
+        sys.exit("create requires --players N (1 to 6)")
+    if not 1 <= player_count <= 6:
+        sys.exit("--players must be an integer from 1 to 6")
+    if len(player_specs) > player_count:
+        sys.exit("More --player entries were supplied than --players")
+
+    config = default_game_config(player_count)
+    if options_file is not None:
+        try:
+            text = sys.stdin.read() if options_file == "-" else Path(options_file).read_text()
+            file_options = json.loads(text)
+        except (OSError, json.JSONDecodeError) as error:
+            sys.exit(f"Could not read --options: {error}")
+        if not isinstance(file_options, dict):
+            sys.exit("--options must contain a JSON object")
+        merge_dict(config, file_options)
+    if player_specs:
+        config["players"] = [
+            create_player(player_specs[index] if index < len(player_specs) else None,
+                          index)
+            for index in range(player_count)
+        ]
+    for expression in overrides:
+        set_game_option(config, expression)
+    return validate_game_config(config, player_count), dry_run
+
+
+def cmd_create(args):
+    """Create a game through the same API used by the browser form."""
+    config, dry_run = parse_create_args(args)
+    if dry_run:
+        print(json.dumps(config, indent=2))
+        return config
+    url = f"{base_url()}/api/creategame"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(config).encode(),
+        headers={"User-Agent": "tfm-trainer/1.0", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            text = response.read().decode()
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode().strip()
+        sys.exit(f"Game creation failed ({error.code}): {detail or error.reason}")
+    except urllib.error.URLError as error:
+        sys.exit(f"Game creation failed: {error.reason}")
+    try:
+        game = json.loads(text)
+    except json.JSONDecodeError:
+        sys.exit(f"Game creation returned invalid JSON: {text}")
+    if not isinstance(game, dict) or not isinstance(game.get("players"), list) or not game.get("id"):
+        sys.exit(f"Game creation returned an invalid game model: {text}")
+    server = base_url()
+    print(f"Created {game.get('name', 'game')} [{game['id']}]")
+    print(f"Game: {server}/game?id={game['id']}")
+    if game.get("spectatorId"):
+        print(f"Spectator: {server}/spectator?id={game['spectatorId']}")
+    print("Players:")
+    for player in game["players"]:
+        print(f"  {player.get('name', '?')} ({player.get('color', '?')}): "
+              f"{server}/player?id={player.get('id', '?')}")
+    return game
 
 
 def normalize(raw):
@@ -979,7 +1245,9 @@ def main():
         _PLAYER_ID = player_id
         del args[index:index + 2]
     cmd = args[0] if args else "status"
-    if cmd == "status":
+    if cmd == "create":
+        cmd_create(args[1:])
+    elif cmd == "status":
         cmd_status()
     elif cmd == "hand":
         cmd_hand()

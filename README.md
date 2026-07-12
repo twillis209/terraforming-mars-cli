@@ -40,6 +40,17 @@ python3 tfm.py --player-id p... watch
 python3 tfm.py --player-id p... do play 'Earth Catapult'
 ```
 
+Create a conservative base game with an explicit player count:
+
+```sh
+python3 tfm.py create --players 2
+```
+
+Game creation defaults to Tharsis with no expansions or gameplay variants and
+prints the game, spectator, and private player links. Names, expansions, board,
+and every other create-game option can be overridden when requested.
+
+
 The server defaults to `https://terraforming-mars.herokuapp.com`. To use a
 different deployment, create `config.json` containing only a server override:
 

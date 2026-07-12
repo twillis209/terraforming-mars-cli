@@ -21,6 +21,26 @@ then explain, recommend, or execute moves with clear reasoning.
 - The default server is `https://terraforming-mars.herokuapp.com`. An optional
   `config.json` may contain only `{"base_url": "https://example.com"}`.
 
+## Create a game
+
+- Creation has no default player count. Always pass `--players N` where N is
+  1–6: `python3 tfm.py create --players 2`.
+- The safe default is Tharsis, base cards only, no draft, no expansions, and no
+  gameplay variants. Unnamed seats receive deterministic names and colors.
+- Name seats with repeated `--player NAME[:COLOR]`, for example:
+  `python3 tfm.py create --players 2 --player Alice:red --player Bob:green`.
+- Override any browser create-game field with repeatable dotted `--set` values:
+  `--set expansions.prelude=true --set board=hellas --set draftVariant=true`.
+  Values are parsed as JSON when possible; strings need no quotes unless the
+  shell requires them.
+- For many options, pass a partial JSON object with `--options FILE` (or `-` for
+  stdin). It is recursively merged over safe defaults; arrays replace. Repeated
+  `--player` entries replace its player list, and `--set` applies last.
+- Use `--dry-run` to inspect the complete request without creating a game.
+  Creation is a server-side side effect; submit only when the user asked for it.
+- Success prints the homepage, spectator link, and every private player link.
+  Give each agent only its own player link.
+
 ## Inspect the game
 
 - Start with `python3 tfm.py --player-id <p...> status` for generation, solo
