@@ -776,6 +776,53 @@ def title_of(node):
     return message
 
 
+
+def is_played_card_action(node):
+    """Whether these cards select an action, rather than a card to play."""
+    return (node.get("type") == "card" and
+            title_of(node).strip().casefold() ==
+            "perform an action from a played card")
+
+
+def payment_summary(node, p):
+    """One-line live payment requirements suitable for copying into do pay."""
+    if node.get("type") != "payment":
+        return ""
+    options = node.get("paymentOptions")
+    options = options if isinstance(options, dict) else {}
+    resources = ["megacredits"]
+    resources.extend(key for key in PAYMENT_KEYS[1:] if options.get(key) is True)
+    if (options.get("lunaTradeFederationTitanium") is True and
+            "titanium" not in resources):
+        resources.append("titanium")
+
+    def holding(key):
+        if p is None:
+            return "?"
+        if key == "megacredits":
+            return p.get("megaCredits", p.get("megacredits", "?"))
+        return p.get(key, "?")
+
+    def value(key):
+        defaults = {
+            "megacredits": 1, "steel": 2, "titanium": 3, "heat": 1,
+            "plants": 3, "microbes": 2, "floaters": 3,
+            "lunaArchivesScience": 1, "spireScience": 2, "seeds": 5,
+            "auroraiData": 3, "graphene": 4, "kuiperAsteroids": 1,
+        }
+        if key in ("steel", "titanium") and p is not None:
+            value_key = key + "Value"
+            if value_key in p:
+                return p[value_key]
+        return defaults[key]
+
+    labels = {"megacredits": "mc"}
+    choices = ", ".join(
+        f"{labels.get(key, key)} (have {holding(key)}, value {value(key)} MC)"
+        for key in resources)
+    return f"payment: {node.get('amount', '?')} MC required; {choices}"
+
+
 def is_research_purchase(node):
     """Whether card choices are bought during a generation's research phase."""
     title = title_of(node).strip().casefold()
@@ -809,7 +856,9 @@ def startup_purchase_price(wf, p):
 
 
 def choice_cost(node, card, startup_price=None):
-    """Label selection cost without confusing purchase and later play costs."""
+    """Label a card choice with the cost or rules relevant to that choice."""
+    if is_played_card_action(node):
+        return card_rules(card)
     cost = card.get("calculatedCost")
     if is_research_purchase(node):
         later = f"; later play {cost} MC" if cost is not None else ""
@@ -840,12 +889,18 @@ def opt_lines(wf, p=None):
             for c in node["cards"])
 
     lines = [f"{title_of(wf)}"]
+    summary = payment_summary(wf, p)
+    if summary:
+        lines[0] += f" [{summary}]"
     if wf.get("cards"):
         lines[0] += f" [{names(wf)}]"
     if wf.get("spaces"):
         lines[0] += f" spaces={','.join(wf['spaces'])}"
     for i, o in enumerate(wf.get("options") or []):
         line = f"  {i}: {title_of(o)}"
+        summary = payment_summary(o, p)
+        if summary:
+            line += f" [{summary}]"
         if o.get("cards"):
             budget = None
             if p is not None:
@@ -1456,15 +1511,24 @@ def cmd_hand(p=None, rules=False, legal_names=None):
               f"{card_rules(c)}{notice}")
 
 
-def render_option(opt, indent=0, startup_price=None):
+def render_card_choice(node, card, pad, startup_price=None):
+    label = choice_cost(node, card, startup_price)
+    separator = " — " if is_played_card_action(node) else " ("
+    suffix = "" if is_played_card_action(node) else ")"
+    detail = f"{separator}{label}{suffix}" if label else ""
+    print(f"{pad}* {card['name']}{detail}")
+
+
+def render_option(opt, p, indent=0, startup_price=None):
     pad = "  " * indent
     print(f"{pad}- {title_of(opt)}")
-    for c in opt.get("cards", []):
-        cost = choice_cost(opt, c, startup_price)
-        cost_s = f" ({cost})" if cost else ""
-        print(f"{pad}    * {c['name']}{cost_s}")
+    summary = payment_summary(opt, p)
+    if summary:
+        print(f"{pad}    {summary}")
+    for card in opt.get("cards", []):
+        render_card_choice(opt, card, pad + "    ", startup_price)
     for sub in opt.get("options", []) or []:
-        render_option(sub, indent + 1, startup_price)
+        render_option(sub, p, indent + 1, startup_price)
 
 
 def cmd_actions(raw=False):
@@ -1483,13 +1547,14 @@ def cmd_actions(raw=False):
         if lo is not None and hi is not None:
             hint = f" (pick {lo}-{hi})"
     print(f"{title}{hint}:")
+    summary = payment_summary(wf, p)
+    if summary:
+        print(f"  {summary}")
     startup_price = startup_purchase_price(wf, p)
-    for c in wf.get("cards", []) or []:
-        cost = choice_cost(wf, c, startup_price)
-        cost_s = f" ({cost})" if cost else ""
-        print(f"    * {c['name']}{cost_s}")
+    for card in wf.get("cards", []) or []:
+        render_card_choice(wf, card, "    ", startup_price)
     for opt in wf.get("options", []) or []:
-        render_option(opt, 1, startup_price)
+        render_option(opt, p, 1, startup_price)
 
 
 def cmd_board():
