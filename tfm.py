@@ -108,20 +108,29 @@ case-insensitive and supports an unambiguous substring. No player ID is needed."
 Submit a move by stable names instead of shifting option indexes.
 
 Verbs:
+  start CORPORATION [CARD ...]       Choose a corporation and initial projects
   buy [card ...]                    Buy research cards; none skips
   pass                              Pass for this generation
+  end                               End the current action turn
   heat                              Convert 8 heat to temperature
   greenery SPACE                    Convert 8 plants and place greenery
   play CARD [ti=N steel=N heat=N]   Play a project card; MC is computed
+  pay [RESOURCE=N ...]              Answer a payment prompt (mc is M€)
   sp NAME                           Standard project: asteroid, aquifer,
                                     greenery, city, or power
   action CARD                       Use a blue-card action
   sell CARD [CARD ...]              Sell patents
   place SPACE                       Answer a pending placement prompt
+  milestone NAME                    Claim an available milestone
+  award NAME                        Fund an available award
   choose INDEX [JSON]               Raw or-index fallback
 
 Examples:
+  tfm.py --player-id p... do start Ecoline 'Power Plant' Sponsors
   tfm.py --player-id p... do play "Earth Catapult"
+  tfm.py --player-id p... do pay steel=2 mc=7
+  tfm.py --player-id p... do milestone Terraformer
+  tfm.py --player-id p... do award Banker
   tfm.py --player-id p... do sp aquifer
   tfm.py --player-id p... do buy 'Sponsors' 'Power Plant'""",
     "submit": """Usage: tfm.py --player-id ID submit '<InputResponse JSON>'
@@ -896,15 +905,106 @@ def match_card(cards, name):
     sys.exit(f"card '{name}' matches {part or 'nothing'} in {[c['name'] for c in cards]}")
 
 
+def match_name(names, name, kind="choice"):
+    """Case-insensitive exact or unambiguous substring match."""
+    query = name.lower()
+    exact = [candidate for candidate in names if candidate.lower() == query]
+    if exact:
+        return exact[0]
+    partial = [candidate for candidate in names if query in candidate.lower()]
+    if len(partial) == 1:
+        return partial[0]
+    sys.exit(f"{kind} '{name}' matches {partial or 'nothing'} in {names}")
+
+
+def or_response(path, response):
+    """Wrap a leaf response for each selected index in an OrOptions path."""
+    for index in reversed(path):
+        response = {"type": "or", "index": index, "response": response}
+    return response
+
+
+def choose_response(wf, index, response):
+    """Resolve transparent singleton OrOptions around a user-selected option."""
+    path = []
+    node = wf
+    while node.get("type") == "or" and len(node.get("options") or []) == 1 \
+            and node["options"][0].get("type") == "or":
+        path.append(0)
+        node = node["options"][0]
+    options = node.get("options") or []
+    if node.get("type") != "or":
+        sys.exit(f"not an or-option prompt: {title_of(node)}")
+    if index < 0 or index >= len(options):
+        sys.exit(f"choice index {index} is outside 0..{len(options) - 1}")
+    path.append(index)
+    selected = options[index]
+    while selected.get("type") == "or" and len(selected.get("options") or []) == 1:
+        path.append(0)
+        selected = selected["options"][0]
+    return or_response(path, response)
+
+
+def nested_named_response(wf, group_keywords, name, kind):
+    """Select a named option from a name-bearing nested OrOptions group."""
+    group_index, group = find_option(wf, *group_keywords)
+    if group.get("type") != "or" or not group.get("options"):
+        sys.exit(f"current {kind} option has no named choices; run: tfm.py opts")
+    titles = [title_of(option) for option in group["options"]]
+    selected = match_name(titles, name, kind)
+    selected_index = titles.index(selected)
+    return or_response([group_index, selected_index], {"type": "option"})
+
+
+PAYMENT_ALIASES = {
+    "mc": "megacredits", "m€": "megacredits", "megacredit": "megacredits",
+    "megacredits": "megacredits", "ti": "titanium",
+}
+
+
+def parse_payment(args, prompt):
+    """Parse RESOURCE=N tokens and validate them against a payment prompt."""
+    canonical = {key.lower(): key for key in PAYMENT_KEYS}
+    payment = {}
+    for arg in args:
+        if arg.count("=") != 1:
+            sys.exit(f"do pay: malformed resource value '{arg}' (expected RESOURCE=N)")
+        raw_key, raw_value = arg.split("=", 1)
+        key = PAYMENT_ALIASES.get(raw_key.lower(), canonical.get(raw_key.lower()))
+        if key is None:
+            sys.exit(f"do pay: unsupported resource '{raw_key}'")
+        if key in payment:
+            sys.exit(f"do pay: duplicate resource '{raw_key}'")
+        try:
+            value = int(raw_value)
+        except ValueError:
+            sys.exit(f"do pay: value for {raw_key} must be a non-negative integer")
+        if value < 0:
+            sys.exit(f"do pay: value for {raw_key} must be a non-negative integer")
+        payment[key] = value
+
+    options = prompt.get("paymentOptions")
+    if isinstance(options, dict):
+        for key, value in payment.items():
+            allowed = key == "megacredits" or options.get(key) is True
+            if key == "titanium":
+                allowed = allowed or options.get("lunaTradeFederationTitanium") is True
+            if value and not allowed:
+                sys.exit(f"do pay: resource '{key}' is not supported by this payment prompt")
+    return {key: payment.get(key, 0) for key in PAYMENT_KEYS}
+
+
 def cmd_do(argv):
     """Name-addressed moves; resolves or-option indexes at submit time so
     index churn between actions can't cause misfires. See main() for verbs."""
     verb, rest = argv[0], argv[1:]
-    if verb not in ("buy", "place", "pass", "heat", "greenery", "play",
-                    "sp", "action", "sell", "choose"):
-        sys.exit("verbs: buy place pass heat greenery play sp action sell choose")
-    if verb not in ("buy", "pass", "heat") and not rest:
-        sys.exit(f"do {verb}: missing argument (see tfm.py header for usage)")
+    verbs = ("start", "buy", "place", "pass", "end", "heat", "greenery",
+             "play", "pay", "sp", "action", "sell", "milestone", "award",
+             "choose")
+    if verb not in verbs:
+        sys.exit("verbs: " + " ".join(verbs))
+    if verb not in ("buy", "pass", "end", "heat", "pay") and not rest:
+        sys.exit(f"do {verb}: missing argument (run: tfm.py help do)")
     p = get_player()
     wf = p.get("waitingFor")
     if not wf:
@@ -915,60 +1015,109 @@ def cmd_do(argv):
 
     def pay(cost, overrides):
         alias = {"mc": "megacredits", "ti": "titanium"}
-        p = {}
-        for a in overrides:
-            k, v = a.split("=")
-            p[alias.get(k, k)] = int(v)
+        payment = {}
+        for arg in overrides:
+            key, value = arg.split("=")
+            payment[alias.get(key, key)] = int(value)
         rate = {"steel": 2, "titanium": 3, "heat": 1, "plants": 3}
-        if "megacredits" not in p:
-            p["megacredits"] = max(0, cost - sum(rate.get(k, 0) * v for k, v in p.items()))
-        return p
+        if "megacredits" not in payment:
+            payment["megacredits"] = max(
+                0, cost - sum(rate.get(key, 0) * value for key, value in payment.items()))
+        return payment
 
-    if verb == "buy":  # research phase card purchase (top-level card select)
+    if verb == "start":
+        if wf.get("type") != "initialCards":
+            sys.exit(f"not an initial-card prompt: {title_of(wf)}")
+        corporation_query, project_queries = rest[0], rest[1:]
+        responses = []
+        found_corporation = found_projects = False
+        for option in wf.get("options") or []:
+            title = title_of(option).lower()
+            if "select corporation" in title:
+                corporation = match_card(option.get("cards") or [], corporation_query)
+                responses.append({"type": "card", "cards": [corporation]})
+                found_corporation = True
+            elif "initial cards to buy" in title:
+                projects = [match_card(option.get("cards") or [], query)
+                            for query in project_queries]
+                if len(set(projects)) != len(projects):
+                    sys.exit("do start: an initial project card was selected more than once")
+                minimum, maximum = option.get("min", 0), option.get("max", len(projects))
+                if not minimum <= len(projects) <= maximum:
+                    sys.exit(f"do start: choose between {minimum} and {maximum} initial projects")
+                responses.append({"type": "card", "cards": projects})
+                found_projects = True
+            else:
+                sys.exit(f"do start cannot answer additional startup choice: {title_of(option)}")
+        if not found_corporation or not found_projects:
+            sys.exit("do start: initial-card prompt is missing corporation or project choices")
+        submit({"type": "initialCards", "responses": responses})
+    elif verb == "buy":  # research phase card purchase (top-level card select)
         if wf.get("type") != "card":
             sys.exit(f"not a card-select prompt: {title_of(wf)}")
-        names = [match_card(wf["cards"], n) for a in rest for n in a.split(",")]
+        names = [match_card(wf["cards"], name) for arg in rest for name in arg.split(",")]
         submit({"type": "card", "cards": names})
     elif verb == "place":  # top-level space prompt (tile placement)
         if wf.get("type") != "space":
             sys.exit(f"not a space prompt: {title_of(wf)}")
         submit({"type": "space", "spaceId": rest[0]})
     elif verb == "pass":
-        i, _ = find_option(wf, "pass")
-        submit({"type": "or", "index": i, "response": {"type": "option"}})
+        index, _ = find_option(wf, "pass")
+        submit(or_response([index], {"type": "option"}))
+    elif verb == "end":
+        index, _ = find_option(wf, "end turn")
+        submit(or_response([index], {"type": "option"}))
     elif verb == "heat":
-        i, _ = find_option(wf, "heat into temperature")
-        submit({"type": "or", "index": i, "response": {"type": "option"}})
+        index, _ = find_option(wf, "heat into temperature")
+        submit(or_response([index], {"type": "option"}))
     elif verb == "greenery":  # convert plants; rest[0] = spaceId
-        i, o = find_option(wf, "plants into greenery")
-        submit({"type": "or", "index": i,
-                   "response": {"type": "space", "spaceId": rest[0]}})
+        index, _ = find_option(wf, "plants into greenery")
+        submit(or_response([index], {"type": "space", "spaceId": rest[0]}))
     elif verb == "play":  # play project card: do play <name> [ti=N steel=N heat=N mc=N]
-        i, o = find_option(wf, "play project card")
-        overrides = [a for a in rest if "=" in a]
-        name = match_card(o["cards"], " ".join(a for a in rest if "=" not in a))
-        cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
-        submit({"type": "or", "index": i, "response":
-                   {"type": "projectCard", "card": name, "payment": pay(cost, overrides)}})
+        index, option = find_option(wf, "play project card")
+        overrides = [arg for arg in rest if "=" in arg]
+        name = match_card(option["cards"], " ".join(arg for arg in rest if "=" not in arg))
+        cost = next(card.get("calculatedCost", 0) for card in option["cards"]
+                    if card["name"] == name)
+        submit(or_response([index],
+                           {"type": "projectCard", "card": name,
+                            "payment": pay(cost, overrides)}))
+    elif verb == "pay":
+        if wf.get("type") != "payment":
+            sys.exit(f"not a payment prompt: {title_of(wf)}")
+        submit({"type": "payment", "payment": parse_payment(rest, wf)})
     elif verb == "sp":  # standard project: do sp asteroid|aquifer|greenery|city|power
-        i, o = find_option(wf, "standard projects")
-        name = match_card(o["cards"], " ".join(rest))
-        cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
-        submit({"type": "or", "index": i, "response":
-                   {"type": "projectCard", "card": name, "payment": {"megacredits": cost}}})
+        index, option = find_option(wf, "standard projects")
+        name = match_card(option["cards"], " ".join(rest))
+        cost = next(card.get("calculatedCost", 0) for card in option["cards"]
+                    if card["name"] == name)
+        submit(or_response([index],
+                           {"type": "projectCard", "card": name,
+                            "payment": {"megacredits": cost}}))
     elif verb == "action":  # blue card action: do action <card name>
-        i, o = find_option(wf, "action from a played card")
-        name = match_card(o["cards"], " ".join(rest))
-        submit({"type": "or", "index": i, "response": {"type": "card", "cards": [name]}})
+        index, option = find_option(wf, "action from a played card")
+        name = match_card(option["cards"], " ".join(rest))
+        submit(or_response([index], {"type": "card", "cards": [name]}))
     elif verb == "sell":  # do sell <name> [<name>...]  (each arg one card; commas also split)
-        i, o = find_option(wf, "sell patents")
-        names = [match_card(o["cards"], n) for a in rest for n in a.split(",")]
-        submit({"type": "or", "index": i, "response": {"type": "card", "cards": names}})
+        index, option = find_option(wf, "sell patents")
+        names = [match_card(option["cards"], name)
+                 for arg in rest for name in arg.split(",")]
+        submit(or_response([index], {"type": "card", "cards": names}))
+    elif verb == "milestone":
+        submit(nested_named_response(wf, ("claim", "milestone"),
+                                     " ".join(rest), "milestone"))
+    elif verb == "award":
+        submit(nested_named_response(wf, ("fund", "award"),
+                                     " ".join(rest), "award"))
     elif verb == "choose":  # fallback: do choose <index> ['<response json>']
+        if len(rest) > 2:
+            sys.exit("do choose: expected INDEX and optional JSON response")
+        try:
+            index = int(rest[0])
+        except ValueError:
+            sys.exit("do choose: INDEX must be an integer")
         response = json.loads(rest[1]) if len(rest) > 1 else {"type": "option"}
-        submit({"type": "or", "index": int(rest[0]), "response": response})
-    else:
-        sys.exit("verbs: buy place pass heat greenery play sp action sell choose")
+        submit(choose_response(wf, index, response))
 
 
 def cmd_opts():
