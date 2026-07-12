@@ -203,6 +203,26 @@ def card_metadata(card):
     recs = card_info(card["name"])
     return recs[0] if len(recs) == 1 else None
 
+def card_has_tag(card, wanted):
+    """Whether API or bundled card metadata contains a particular tag."""
+    raw_tags = card.get("tags")
+    if isinstance(raw_tags, dict):
+        tags = raw_tags.keys()
+    elif isinstance(raw_tags, (list, tuple, set)):
+        tags = raw_tags
+    else:
+        tags = ()
+    wanted = wanted.casefold()
+    for tag in tags:
+        if isinstance(tag, dict):
+            tag = tag.get("tag", tag.get("name", ""))
+        if str(tag).casefold() == wanted:
+            return True
+    rec = card_metadata(card)
+    return (rec is not None and
+            any(str(tag).casefold() == wanted for tag in rec.get("tags", [])))
+
+
 
 def is_active_card(card):
     """Classify a tableau card, preferring the API's type over bundled data."""
@@ -783,8 +803,9 @@ def title_of(node):
 def is_played_card_action(node):
     """Whether these cards select an action, rather than a card to play."""
     return (node.get("type") == "card" and
-            title_of(node).strip().casefold() ==
-            "perform an action from a played card")
+            (node.get("selectBlueCardAction") is True or
+             title_of(node).strip().casefold() ==
+             "perform an action from a played card"))
 
 
 def payment_summary(node, p):
@@ -800,6 +821,8 @@ def payment_summary(node, p):
         resources.append("titanium")
 
     def holding(key):
+        if key in node:
+            return node[key]
         if p is None:
             return "?"
         if key == "megacredits":
@@ -816,7 +839,12 @@ def payment_summary(node, p):
         if key in ("steel", "titanium") and p is not None:
             value_key = key + "Value"
             if value_key in p:
-                return p[value_key]
+                resource_value = p[value_key]
+                if (key == "titanium" and
+                        options.get("titanium") is not True and
+                        options.get("lunaTradeFederationTitanium") is True):
+                    return resource_value - 1
+                return resource_value
         return defaults[key]
 
     labels = {"megacredits": "mc"}
@@ -1224,15 +1252,22 @@ def cmd_do(argv):
     def submit(body):
         return post_move(body, pre=p)
 
-    def pay(cost, overrides):
+    def pay(cost, overrides, card=None):
         alias = {"mc": "megacredits", "ti": "titanium"}
         payment = {}
         for arg in overrides:
             key, value = arg.split("=")
             payment[alias.get(key, key)] = int(value)
+        titanium_value = p["titaniumValue"] if "titaniumValue" in p else 3
+        standard_payment = p.get("standardProjectCanPayWith")
+        full_titanium_value = (
+            card is not None and card_has_tag(card, "space") or
+            isinstance(standard_payment, dict) and
+            standard_payment.get("titanium") is True)
+        if card is not None and not full_titanium_value:
+            titanium_value -= 1
         rate = {"steel": p["steelValue"] if "steelValue" in p else 2,
-                "titanium": p["titaniumValue"] if "titaniumValue" in p else 3,
-                "heat": 1, "plants": 3}
+                "titanium": titanium_value, "heat": 1, "plants": 3}
         if "megacredits" not in payment:
             payment["megacredits"] = max(
                 0, cost - sum(rate.get(key, 0) * value for key, value in payment.items()))
@@ -1268,11 +1303,11 @@ def cmd_do(argv):
         index, option = find_option(wf, "play project card")
         overrides = [arg for arg in rest if "=" in arg]
         name = match_card(option["cards"], " ".join(arg for arg in rest if "=" not in arg))
-        cost = next(card.get("calculatedCost", 0) for card in option["cards"]
-                    if card["name"] == name)
+        card = next(card for card in option["cards"] if card["name"] == name)
+        cost = card.get("calculatedCost", 0)
         submit(or_response([index],
                            {"type": "projectCard", "card": name,
-                            "payment": pay(cost, overrides)}))
+                            "payment": pay(cost, overrides, card)}))
     elif verb == "pay":
         if wf.get("type") != "payment":
             sys.exit(f"not a payment prompt: {title_of(wf)}")
