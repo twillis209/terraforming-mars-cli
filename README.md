@@ -18,18 +18,20 @@ cd terraforming-mars-cli
 claude
 ```
 
-For another agent harness, open `terraforming-mars-cli` as its working
+For another agent harness, launch it with `terraforming-mars-cli` as its working
 directory.
+
+## Usage
 
 Paste your game's **player link** (the URL containing `?id=p...`) into the
 agent. For example:
 
-> Here is my Terraforming Mars player link: `PLAYER_LINK`. Set it up, check my
-> game, and recommend my next move. Do not submit anything.
+> Here is my Terraforming Mars player link:
+> `https://terraforming-mars.herokuapp.com/player?id=p...`. Play the game
+> autonomously.
 
-The agent will save the link locally and use it for future requests.
-
-## What to ask
+The agent will save the link locally and use it for future requests. You can
+then ask:
 
 - “Check my game and recommend the best next move. Do not submit anything.”
 - “Plan the rest of this generation for me.”
@@ -41,24 +43,6 @@ The agent will save the link locally and use it for future requests.
 The agent can inspect game state, cards, legal actions, the board, and recent
 logs. It can also submit moves. Be explicit about whether you want advice only
 or permission for the agent to play.
-
-## Start a new game
-
-Each game has a new player link. Paste the new link into your agent and ask it
-to switch to that game.
-
-## Privacy
-
-Anyone with the player link can read the game and submit moves. Do not share or
-commit `config.json`.
-
-## Quick check
-
-If the agent cannot access your game, ask it to verify the saved player link
-and diagnose the connection.
-
-The CLI uses only the Python standard library and supports the current
-Terraforming Mars server as well as older community forks.
 
 ## Disclaimer
 
@@ -72,12 +56,11 @@ Use it at your own risk and follow the rules of the server you connect to.
 
 ## Credits
 
-Terraforming Mars was designed by **Jacob Fryxelius** and published by
-**FryxGames**. The original game's systems, strategy, and world are the
-foundation for everything this tool supports.
-
-Deep thanks to every contributor behind the
-[open-source Terraforming Mars web game](https://github.com/terraforming-mars/terraforming-mars).
-Their work implementing the game rules, cards, expansions, server, and API made
-it possible for the community to play online—and made this CLI possible. This
-project is only a small companion to their work and would not exist without it.
+- **Jacob Fryxelius and FryxGames** for creating and publishing Terraforming
+  Mars, the game this project builds on.
+- The contributors to the
+  [open-source Terraforming Mars web game](https://github.com/terraforming-mars/terraforming-mars)
+  for the game implementation, server, and API that make this CLI possible.
+- **Simeon Simeonov** for the
+  [Terraforming Mars card reference](https://github.com/ssimeonoff/ssimeonoff.github.io)
+  used for the CLI's bundled card rules.
