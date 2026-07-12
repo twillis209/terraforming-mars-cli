@@ -1,0 +1,6 @@
+# per-game player id + server URL (private: anyone with the id can play the game)
+config.json
+__pycache__/
+# optional reference clone of the upstream game source (re-create with:
+#   git clone --depth 1 https://github.com/terraforming-mars/terraforming-mars.git upstream)
+upstream/

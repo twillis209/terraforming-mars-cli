@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""CLI for reading and playing a Terraforming Mars game (open-source app).
+
+Reads the player view / game log APIs and renders them for analysis and
+coaching; `submit` POSTs a move (InputResponse) to /player/input, same as the
+browser client. Illegal moves are rejected server-side with no state change.
+
+Usage:
+  tfm.py set-id <player-url-or-id>   # save player id + base url (config.json next to this script)
+  tfm.py [status]                    # overview: params, resources, production, VP, deadline
+  tfm.py hand                        # cards in hand with costs
+  tfm.py actions [--raw]             # what the game is currently asking (waitingFor tree);
+                                     # --raw dumps the waitingFor JSON (shows or-option indexes)
+  tfm.py board                       # hex map with tiles and placement bonuses
+  tfm.py log [N]                     # last N game log entries (default 30)
+  tfm.py json [--out FILE]           # raw player JSON (for deep inspection)
+  tfm.py brief                       # one-call snapshot: status + hand + pending options
+  tfm.py opts                        # compact numbered list of current options
+  tfm.py spaces                      # pending space choice annotated: bonus, ocean-adjacency MC
+  tfm.py do <verb> [args]            # name-addressed move (index-shift-proof). Verbs:
+                                     #   buy [card ...]        research-phase purchase (none = skip)
+                                     #   pass | heat           pass generation / convert 8 heat
+                                     #   greenery <spaceId>    convert 8 plants
+                                     #   play <card> [ti=N steel=N heat=N mc=N]   (mc auto-computed)
+                                     #   sp <asteroid|aquifer|greenery|city|power>  standard project
+                                     #   action <card>         blue-card action
+                                     #   sell <card,card>      sell patents
+                                     #   place <spaceId>       answer a pending tile/space prompt
+                                     #   choose <i> ['<json>'] raw or-index fallback
+  tfm.py submit '<json>'             # submit a raw InputResponse JSON (or '-' for stdin).
+                                     # runId auto-added; partial "payment" objects auto-filled
+                                     # with zeros. Prints result state + next waitingFor.
+  tfm.py watch [--once] [--interval S] [--timeout S] [--on change|generation]
+                                     # poll for changes; print new log entries as they
+                                     # happen. --once exits after the first change
+                                     # (exit 0 = change seen, exit 2 = timeout)
+
+InputResponse shapes (from upstream src/common/inputs/InputResponse.ts):
+  {"type":"or","index":N,"response":{...}}      pick option N of an or-tree
+  {"type":"option"}                             confirm a leaf option
+  {"type":"card","cards":["Name",...]}          select/buy cards
+  {"type":"projectCard","card":"Name","payment":{"megacredits":N,"titanium":N,...}}
+  {"type":"space","spaceId":"09"}               tile placement
+  {"type":"payment","payment":{...}}            pay for standard project etc.
+  {"type":"amount","amount":N}                  numeric choice
+  {"type":"and","responses":[{...},...]}        compound
+"""
+
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
+
+# TileType enum from the open-source app (partial; raw number shown as fallback)
+TILE_TYPES = {
+    0: "greenery", 1: "ocean", 2: "city", 3: "capital", 4: "commercial",
+    5: "ecological", 6: "industrial", 7: "lava", 8: "mining-area",
+    9: "mining-rights", 10: "mohole", 11: "natural-preserve", 12: "nuclear",
+    13: "restricted", 14: "deimos", 15: "great-dam", 16: "magnetic-shield",
+}
+SPACE_BONUS = {0: "Ti", 1: "St", 2: "Pl", 3: "Cd", 4: "He", 5: "Oc", 6: "Te", 7: "$$"}
+
+
+def load_config():
+    if not CONFIG_PATH.exists():
+        sys.exit(f"No config yet. Run: {sys.argv[0]} set-id <player-url-or-id>")
+    return json.loads(CONFIG_PATH.read_text())
+
+
+def save_config(base_url, player_id):
+    CONFIG_PATH.write_text(json.dumps({"base_url": base_url, "player_id": player_id}, indent=2) + "\n")
+    print(f"Saved: {base_url} player={player_id}")
+
+
+def fetch(path, **params):
+    cfg = load_config()
+    url = f"{cfg['base_url']}{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "tfm-trainer/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode())
+
+
+def normalize(raw):
+    """Flatten the current-upstream player view (game/thisPlayer nesting,
+    lowercase 'megacredits', tableau instead of playedCards) into the flat
+    older-fork shape the rest of the script consumes. Older forks pass through."""
+    if "thisPlayer" not in raw:
+        return raw
+    tp, game = raw["thisPlayer"], raw["game"]
+    p = dict(game)
+    p.update(tp)
+    p.update({k: v for k, v in raw.items() if k not in ("thisPlayer", "game")})
+    p["megaCredits"] = tp.get("megacredits", 0)
+    p["megaCreditProduction"] = tp.get("megacreditProduction", 0)
+    corps = raw.get("pickedCorporationCard", [])
+    corp_names = {c["name"] for c in corps}
+    p["corporationCards"] = corps
+    p["playedCards"] = [c for c in tp.get("tableau", []) if c["name"] not in corp_names]
+    if isinstance(tp.get("tags"), dict):  # new model: {tag: count}
+        p["tags"] = [{"tag": k, "count": v} for k, v in tp["tags"].items()]
+    return p
+
+
+def get_player():
+    return normalize(fetch("/api/player", id=load_config()["player_id"]))
+
+
+# All 13 spendable-resource keys; the server's isPayment() requires every key
+# to be present (upstream src/common/inputs/Payment.ts).
+PAYMENT_KEYS = ("megacredits", "steel", "titanium", "heat", "plants",
+                "microbes", "floaters", "lunaArchivesScience", "spireScience",
+                "seeds", "auroraiData", "graphene", "kuiperAsteroids")
+
+
+def fill_payments(node):
+    """Recursively expand partial payment dicts with zero-filled keys."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "payment" and isinstance(v, dict):
+                node[k] = {key: v.get(key, 0) for key in PAYMENT_KEYS}
+            else:
+                fill_payments(v)
+    elif isinstance(node, list):
+        for item in node:
+            fill_payments(item)
+    return node
+
+
+def title_of(node):
+    t = node.get("title", "")
+    return t.get("message", str(t)) if isinstance(t, dict) else t
+
+
+def opt_lines(wf):
+    """Compact rendering of a waitingFor tree: numbered options with inline
+    card names / space ids, so one submit round-trip shows all legal moves."""
+    lines = [f"{title_of(wf)}"]
+    if wf.get("cards"):
+        names = ", ".join(f"{c['name']}({c.get('calculatedCost', '?')})" for c in wf["cards"])
+        lines[0] += f" [{names}]"
+    if wf.get("spaces"):
+        lines[0] += f" spaces={','.join(wf['spaces'])}"
+    for i, o in enumerate(wf.get("options") or []):
+        line = f"  {i}: {title_of(o)}"
+        if o.get("cards"):
+            names = ", ".join(f"{c['name']}({c.get('calculatedCost', '?')})" for c in o["cards"])
+            line += f" [{names}]"
+        if o.get("spaces"):
+            line += f" spaces={','.join(o['spaces'])}"
+        lines.append(line)
+    return lines
+
+
+def post_move(body, quiet=False):
+    """POST an InputResponse; on success print state + new log + next options."""
+    body = fill_payments(body)
+    cfg = load_config()
+    pid = cfg["player_id"]
+    pre = fetch("/api/player", id=pid)
+    if "runId" not in body and pre.get("runId"):
+        body["runId"] = pre["runId"]
+    gen = normalize(pre)["generation"]
+    log_seen = len(fetch("/api/game/logs", id=pid, generation=gen))
+    url = f"{cfg['base_url']}/player/input?id={urllib.parse.quote(pid)}"
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(),
+        headers={"User-Agent": "tfm-trainer/1.0", "Content-Type": "application/json"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            p = normalize(json.loads(resp.read().decode()))
+    except urllib.error.HTTPError as e:
+        try:
+            err = json.loads(e.read().decode())
+        except Exception:
+            err = {"message": str(e)}
+        print(f"REJECTED: {err.get('message', err)}")
+        sys.exit(1)
+    for entry in fetch("/api/game/logs", id=pid, generation=p["generation"])[log_seen if p["generation"] == gen else 0:]:
+        print("  | " + format_log_entry(entry))
+    print("OK  " + state_line(p))
+    wf = p.get("waitingFor")
+    if not wf:
+        print("next: (not waiting for input — game over?)")
+    elif not quiet:
+        print("next: " + "\n".join(opt_lines(wf)))
+    return p
+
+
+def cmd_submit(arg):
+    text = sys.stdin.read() if arg == "-" else arg
+    post_move(json.loads(text))
+
+
+def find_option(wf, *keywords):
+    """Index of the or-option whose title contains all keywords (case-insensitive)."""
+    for i, o in enumerate(wf.get("options") or []):
+        t = title_of(o).lower()
+        if all(k in t for k in keywords):
+            return i, o
+    sys.exit(f"no current option matching {keywords}; run: tfm.py opts")
+
+
+def match_card(cards, name):
+    name = name.lower()
+    exact = [c["name"] for c in cards if c["name"].lower() == name]
+    if exact:
+        return exact[0]
+    part = [c["name"] for c in cards if name in c["name"].lower()]
+    if len(part) == 1:
+        return part[0]
+    sys.exit(f"card '{name}' matches {part or 'nothing'} in {[c['name'] for c in cards]}")
+
+
+def cmd_do(argv):
+    """Name-addressed moves; resolves or-option indexes at submit time so
+    index churn between actions can't cause misfires. See main() for verbs."""
+    verb, rest = argv[0], argv[1:]
+    wf = get_player().get("waitingFor")
+    if not wf:
+        sys.exit("Not waiting for input (game over?)")
+
+    def pay(cost, overrides):
+        alias = {"mc": "megacredits", "ti": "titanium"}
+        p = {}
+        for a in overrides:
+            k, v = a.split("=")
+            p[alias.get(k, k)] = int(v)
+        rate = {"steel": 2, "titanium": 3, "heat": 1, "plants": 3}
+        if "megacredits" not in p:
+            p["megacredits"] = max(0, cost - sum(rate.get(k, 0) * v for k, v in p.items()))
+        return p
+
+    if verb == "buy":  # research phase card purchase (top-level card select)
+        if wf.get("type") != "card":
+            sys.exit(f"not a card-select prompt: {title_of(wf)}")
+        names = [match_card(wf["cards"], n) for n in rest]
+        post_move({"type": "card", "cards": names})
+    elif verb == "place":  # top-level space prompt (tile placement)
+        if wf.get("type") != "space":
+            sys.exit(f"not a space prompt: {title_of(wf)}")
+        post_move({"type": "space", "spaceId": rest[0]})
+    elif verb == "pass":
+        i, _ = find_option(wf, "pass")
+        post_move({"type": "or", "index": i, "response": {"type": "option"}})
+    elif verb == "heat":
+        i, _ = find_option(wf, "heat into temperature")
+        post_move({"type": "or", "index": i, "response": {"type": "option"}})
+    elif verb == "greenery":  # convert plants; rest[0] = spaceId
+        i, o = find_option(wf, "plants into greenery")
+        post_move({"type": "or", "index": i,
+                   "response": {"type": "space", "spaceId": rest[0]}})
+    elif verb == "play":  # play project card: do play <name> [ti=N steel=N heat=N mc=N]
+        i, o = find_option(wf, "play project card")
+        overrides = [a for a in rest if "=" in a]
+        name = match_card(o["cards"], " ".join(a for a in rest if "=" not in a))
+        cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
+        post_move({"type": "or", "index": i, "response":
+                   {"type": "projectCard", "card": name, "payment": pay(cost, overrides)}})
+    elif verb == "sp":  # standard project: do sp asteroid|aquifer|greenery|city|power
+        i, o = find_option(wf, "standard projects")
+        name = match_card(o["cards"], " ".join(rest))
+        cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
+        post_move({"type": "or", "index": i, "response":
+                   {"type": "projectCard", "card": name, "payment": {"megacredits": cost}}})
+    elif verb == "action":  # blue card action: do action <card name>
+        i, o = find_option(wf, "action from a played card")
+        name = match_card(o["cards"], " ".join(rest))
+        post_move({"type": "or", "index": i, "response": {"type": "card", "cards": [name]}})
+    elif verb == "sell":  # do sell <name> [<name>...]  (comma or space separated)
+        i, o = find_option(wf, "sell patents")
+        names = [match_card(o["cards"], n) for n in " ".join(rest).split(",")]
+        post_move({"type": "or", "index": i, "response": {"type": "card", "cards": names}})
+    elif verb == "choose":  # fallback: do choose <index> ['<response json>']
+        response = json.loads(rest[1]) if len(rest) > 1 else {"type": "option"}
+        post_move({"type": "or", "index": int(rest[0]), "response": response})
+    else:
+        sys.exit("verbs: buy place pass heat greenery play sp action sell choose")
+
+
+def cmd_opts():
+    wf = get_player().get("waitingFor")
+    print("\n".join(opt_lines(wf)) if wf else "Not waiting for input (game over?)")
+
+
+def cmd_brief():
+    """One-call session snapshot: status + hand + pending options (single fetch)."""
+    p = get_player()
+    cmd_status(p)
+    print()
+    cmd_hand(p)
+    wf = p.get("waitingFor")
+    print("\nWaiting for:" if wf else "\nNot waiting for input (game over?)")
+    if wf:
+        for line in opt_lines(wf):
+            print("  " + line)
+
+
+def neighbors(space, by_coord):
+    """Upstream Board.computeAdjacentSpaces (middleRow=4)."""
+    x, y = space["x"], space["y"]
+    up, down = [(x, y - 1), (x + 1, y - 1)], [(x - 1, y + 1), (x, y + 1)]
+    if y == 4:
+        up, down = [(x, y - 1), (x + 1, y - 1)], [(x, y + 1), (x + 1, y + 1)]
+    elif y > 4:
+        up, down = [(x - 1, y - 1), (x, y - 1)], [(x, y + 1), (x + 1, y + 1)]
+    coords = up + down + [(x - 1, y), (x + 1, y)]
+    return [by_coord[c] for c in coords if c in by_coord]
+
+
+def cmd_spaces():
+    """Annotate the pending space choice: bonus, ocean-adjacency MC, neighbors."""
+    p = get_player()
+    wf = p.get("waitingFor") or {}
+    ids = wf.get("spaces") or next(
+        (o["spaces"] for o in wf.get("options") or [] if o.get("spaces")), None)
+    if not ids:
+        print("No space choice pending.")
+        return
+    board = [s for s in p.get("spaces", []) if s.get("y", -1) >= 0]
+    by_coord = {(s["x"], s["y"]): s for s in board}
+    by_id = {s["id"]: s for s in board}
+    print(f"{title_of(wf)}:")
+    for sid in ids:
+        s = by_id[sid]
+        bonus = "".join(SPACE_BONUS.get(b, str(b)) for b in s.get("bonus", [])) or "-"
+        adj = neighbors(s, by_coord)
+        oceans = sum(1 for n in adj if n.get("tileType") == 1)
+        tiles = [f"{TILE_TYPES.get(n['tileType'], n['tileType'])}({n.get('color') or 'neutral'})"
+                 for n in adj if n.get("tileType") is not None and n.get("tileType") != 1]
+        note = f" +{2 * oceans}MC(ocean adj)" if oceans else ""
+        note += f" next to: {', '.join(tiles)}" if tiles else ""
+        print(f"  {sid}: bonus={bonus}{note}")
+
+
+def bar(cur, lo, hi, width=20):
+    frac = (cur - lo) / (hi - lo) if hi > lo else 0
+    filled = round(max(0.0, min(1.0, frac)) * width)
+    return "#" * filled + "." * (width - filled)
+
+
+def cmd_set_id(arg):
+    if arg.startswith("http"):
+        parsed = urllib.parse.urlparse(arg)
+        pid = urllib.parse.parse_qs(parsed.query).get("id", [None])[0]
+        if not pid:
+            sys.exit("Could not find ?id= in that URL")
+        save_config(f"{parsed.scheme}://{parsed.netloc}", pid)
+    else:
+        base = load_config()["base_url"] if CONFIG_PATH.exists() else "https://tfm-community.herokuapp.com"
+        save_config(base, arg)
+
+
+def cmd_status(p=None):
+    p = p or get_player()
+    solo = len(p.get("players", [])) == 1
+    gen, last_gen = p["generation"], p.get("lastSoloGeneration", 14)
+    corp = ", ".join(c["name"] for c in p.get("corporationCards", []))
+
+    print(f"=== {corp or '?'} ({p.get('color', '?')}) | Generation {gen}"
+          + (f" of {last_gen} (SOLO)" if solo else "") + f" | Phase: {p.get('phase')} ===")
+
+    temp, oxy, oceans = p["temperature"], p["oxygenLevel"], p["oceans"]
+    t_left, o_left, w_left = max(0, (8 - temp) // 2), max(0, 14 - oxy), max(0, 9 - oceans)
+    print(f"\nGlobal parameters (steps left: {t_left + o_left + w_left}):")
+    print(f"  Temp   {temp:>4}C  [{bar(temp, -30, 8)}]  {t_left} steps to +8C")
+    print(f"  Oxygen {oxy:>4}%  [{bar(oxy, 0, 14)}]  {o_left} steps to 14%")
+    print(f"  Oceans {oceans:>4}   [{bar(oceans, 0, 9)}]  {w_left} to place")
+    if solo:
+        gens_left = last_gen - gen + 1
+        print(f"  -> {gens_left} generation(s) left (incl. current) to finish all parameters")
+
+    vp = p["victoryPointsBreakdown"]
+    parts = [f"TR {vp['terraformRating']}"]
+    for key in ("greenery", "city", "milestones", "awards"):
+        if vp.get(key):
+            parts.append(f"{key} {vp[key]}")
+    if vp.get("victoryPoints"):
+        cards = ", ".join(f"{d['cardName']} {d['victoryPoint']:+}" for d in vp.get("detailsCards", []))
+        parts.append(f"cards {vp['victoryPoints']}" + (f" ({cards})" if cards else ""))
+    print(f"\nTR {p['terraformRating']} | VP total {vp['total']} = " + " + ".join(parts)
+          + f" | Cards in hand: {p['cardsInHandNbr']} | Deck: {p['deckSize']}")
+
+    print("\nResources (stock / production):")
+    rows = [
+        ("MC", p["megaCredits"], p["megaCreditProduction"]),
+        ("Steel", p["steel"], p["steelProduction"]),
+        ("Titanium", p["titanium"], p["titaniumProduction"]),
+        ("Plants", p["plants"], p["plantProduction"]),
+        ("Energy", p["energy"], p["energyProduction"]),
+        ("Heat", p["heat"], p["heatProduction"]),
+    ]
+    for name, stock, prod in rows:
+        print(f"  {name:<9} {stock:>3} / +{prod}")
+    extra = []
+    if p.get("steelValue", 2) != 2:
+        extra.append(f"steel value {p['steelValue']}")
+    if p.get("titaniumValue", 3) != 3:
+        extra.append(f"titanium value {p['titaniumValue']}")
+    if extra:
+        print("  (" + ", ".join(extra) + ")")
+    print(f"  Plants needed for greenery: {p.get('plantsNeededForGreenery', 8)}")
+
+    tags = {t["tag"]: t["count"] for t in p.get("tags", []) if t.get("count")}
+    if tags:
+        print("\nTags: " + ", ".join(f"{k}:{v}" for k, v in sorted(tags.items(), key=lambda x: -x[1])))
+
+    played = p.get("playedCards", [])
+    active = [c["name"] for c in played if c.get("cardType") == "active"]
+    print(f"\nPlayed cards ({len(played)}): " + ", ".join(c["name"] for c in played))
+    if active:
+        print(f"Active (blue) cards with actions: {', '.join(active)}"
+              f" | actions available this gen: {p.get('availableBlueCardActionCount')}")
+
+    wf = p.get("waitingFor")
+    if wf:
+        print(f"\nWaiting for: {wf.get('title')}")
+
+
+def cmd_hand(p=None):
+    p = p or get_player()
+    cards = p.get("cardsInHand", [])
+    print(f"Hand ({len(cards)} cards), MC {p['megaCredits']}, steel {p['steel']} (x{p['steelValue']}),"
+          f" titanium {p['titanium']} (x{p['titaniumValue']}):")
+    for c in sorted(cards, key=lambda c: c.get("calculatedCost", 0)):
+        flags = " [DISABLED]" if c.get("isDisabled") else ""
+        kind = f"  ({c['cardType']})" if c.get("cardType") else ""
+        print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind}{flags}")
+
+
+def render_option(opt, indent=0):
+    pad = "  " * indent
+    title = opt.get("title", "")
+    if isinstance(title, dict):  # some titles are log-message objects
+        title = title.get("message", str(title))
+    print(f"{pad}- {title}")
+    for c in opt.get("cards", []):
+        cost = c.get("calculatedCost")
+        cost_s = f" ({cost} MC)" if cost else ""
+        print(f"{pad}    * {c['name']}{cost_s}")
+    for sub in opt.get("options", []) or []:
+        render_option(sub, indent + 1)
+
+
+def cmd_actions(raw=False):
+    p = get_player()
+    wf = p.get("waitingFor")
+    if not wf:
+        print("Not waiting for input (opponent's turn or game over).")
+        return
+    if raw:
+        print(json.dumps(wf, indent=1))
+        return
+    title = wf.get("title", "")
+    if isinstance(title, dict):
+        title = title.get("message", str(title))
+    hint = ""
+    if wf.get("type") == "card":
+        lo, hi = wf.get("min"), wf.get("max")
+        if lo is not None and hi is not None:
+            hint = f" (pick {lo}-{hi})"
+    print(f"{title}{hint}:")
+    for c in wf.get("cards", []) or []:
+        cost = c.get("calculatedCost")
+        cost_s = f" ({cost} MC)" if cost is not None else ""
+        print(f"    * {c['name']}{cost_s}")
+    for opt in wf.get("options", []) or []:
+        render_option(opt, 1)
+
+
+def cmd_board():
+    p = get_player()
+    spaces = [s for s in p.get("spaces", []) if s.get("y", -1) >= 0]
+    print("Board (per space: id, tile or placement bonus):")
+    for y in sorted({s["y"] for s in spaces}):
+        row = sorted((s for s in spaces if s["y"] == y), key=lambda s: s["x"])
+        cells = []
+        for s in row:
+            tile = s.get("tileType")
+            if tile is not None:
+                label = TILE_TYPES.get(tile, f"tile{tile}")
+                who = s.get("color") or ""
+                cells.append(f"{s['id']}:{label}{'(' + who + ')' if who else ''}")
+            else:
+                bonus = "".join(SPACE_BONUS.get(b, str(b)) for b in s.get("bonus", []))
+                cells.append(f"{s['id']}:{bonus or '--'}")
+        print("  " * (abs(4 - y)) + " | ".join(cells))
+    placed = [s for s in spaces if s.get("tileType") is not None]
+    print(f"\n{len(placed)} tiles placed.")
+
+
+def format_log_entry(entry):
+    msg = entry.get("message", "")
+    for i, d in enumerate(entry.get("data", [])):
+        msg = msg.replace(f"${{{i}}}", str(d.get("value", "?")))
+    return msg
+
+
+def cmd_log(n=30):
+    entries = fetch("/api/game/logs", id=load_config()["player_id"])
+    for e in entries[-n:]:
+        prefix = ">>> " if e.get("type") == 1 else "    "
+        print(prefix + format_log_entry(e))
+
+
+def state_line(p):
+    return (f"gen {p['generation']} | TR {p['terraformRating']} | "
+            f"temp {p['temperature']}C oxy {p['oxygenLevel']}% oceans {p['oceans']} | "
+            f"MC {p['megaCredits']} steel {p['steel']} ti {p['titanium']} "
+            f"plants {p['plants']} energy {p['energy']} heat {p['heat']}")
+
+
+def cmd_watch(once=False, interval=10, timeout=1800, on="change"):
+    """Change detection, cheapest available per server version.
+
+    Preferred (current upstream): poll /api/waitingfor with the SPECTATOR id
+    (~15-byte response, no game serialization server-side; returns REFRESH
+    only when the game advanced). The player id is useless for this in solo
+    because pending input makes it return GO unconditionally.
+
+    Fallback (older forks, e.g. tfm-community, where spectator waitingfor
+    404s): poll the current generation's log slice (~a few KB) and compare
+    entry counts. Full player view is fetched only after a detected change.
+
+    on="change" fires on any game progress; on="generation" logs every
+    change but (with --once) exits only when the generation number rolls
+    over or the game ends.
+    """
+    pid = load_config()["player_id"]
+    p = get_player()
+    age, undo = p.get("gameAge", 0), p.get("undoCount", 0)
+    gen = p["generation"]
+    spectator = p.get("spectatorId")
+
+    mode = "logs"
+    if spectator:
+        try:
+            fetch("/api/waitingfor", id=spectator, gameAge=age, undoCount=undo)
+            mode = "waitingfor"
+        except Exception:
+            pass
+
+    seen = len(fetch("/api/game/logs", id=pid, generation=gen))
+    print(f"Watching via {mode} (gen {gen}, gameAge {age}, poll every {interval}s, timeout {timeout}s)")
+    print("  " + state_line(p), flush=True)
+    start = time.time()
+    while time.time() - start < timeout:
+        time.sleep(interval)
+        try:
+            if mode == "waitingfor":
+                r = fetch("/api/waitingfor", id=spectator, gameAge=age, undoCount=undo)
+                if r.get("result") == "WAIT":
+                    continue
+            else:
+                if len(fetch("/api/game/logs", id=pid, generation=gen)) == seen:
+                    continue
+        except Exception as e:
+            print(f"  [warn] poll failed: {e}", flush=True)
+            continue
+        try:
+            p = get_player()
+            age, undo = p.get("gameAge", age), p.get("undoCount", undo)
+            new = fetch("/api/game/logs", id=pid, generation=gen)[seen:]
+            rolled = p["generation"] != gen
+            if rolled:
+                gen = p["generation"]
+                fresh = fetch("/api/game/logs", id=pid, generation=gen)
+                new, seen = new + fresh, len(fresh)
+            else:
+                seen += len(new)
+        except Exception as e:
+            print(f"  [warn] refresh fetch failed: {e}", flush=True)
+            continue
+        game_over = p.get("phase") == "end"
+        print(f"--- change detected ({time.strftime('%H:%M:%S')}) ---")
+        for e in new:
+            prefix = ">>> " if e.get("type") == 1 else "    "
+            print(prefix + format_log_entry(e))
+        print("  " + state_line(p), flush=True)
+        if rolled:
+            print(f"=== generation {gen} started ===", flush=True)
+        if game_over:
+            print("=== GAME OVER ===", flush=True)
+        if once and (on == "change" or rolled or game_over):
+            return
+    if once:
+        print("watch timed out with no change")
+        sys.exit(2)
+
+
+def cmd_json(out=None):
+    p = get_player()
+    text = json.dumps(p, indent=2)
+    if out:
+        Path(out).write_text(text)
+        print(f"Wrote {len(text)} bytes to {out}")
+    else:
+        print(text)
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else "status"
+    if cmd == "set-id":
+        if len(args) < 2:
+            sys.exit("Usage: tfm.py set-id <player-url-or-id>")
+        cmd_set_id(args[1])
+    elif cmd == "status":
+        cmd_status()
+    elif cmd == "hand":
+        cmd_hand()
+    elif cmd == "actions":
+        cmd_actions(raw="--raw" in args)
+    elif cmd == "board":
+        cmd_board()
+    elif cmd == "log":
+        cmd_log(int(args[1]) if len(args) > 1 else 30)
+    elif cmd == "json":
+        out = args[args.index("--out") + 1] if "--out" in args else None
+        cmd_json(out)
+    elif cmd == "submit":
+        if len(args) < 2:
+            sys.exit("Usage: tfm.py submit '<InputResponse json>' (or '-' for stdin)")
+        cmd_submit(args[1])
+    elif cmd == "do":
+        if len(args) < 2:
+            sys.exit("Usage: tfm.py do <buy|place|pass|heat|greenery|play|sp|action|sell|choose> [args]")
+        cmd_do(args[1:])
+    elif cmd == "opts":
+        cmd_opts()
+    elif cmd == "brief":
+        cmd_brief()
+    elif cmd == "spaces":
+        cmd_spaces()
+    elif cmd == "watch":
+        def flag_val(name, default):
+            return int(args[args.index(name) + 1]) if name in args else default
+        cmd_watch(once="--once" in args,
+                  interval=flag_val("--interval", 5),
+                  timeout=flag_val("--timeout", 1800),
+                  on=args[args.index("--on") + 1] if "--on" in args else "change")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
