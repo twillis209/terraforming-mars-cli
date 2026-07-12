@@ -953,6 +953,13 @@ def no_input_message(p):
     return "Waiting for game resolution."
 
 
+
+def unresolved_startup_result(body, p):
+    """Whether an accepted simultaneous startup choice is still pending."""
+    return (body.get("type") == "initialCards"
+            and not p.get("corporationCards"))
+
+
 def post_move(body, quiet=False, pre=None):
     """POST an InputResponse; on success print state + new log + next options
     (space prompts annotated). pre = already-fetched player view, saves a fetch."""
@@ -996,6 +1003,11 @@ def post_move(body, quiet=False, pre=None):
     else:
         for entry in entries[log_seen if p["generation"] == gen else 0:]:
             print("  | " + format_log_entry(entry))
+    if unresolved_startup_result(body, p):
+        print("ACCEPTED: startup selection submitted; corporation and resources "
+              "are not resolved yet.")
+        print("next: " + no_input_message(p))
+        return p
     print("OK  " + state_line(p))
     wf = p.get("waitingFor")
     if not wf:
