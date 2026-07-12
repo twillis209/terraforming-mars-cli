@@ -15,7 +15,9 @@ Usage:
   tfm.py log [N]                     # last N game log entries (default 30)
   tfm.py json [--out FILE]           # raw player JSON (for deep inspection)
   tfm.py brief                       # one-call snapshot: status + hand + pending options
-  tfm.py opts                        # compact numbered list of current options
+  tfm.py card <name> [name ...]      # look up card rules text in cards.json (fuzzy match;
+                                     # regenerate the db with extract_cards.py)
+  tfm.py opts                        # compact numbered list of current options ('!' = can't afford)
   tfm.py spaces                      # pending space choice annotated: bonus, ocean-adjacency MC
   tfm.py do <verb> [args]            # name-addressed move (index-shift-proof). Verbs:
                                      #   buy [card ...]        research-phase purchase (none = skip)
@@ -24,7 +26,7 @@ Usage:
                                      #   play <card> [ti=N steel=N heat=N mc=N]   (mc auto-computed)
                                      #   sp <asteroid|aquifer|greenery|city|power>  standard project
                                      #   action <card>         blue-card action
-                                     #   sell <card,card>      sell patents
+                                     #   sell <card> [card ...] sell patents (commas also split)
                                      #   place <spaceId>       answer a pending tile/space prompt
                                      #   choose <i> ['<json>'] raw or-index fallback
   tfm.py submit '<json>'             # submit a raw InputResponse JSON (or '-' for stdin).
@@ -63,6 +65,41 @@ TILE_TYPES = {
     13: "restricted", 14: "deimos", 15: "great-dam", 16: "magnetic-shield",
 }
 SPACE_BONUS = {0: "Ti", 1: "St", 2: "Pl", 3: "Cd", 4: "He", 5: "Oc", 6: "Te", 7: "$$"}
+
+CARDS_PATH = Path(__file__).resolve().parent / "cards.json"
+_CARD_DB = None
+
+
+def card_db():
+    """cards.json as {lowercase name: [records]} (missing file -> empty db)."""
+    global _CARD_DB
+    if _CARD_DB is None:
+        _CARD_DB = {}
+        if CARDS_PATH.exists():
+            for rec in json.loads(CARDS_PATH.read_text()):
+                _CARD_DB.setdefault(rec["name"].lower(), []).append(rec)
+    return _CARD_DB
+
+
+def card_info(name):
+    """Best-effort lookup: exact (case-insensitive), then unique substring."""
+    db = card_db()
+    recs = db.get(name.lower())
+    if not recs:
+        part = [k for k in db if name.lower() in k]
+        if len(part) == 1:
+            recs = db[part[0]]
+    return recs or []
+
+
+def card_line(rec):
+    bits = [rec["type"]]
+    tags = [t for t in rec.get("tags", []) if t != rec["type"]]
+    if tags:
+        bits.append("/".join(tags))
+    if rec.get("vp"):
+        bits.append(f"VP {rec['vp']}")
+    return f"[{', '.join(bits)}] {rec['text']}"
 
 
 def load_config():
@@ -135,35 +172,60 @@ def title_of(node):
     return t.get("message", str(t)) if isinstance(t, dict) else t
 
 
-def opt_lines(wf):
+def opt_lines(wf, p=None):
     """Compact rendering of a waitingFor tree: numbered options with inline
-    card names / space ids, so one submit round-trip shows all legal moves."""
+    card names / space ids, so one submit round-trip shows all legal moves.
+    Given the player view p, play/standard-project entries costing more than
+    p can pay are marked '!' (e.g. 'Asteroid:SP(14!)')."""
+    def names(node, budget=None):
+        return ", ".join(
+            f"{c['name']}({c.get('calculatedCost', '?')}"
+            + ("!" if budget is not None and isinstance(c.get("calculatedCost"), int)
+               and c["calculatedCost"] > budget else "") + ")"
+            for c in node["cards"])
+
     lines = [f"{title_of(wf)}"]
-    if wf.get("cards"):
-        names = ", ".join(f"{c['name']}({c.get('calculatedCost', '?')})" for c in wf["cards"])
-        lines[0] += f" [{names}]"
+    if wf.get("cards"):  # top-level select (research buy costs 3 MC each, not the shown play cost)
+        lines[0] += f" [{names(wf)}]"
     if wf.get("spaces"):
         lines[0] += f" spaces={','.join(wf['spaces'])}"
     for i, o in enumerate(wf.get("options") or []):
         line = f"  {i}: {title_of(o)}"
         if o.get("cards"):
-            names = ", ".join(f"{c['name']}({c.get('calculatedCost', '?')})" for c in o["cards"])
-            line += f" [{names}]"
+            budget = None
+            if p is not None:
+                t = title_of(o).lower()
+                if "play project card" in t:  # steel/ti may cover part of it; upper bound
+                    budget = (p["megaCredits"] + p["steel"] * p.get("steelValue", 2)
+                              + p["titanium"] * p.get("titaniumValue", 3))
+                elif "standard project" in t:
+                    budget = p["megaCredits"]
+            line += f" [{names(o, budget)}]"
         if o.get("spaces"):
             line += f" spaces={','.join(o['spaces'])}"
         lines.append(line)
     return lines
 
 
-def post_move(body, quiet=False):
-    """POST an InputResponse; on success print state + new log + next options."""
+def card_text_lines(names):
+    """One rules-text line per card name, for annotating card-select prompts."""
+    lines = []
+    for n in names:
+        recs = card_info(n)
+        lines.append(f"  {n}: " + (card_line(recs[0]) if recs else "(not in cards.json)"))
+    return lines
+
+
+def post_move(body, quiet=False, pre=None):
+    """POST an InputResponse; on success print state + new log + next options
+    (space prompts annotated). pre = already-fetched player view, saves a fetch."""
     body = fill_payments(body)
     cfg = load_config()
     pid = cfg["player_id"]
-    pre = fetch("/api/player", id=pid)
+    pre = pre or get_player()
     if "runId" not in body and pre.get("runId"):
         body["runId"] = pre["runId"]
-    gen = normalize(pre)["generation"]
+    gen = pre["generation"]
     log_seen = len(fetch("/api/game/logs", id=pid, generation=gen))
     url = f"{cfg['base_url']}/player/input?id={urllib.parse.quote(pid)}"
     req = urllib.request.Request(
@@ -187,7 +249,11 @@ def post_move(body, quiet=False):
     if not wf:
         print("next: (not waiting for input — game over?)")
     elif not quiet:
-        print("next: " + "\n".join(opt_lines(wf)))
+        print("next: " + "\n".join(opt_lines(wf, p)))
+        if wf.get("spaces"):
+            print("\n".join(space_lines(p, wf["spaces"])))
+        if wf.get("cards"):  # research buy etc: show rules text inline
+            print("\n".join(card_text_lines(c["name"] for c in wf["cards"])))
     return p
 
 
@@ -220,9 +286,18 @@ def cmd_do(argv):
     """Name-addressed moves; resolves or-option indexes at submit time so
     index churn between actions can't cause misfires. See main() for verbs."""
     verb, rest = argv[0], argv[1:]
-    wf = get_player().get("waitingFor")
+    if verb not in ("buy", "place", "pass", "heat", "greenery", "play",
+                    "sp", "action", "sell", "choose"):
+        sys.exit("verbs: buy place pass heat greenery play sp action sell choose")
+    if verb not in ("buy", "pass", "heat") and not rest:
+        sys.exit(f"do {verb}: missing argument (see tfm.py header for usage)")
+    p = get_player()
+    wf = p.get("waitingFor")
     if not wf:
         sys.exit("Not waiting for input (game over?)")
+
+    def submit(body):
+        return post_move(body, pre=p)
 
     def pay(cost, overrides):
         alias = {"mc": "megacredits", "ti": "titanium"}
@@ -238,53 +313,81 @@ def cmd_do(argv):
     if verb == "buy":  # research phase card purchase (top-level card select)
         if wf.get("type") != "card":
             sys.exit(f"not a card-select prompt: {title_of(wf)}")
-        names = [match_card(wf["cards"], n) for n in rest]
-        post_move({"type": "card", "cards": names})
+        names = [match_card(wf["cards"], n) for a in rest for n in a.split(",")]
+        submit({"type": "card", "cards": names})
     elif verb == "place":  # top-level space prompt (tile placement)
         if wf.get("type") != "space":
             sys.exit(f"not a space prompt: {title_of(wf)}")
-        post_move({"type": "space", "spaceId": rest[0]})
+        submit({"type": "space", "spaceId": rest[0]})
     elif verb == "pass":
         i, _ = find_option(wf, "pass")
-        post_move({"type": "or", "index": i, "response": {"type": "option"}})
+        submit({"type": "or", "index": i, "response": {"type": "option"}})
     elif verb == "heat":
         i, _ = find_option(wf, "heat into temperature")
-        post_move({"type": "or", "index": i, "response": {"type": "option"}})
+        submit({"type": "or", "index": i, "response": {"type": "option"}})
     elif verb == "greenery":  # convert plants; rest[0] = spaceId
         i, o = find_option(wf, "plants into greenery")
-        post_move({"type": "or", "index": i,
+        submit({"type": "or", "index": i,
                    "response": {"type": "space", "spaceId": rest[0]}})
     elif verb == "play":  # play project card: do play <name> [ti=N steel=N heat=N mc=N]
         i, o = find_option(wf, "play project card")
         overrides = [a for a in rest if "=" in a]
         name = match_card(o["cards"], " ".join(a for a in rest if "=" not in a))
         cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
-        post_move({"type": "or", "index": i, "response":
+        submit({"type": "or", "index": i, "response":
                    {"type": "projectCard", "card": name, "payment": pay(cost, overrides)}})
     elif verb == "sp":  # standard project: do sp asteroid|aquifer|greenery|city|power
         i, o = find_option(wf, "standard projects")
         name = match_card(o["cards"], " ".join(rest))
         cost = next(c.get("calculatedCost", 0) for c in o["cards"] if c["name"] == name)
-        post_move({"type": "or", "index": i, "response":
+        submit({"type": "or", "index": i, "response":
                    {"type": "projectCard", "card": name, "payment": {"megacredits": cost}}})
     elif verb == "action":  # blue card action: do action <card name>
         i, o = find_option(wf, "action from a played card")
         name = match_card(o["cards"], " ".join(rest))
-        post_move({"type": "or", "index": i, "response": {"type": "card", "cards": [name]}})
-    elif verb == "sell":  # do sell <name> [<name>...]  (comma or space separated)
+        submit({"type": "or", "index": i, "response": {"type": "card", "cards": [name]}})
+    elif verb == "sell":  # do sell <name> [<name>...]  (each arg one card; commas also split)
         i, o = find_option(wf, "sell patents")
-        names = [match_card(o["cards"], n) for n in " ".join(rest).split(",")]
-        post_move({"type": "or", "index": i, "response": {"type": "card", "cards": names}})
+        names = [match_card(o["cards"], n) for a in rest for n in a.split(",")]
+        submit({"type": "or", "index": i, "response": {"type": "card", "cards": names}})
     elif verb == "choose":  # fallback: do choose <index> ['<response json>']
         response = json.loads(rest[1]) if len(rest) > 1 else {"type": "option"}
-        post_move({"type": "or", "index": int(rest[0]), "response": response})
+        submit({"type": "or", "index": int(rest[0]), "response": response})
     else:
         sys.exit("verbs: buy place pass heat greenery play sp action sell choose")
 
 
 def cmd_opts():
-    wf = get_player().get("waitingFor")
-    print("\n".join(opt_lines(wf)) if wf else "Not waiting for input (game over?)")
+    p = get_player()
+    wf = p.get("waitingFor")
+    if not wf:
+        print("Not waiting for input (game over?)")
+        return
+    print("\n".join(opt_lines(wf, p)))
+    if wf.get("cards"):
+        print("\n".join(card_text_lines(c["name"] for c in wf["cards"])))
+
+
+def cmd_card(names):
+    """Print full db records for each queried card (fuzzy: exact, unique
+    substring, else list all substring hits)."""
+    db = card_db()
+    if not db:
+        sys.exit("cards.json not found next to tfm.py — run extract_cards.py")
+    for name in names:
+        recs = card_info(name)
+        if not recs:
+            hits = sorted(k for k in db if any(w in k for w in name.lower().split()))
+            recs = [r for k in hits for r in db[k]]
+            if not recs:
+                print(f"{name}: no match")
+                continue
+        for r in recs:
+            req = f" | req: {r['requirement']}" if r.get("requirement") else ""
+            vp = f" | VP: {r['vp']}" if r.get("vp") else ""
+            tags = " ".join(r["tags"]) or "-"
+            print(f"{r['name']}  ({r['cost']} MC, {r['type']}, {r['expansion']}, tags: {tags}{req}{vp})")
+            print(f"  {r['text']}")
 
 
 def cmd_brief():
@@ -296,7 +399,7 @@ def cmd_brief():
     wf = p.get("waitingFor")
     print("\nWaiting for:" if wf else "\nNot waiting for input (game over?)")
     if wf:
-        for line in opt_lines(wf):
+        for line in opt_lines(wf, p):
             print("  " + line)
 
 
@@ -312,19 +415,12 @@ def neighbors(space, by_coord):
     return [by_coord[c] for c in coords if c in by_coord]
 
 
-def cmd_spaces():
-    """Annotate the pending space choice: bonus, ocean-adjacency MC, neighbors."""
-    p = get_player()
-    wf = p.get("waitingFor") or {}
-    ids = wf.get("spaces") or next(
-        (o["spaces"] for o in wf.get("options") or [] if o.get("spaces")), None)
-    if not ids:
-        print("No space choice pending.")
-        return
+def space_lines(p, ids):
+    """Annotate space ids: placement bonus, ocean-adjacency MC, neighbor tiles."""
     board = [s for s in p.get("spaces", []) if s.get("y", -1) >= 0]
     by_coord = {(s["x"], s["y"]): s for s in board}
     by_id = {s["id"]: s for s in board}
-    print(f"{title_of(wf)}:")
+    lines = []
     for sid in ids:
         s = by_id[sid]
         bonus = "".join(SPACE_BONUS.get(b, str(b)) for b in s.get("bonus", [])) or "-"
@@ -334,7 +430,21 @@ def cmd_spaces():
                  for n in adj if n.get("tileType") is not None and n.get("tileType") != 1]
         note = f" +{2 * oceans}MC(ocean adj)" if oceans else ""
         note += f" next to: {', '.join(tiles)}" if tiles else ""
-        print(f"  {sid}: bonus={bonus}{note}")
+        lines.append(f"  {sid}: bonus={bonus}{note}")
+    return lines
+
+
+def cmd_spaces():
+    """Annotate the pending space choice: bonus, ocean-adjacency MC, neighbors."""
+    p = get_player()
+    wf = p.get("waitingFor") or {}
+    ids = wf.get("spaces") or next(
+        (o["spaces"] for o in wf.get("options") or [] if o.get("spaces")), None)
+    if not ids:
+        print("No space choice pending.")
+        return
+    print(f"{title_of(wf)}:")
+    print("\n".join(space_lines(p, ids)))
 
 
 def bar(cur, lo, hi, width=20):
@@ -632,6 +742,10 @@ def main():
         cmd_do(args[1:])
     elif cmd == "opts":
         cmd_opts()
+    elif cmd == "card":
+        if len(args) < 2:
+            sys.exit("Usage: tfm.py card <name> [name ...]")
+        cmd_card(args[1:])
     elif cmd == "brief":
         cmd_brief()
     elif cmd == "spaces":
@@ -640,7 +754,7 @@ def main():
         def flag_val(name, default):
             return int(args[args.index(name) + 1]) if name in args else default
         cmd_watch(once="--once" in args,
-                  interval=flag_val("--interval", 5),
+                  interval=flag_val("--interval", 10),
                   timeout=flag_val("--timeout", 1800),
                   on=args[args.index("--on") + 1] if "--on" in args else "change")
     else:

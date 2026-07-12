@@ -1,0 +1,5696 @@
+[
+ {
+  "name": "16 Psych",
+  "number": "X44",
+  "cost": "31",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Increase titanium production 2 steps. Gain 3 titanium.)"
+ },
+ {
+  "name": "Acquired Company",
+  "number": "106",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 3 steps.)"
+ },
+ {
+  "name": "Acquired Space Agency",
+  "number": "P35",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 6 titanium. Reveal cards until you reveal two cards with Space Tags. Take them into your hand, discard the rest.)"
+ },
+ {
+  "name": "Adaptation Technology",
+  "number": "153",
+  "cost": "12",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: Your global requirements are +2 or -2 steps, your choice in each case.)"
+ },
+ {
+  "name": "Adapted Lichen",
+  "number": "048",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Plant production 1 step.)"
+ },
+ {
+  "name": "Advanced Alloys",
+  "number": "071",
+  "cost": "9",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: Each titanium you have is worth 1 MC extra. Each steel you have is worth 1 MC extra. )"
+ },
+ {
+  "name": "Advanced Ecosystems",
+  "number": "135",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "animal",
+   "microbe",
+   "plant"
+  ],
+  "requirement": "Plant Microbe Animal",
+  "vp": "3",
+  "text": "(Requires a Plant tag, a Microbe tag, and an Animal tag.)"
+ },
+ {
+  "name": "Advertising",
+  "number": "X13",
+  "cost": "4",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you play a card with basic cost of 20MC or more, increase your MC production 1 step.)"
+ },
+ {
+  "name": "Aerial Lenses",
+  "number": "T01",
+  "cost": "2",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Requires that Kelvinists are ruling or that you have 2 delegates there. Remove up to 2 plants from any player. Increase your heat production 2 steps.)"
+ },
+ {
+  "name": "Aerial Mappers",
+  "number": "213",
+  "cost": "11",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Action: Add 1 Floater to ANY card or spend 1 Floater here to draw 1 card)."
+ },
+ {
+  "name": "Aerobraked Ammonia Asteroid",
+  "number": "170",
+  "cost": "26",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Add 2 Microbes to ANOTHER card. Increase your heat production 3 steps and your Plant productions 1 step.)"
+ },
+ {
+  "name": "Aerosport Tournament",
+  "number": "214",
+  "cost": "7",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event"
+  ],
+  "requirement": "5 Floaters",
+  "vp": "1",
+  "text": "(Requires that you have 5 Floaters. Gain 1 MC per each City tile in play)"
+ },
+ {
+  "name": "AI Central",
+  "number": "208",
+  "cost": "21",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": "3 Science",
+  "vp": "1",
+  "text": "(Action: Draw 2 cards.) (Requires 3 Science tags to play. Decrease your Energy production 1 step.)"
+ },
+ {
+  "name": "Air Raid",
+  "number": "C02",
+  "cost": "0",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that you lose 1 floater. Steal 5 MC from any player.)"
+ },
+ {
+  "name": "Air-Scrapping Expedition",
+  "number": "215",
+  "cost": "13",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step. Add 3 Floaters to ANY Venus CARD)"
+ },
+ {
+  "name": "Airliners",
+  "number": "C01",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": "3 Floaters",
+  "vp": "1",
+  "text": "(Requires that you have 3 floaters. Increase your MC production 2 steps. Add 2 floaters to ANY card.)"
+ },
+ {
+  "name": "Algae",
+  "number": "047",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "5 Oceans",
+  "vp": null,
+  "text": "(Requires 5 ocean tiles. Gain 1 Plant and increase your Plant production 2 steps.)"
+ },
+ {
+  "name": "Allied Banks",
+  "number": "P01",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 4 steps. Gain 3 MC .)"
+ },
+ {
+  "name": "Anti-gravity Technology",
+  "number": "150",
+  "cost": "14",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": "7 Science",
+  "vp": "3",
+  "text": "(Effect: When you play a card, you pay 2 MC less for it.) (Requires 7 science tags.)"
+ },
+ {
+  "name": "Ants",
+  "number": "035",
+  "cost": "9",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "4% O2",
+  "vp": "1/2",
+  "text": "(Action: Remove 1 Microbe from any card to add 1 to this card.) (Requires 4% oxygen. 1 VP per 2 Microbes on this card.)"
+ },
+ {
+  "name": "Aqueduct Systems",
+  "number": "X50",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": "City/Ocean",
+  "vp": "1",
+  "text": "(Requires that you have a city next to an ocean. Reveal cards from the deck until you have revealed 3 building-tag cards. Take those into hand and discard the rest.)"
+ },
+ {
+  "name": "Aquifer Pumping",
+  "number": "187",
+  "cost": "18",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 8 MC to place 1 ocean tile. STEEL MAY BE USED as if you were playing a Building card.)"
+ },
+ {
+  "name": "Aquifer Turbines",
+  "number": "P02",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place an Ocean. Increase your energy production 2 steps. Pay 3 MC .)"
+ },
+ {
+  "name": "Archaebacteria",
+  "number": "042",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "max -18 C",
+  "vp": null,
+  "text": "(It must be -18 C or colder. Increase your Plant production 1 step.)"
+ },
+ {
+  "name": "Arctic Algae",
+  "number": "023",
+  "cost": "12",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "max -12 C",
+  "vp": null,
+  "text": "(Effect: When anyone places an ocean tile, gain 2 Plants.) (It must be -12 C or colder to play. Gain 1 Plant.)"
+ },
+ {
+  "name": "Artificial Lake",
+  "number": "116",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": "-6 C",
+  "vp": "1",
+  "text": "(Requires -6 C or warmer. Place 1 ocean tile ON AN AREA NOT RESERVED FOR OCEAN.)"
+ },
+ {
+  "name": "Artificial Photosynthesis",
+  "number": "115",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 1 step or your energy production 2 steps.)"
+ },
+ {
+  "name": "Asteroid",
+  "number": "009",
+  "cost": "14",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 1 step and gain 2 titanium. Remove up to 3 Plants from any player.)"
+ },
+ {
+  "name": "Asteroid Deflection System",
+  "number": "X14",
+  "cost": "13",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Action: REVEAL AND DISCARD the top card of the deck. If it has a space tag, add an asteroid here.) (Decrease your energy production 1 step. 1VP per asteroid on this card.)"
+ },
+ {
+  "name": "Asteroid Hollowing",
+  "number": "X15",
+  "cost": "16",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/2",
+  "text": "(Action: Spend 1 titanium to add 1 asteroid resource here and increase MC production 1 step.) (1VP for each 2 asteroids on this card.)"
+ },
+ {
+  "name": "Asteroid Mining",
+  "number": "040",
+  "cost": "30",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Increase your titanium production 2 steps.)"
+ },
+ {
+  "name": "Asteroid Mining Consortium",
+  "number": "002",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": "Titanium production",
+  "vp": "1",
+  "text": "(Requires that you have titanium production. Decrease any titanium production 1 step and increase your own 1 step.)"
+ },
+ {
+  "name": "Asteroid Rights",
+  "number": "X34",
+  "cost": "10",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 1 MC to add 1 asteroid to ANY card, OR spend 1 asteroid here to raise your MC production 1 step or gain 2 titanium.) (Gain 2 asteroids to this card.)"
+ },
+ {
+  "name": "Astra Mechanica",
+  "number": "X51",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(RETURN 2 OF YOUR PLAYED EVENTS TO YOUR HAND. IT MAY NOT BE CARDS THAT PLACE SPECIAL TILES.)"
+ },
+ {
+  "name": "Atalanta Planitia Lab",
+  "number": "216",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "science",
+   "venus"
+  ],
+  "requirement": "3 Science",
+  "vp": "2",
+  "text": "(Requires 3 science tags. Draw 2 cards.)"
+ },
+ {
+  "name": "Atmo Collectors",
+  "number": "C03",
+  "cost": "15",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Add 1 floater here, or spend 1 floater here to gain 2 titanium, or 3 energy, or 4 heat.) (Add 2 floaters to ANY card.)"
+ },
+ {
+  "name": "Atmoscoop",
+  "number": "217",
+  "cost": "22",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": "3 Science",
+  "vp": "1",
+  "text": "(Requires 3 Science tags. Either raise the temperature 2 steps, or raise Venus 2 steps. Add 2 Floaters to ANY card)."
+ },
+ {
+  "name": "Bactoviral Research",
+  "number": "X35",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Draw 1 card. Choose 1 of your played cards and add 1 microbe to it for each science tag you have, including this.)"
+ },
+ {
+  "name": "Banned Delegate",
+  "number": "T02",
+  "cost": "0",
+  "type": "event",
+  "expansion": "turmoil",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that you are Chairman. Remove any NON-LEADER delegate.)"
+ },
+ {
+  "name": "Beam from a Thorium Asteroid",
+  "number": "058",
+  "cost": "32",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "jovian",
+   "power",
+   "space"
+  ],
+  "requirement": "Jovian",
+  "vp": "1",
+  "text": "(Requires a Jovian tag. Increase your heat production and Energy production 3 steps each.)"
+ },
+ {
+  "name": "Big Asteroid",
+  "number": "011",
+  "cost": "27",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 2 steps and gain 4 titanium. Remove up to 4 Plants from any player.)"
+ },
+ {
+  "name": "Bio Printing Facility",
+  "number": "X36",
+  "cost": "7",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 2 energy to gain 2 plants OR to add 1 animal to ANOTHER card.)"
+ },
+ {
+  "name": "Biofuels",
+  "number": "P03",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy and plant production 1 step. Gain 2 plants.)"
+ },
+ {
+  "name": "Biolab",
+  "number": "P04",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 1 step. Draw 3 cards.)"
+ },
+ {
+  "name": "Biomass Combustors",
+  "number": "183",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": "6% O2",
+  "vp": "-1",
+  "text": "(Requires 6% oxygen. Decrease any Plant production 1 step and increase your Energy production 2 steps.)"
+ },
+ {
+  "name": "Biosphere Support",
+  "number": "P05",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 2 steps. Decrease your MC production 1 step.)"
+ },
+ {
+  "name": "Birds",
+  "number": "072",
+  "cost": "10",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "13% O2",
+  "vp": "1/",
+  "text": "(Action: Add an animal to this card.) (Requires 13% oxygen. Decrease any plant production 2 steps. 1 VP per Animal on this card.)"
+ },
+ {
+  "name": "Black Polar Dust",
+  "number": "022",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place an ocean tile. Decrease your MC production 2 steps and increase your heat production 3 steps.)"
+ },
+ {
+  "name": "Breathing Filters",
+  "number": "114",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "science"
+  ],
+  "requirement": "7% O2",
+  "vp": "2",
+  "text": "(Requires 7% oxygen.)"
+ },
+ {
+  "name": "Bribed Committee",
+  "number": "112",
+  "cost": "7",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": "-2",
+  "text": "(Raise your TR 2 steps.)"
+ },
+ {
+  "name": "Building Industries",
+  "number": "065",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step and increase your steel production 2 steps.)"
+ },
+ {
+  "name": "Bushes",
+  "number": "093",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-10 C",
+  "vp": null,
+  "text": "(Requires -10 C or warmer. Increase your plant production 2 steps. Gain 2 plants.)"
+ },
+ {
+  "name": "Business Contacts",
+  "number": "111",
+  "cost": "7",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Look at the top 4 cards from the deck. Take 2 of them into hand and discard the other 2."
+ },
+ {
+  "name": "Business Empire",
+  "number": "P06",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 6 steps. Pay 6 MC.)"
+ },
+ {
+  "name": "Business Network",
+  "number": "110",
+  "cost": "4",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 1 step.)"
+ },
+ {
+  "name": "Callisto Penal Mines",
+  "number": "082",
+  "cost": "24",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Increase your MC production 3 steps.)"
+ },
+ {
+  "name": "Capital",
+  "number": "008",
+  "cost": "26",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": "4 Oceans",
+  "vp": "1/",
+  "text": "(Requires 4 ocean tiles. Place this tile. Decrease your Energy production 2 steps and increase your MC production 5 steps. 1 ADDITIONAL VP FOR EACH OCEAN TILE ADJACENT TO THIS CITY TILE."
+ },
+ {
+  "name": "Carbon Nanosystems",
+  "number": "X52",
+  "cost": "14",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you play a science tag, including this, add a graphene resource here. Effect: When paying for a space or city tag, graphenes may be used as 4 MC each.)"
+ },
+ {
+  "name": "Carbonate Processing",
+  "number": "043",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step and increase your heat production 3 steps.)"
+ },
+ {
+  "name": "Caretaker Contract",
+  "number": "154",
+  "cost": "3",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [],
+  "requirement": "0 C",
+  "vp": null,
+  "text": "(Action: Spend 8 heat to increase your terraform rating 1 step.) (Requires 0 C or warmer.)"
+ },
+ {
+  "name": "Cartel",
+  "number": "137",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 1 step for each Earth tag you have, including this.)"
+ },
+ {
+  "name": "CEO's Favorite Project",
+  "number": "149",
+  "cost": "1",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Add 1 resource to a card with at least 1 resource on it."
+ },
+ {
+  "name": "Cloud Seeding",
+  "number": "004",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": "3 Oceans",
+  "vp": null,
+  "text": "(Requires 3 ocean tiles. Decrease your MC production 1 step and any heat production 1 step. Increase your Plant production 2 steps.)"
+ },
+ {
+  "name": "Colonizer Training Camp",
+  "number": "001",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "jovian"
+  ],
+  "requirement": "max 5% O2",
+  "vp": "2",
+  "text": "(Oxygen must be 5% or less.)"
+ },
+ {
+  "name": "Comet",
+  "number": "010",
+  "cost": "21",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 1 step and place an ocean tile. Remove up to 3 Plants from any player.)"
+ },
+ {
+  "name": "Comet Aiming",
+  "number": "X16",
+  "cost": "17",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 1 titanium to add 1 asteroid resource to ANY CARD or remove 1 asteroid here to place an ocean.)"
+ },
+ {
+  "name": "Comet for Venus",
+  "number": "218",
+  "cost": "11",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step. Remove up to 4MC from any player WITH A VENUS TAG IN PLAY.)."
+ },
+ {
+  "name": "Commercial District",
+  "number": "085",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Decrease your energy production 1 step and increase your MC production 4 steps.) (Place this tile. 1 VP PER ADJACENT CITY TILE.)"
+ },
+ {
+  "name": "Community Services",
+  "number": "C04",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your MC production 1 step per CARD WITH NO TAGS, including this.)"
+ },
+ {
+  "name": "Conscription",
+  "number": "C05",
+  "cost": "5",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": "Earth Earth",
+  "vp": "-1",
+  "text": "(Requires 2 Earth tags. The next card you play this generation costs 16 MC less.)"
+ },
+ {
+  "name": "Convoy From Europa",
+  "number": "161",
+  "cost": "15",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place 1 ocean tile and draw 1 card.)"
+ },
+ {
+  "name": "Corona Extractor",
+  "number": "C06",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "power",
+   "space"
+  ],
+  "requirement": "4 Science",
+  "vp": null,
+  "text": "(Requires 4 science tags. Increase your energy production 4 steps.)"
+ },
+ {
+  "name": "Corporate Archives",
+  "number": "X39",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Look at the top 7 cards from the deck. Take 2 of them into hand and discard the other 5. Gain 13 MC."
+ },
+ {
+  "name": "Corporate Stronghold",
+  "number": "182",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": "-2",
+  "text": "(Decrease your Energy production 1 step and increase your MC production 3 steps. Place a City tile.)"
+ },
+ {
+  "name": "Corroder Suits",
+  "number": "219",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 2 steps. Add 1 resource to ANY Venus CARD)."
+ },
+ {
+  "name": "Crash site Cleanup",
+  "number": "X17",
+  "cost": "4",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event"
+  ],
+  "requirement": "- Plant",
+  "vp": "1",
+  "text": "(REQUIRES THAT A PLAYER REMOVED ANOTHER PLAYER'S PLANTS THIS GENERATION. Gain 1 titanium or 2 steel.)"
+ },
+ {
+  "name": "Cryo Sleep",
+  "number": "C07",
+  "cost": "10",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you trade, you pay 1 less resource for it.)"
+ },
+ {
+  "name": "Cultural Metropolis",
+  "number": "T03",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Unity is ruling or that you have 2 delegates there. Decrease your energy production 1 step and increase your MC production 3 steps. Place a city tile. Place 2 delegates in 1 party.)"
+ },
+ {
+  "name": "Cupola City",
+  "number": "029",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": "max 9% O2",
+  "vp": null,
+  "text": "(Oxygen must be 9% or less. Place a City tile. Decrease your Energy production 1 step and increase your MC production 3 steps.)"
+ },
+ {
+  "name": "Cutting Edge Technology",
+  "number": "X18",
+  "cost": "12",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When playing a card with a requirement, pay 2MC less.)"
+ },
+ {
+  "name": "Cyberia Systems",
+  "number": "X53",
+  "cost": "17",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase steel production 1 step. Copy the production boxes of 2 of your other cards with building tags.)"
+ },
+ {
+  "name": "Dawn City",
+  "number": "220",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "city",
+   "space"
+  ],
+  "requirement": "4 Science",
+  "vp": "3",
+  "text": "(Requires 4 Science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a City tile on the RESERVED AREA)."
+ },
+ {
+  "name": "Decomposers",
+  "number": "131",
+  "cost": "5",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "3% O2",
+  "vp": "1/3",
+  "text": "(Effect: When you play an Animal, Plant, or Microbe tag, including this, add a Microbe to this card.) (Requires 3% oxygen. 1 VP per 3 Microbes on this card.)"
+ },
+ {
+  "name": "Deep Well Heating",
+  "number": "003",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Energy production 1 step. Increase temperature 1 step.)"
+ },
+ {
+  "name": "Deimos Down",
+  "number": "039",
+  "cost": "31",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 3 steps and gain 4 steel. Remove up to 8 Plants from any player.)"
+ },
+ {
+  "name": "Deimos Down",
+  "number": "X31",
+  "cost": "31",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 3 steps and gain 4 steel. Place this tile ADJACENT TO no other city tile. Remove up to 6 Plants from any player.)"
+ },
+ {
+  "name": "Designed Microorganisms",
+  "number": "155",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": "max -14 C",
+  "vp": null,
+  "text": "(It must be -14 C or colder. Increase your Plant production 2 steps.)"
+ },
+ {
+  "name": "Deuterium Export",
+  "number": "221",
+  "cost": "11",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "power",
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: add 1 Floater to this card OR spend 1 Floater here to increase your energy production 1 step)."
+ },
+ {
+  "name": "Development Center",
+  "number": "014",
+  "cost": "11",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 1 Energy to draw a card.)"
+ },
+ {
+  "name": "Diaspora Movement",
+  "number": "T04",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Requires that Reds are ruling or that you have 2 delegates there. Gain 1MC for each Jovian tag in play.)"
+ },
+ {
+  "name": "Directed Heat Usage",
+  "number": "X48",
+  "cost": "1",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 3 heat to either gain 4 MC or 2 plants.)"
+ },
+ {
+  "name": "Directed Impactors",
+  "number": "X19",
+  "cost": "8",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 6 MC to add 1 asteroid to ANY CARD (titanium may be used to pay for this), or remove 1 asteroid here to raise temperature 1 step)."
+ },
+ {
+  "name": "Dirigibles",
+  "number": "222",
+  "cost": "11",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: add 1 Floater to ANY card.) (Effect: when playing a Venus tag, Floaters here may be used as payment, and are worth 3MC each)"
+ },
+ {
+  "name": "Diversity Support",
+  "number": "X20",
+  "cost": "1",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event"
+  ],
+  "requirement": "9 different resources",
+  "vp": null,
+  "text": "(Requires that you have 9 different types of resources. Gain 1 TR.)"
+ },
+ {
+  "name": "Dome Farming",
+  "number": "P07",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 2 steps and plant production 1 step.)"
+ },
+ {
+  "name": "Domed Crater",
+  "number": "016",
+  "cost": "24",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": "max 7% O2",
+  "vp": "1",
+  "text": "(Oxygen must be 7% or less. Gain 3 plants. Place a City tile. Decreaseyour Energy production 1 step and increase your MC production 3 steps.)"
+ },
+ {
+  "name": "Donation",
+  "number": "P08",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 21 MC.)"
+ },
+ {
+  "name": "Double Down",
+  "number": "X40",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "Copy your other prelude's direct effect."
+ },
+ {
+  "name": "Dusk Laser Mining",
+  "number": "X01",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": "Science Science",
+  "vp": null,
+  "text": "(Requires 2 Science tags. Decrease your energy production 1 step, and increase your titanium production 1 step. Gain 4 titanium.)"
+ },
+ {
+  "name": "Dust Seals",
+  "number": "119",
+  "cost": "2",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": "max 3 Oceans",
+  "vp": "1",
+  "text": "(Requires 3 or less ocean tiles.)"
+ },
+ {
+  "name": "Early Settlement",
+  "number": "P09",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 1 step. Place a city tile.)"
+ },
+ {
+  "name": "Earth Catapult",
+  "number": "070",
+  "cost": "23",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Effect: When you play a card, you pay 2 MC less for it.)"
+ },
+ {
+  "name": "Earth Elevator",
+  "number": "C08",
+  "cost": "43",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "4",
+  "text": "(Increase your titanium production 3 steps.)"
+ },
+ {
+  "name": "Earth Office",
+  "number": "105",
+  "cost": "1",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you play an Earth card, you pay 3 MC less for it.)"
+ },
+ {
+  "name": "Ecological Zone",
+  "number": "128",
+  "cost": "12",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal",
+   "plant"
+  ],
+  "requirement": "Forest",
+  "vp": "1/2",
+  "text": "(Effect: When you play an animal or plant tag (including these), add an animal to this card.) (Requires that you have a greenery tile. Place this tile adjacent to any greenery tile. 1 VP per 2 Animals on this card.)"
+ },
+ {
+  "name": "Ecology Experts",
+  "number": "P10",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "microbe",
+   "plant"
+  ],
+  "requirement": "X Project Requirements",
+  "vp": null,
+  "text": "(Increase your plant production 1 step. Play a card from hand, ignoring global requirements.)"
+ },
+ {
+  "name": "Ecology Research",
+  "number": "C09",
+  "cost": "21",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "animal",
+   "microbe",
+   "plant",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your plant production 1 step for each colony you own. Add 1 animal to ANOTHER card and 2 microbes to ANOTHER card.)"
+ },
+ {
+  "name": "Electro Catapult",
+  "number": "069",
+  "cost": "17",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": "max 8% O2",
+  "vp": "1",
+  "text": "(Action: Spend 1 plant or 1 steel to gain 7MC.) (Oxygen must be 8% or less. Decrease your energy production 1 step.)"
+ },
+ {
+  "name": "Energy Market",
+  "number": "X03",
+  "cost": "3",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 2X MC to gain X energy, or decrease energy production 1 step to gain 8 MC.)"
+ },
+ {
+  "name": "Energy Saving",
+  "number": "189",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Energy production 1 step for each City tile in play.)"
+ },
+ {
+  "name": "Energy Tapping",
+  "number": "201",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Decrease any Energy production 1 step and increase your own 1 step.)"
+ },
+ {
+  "name": "Eos Chasma National Park",
+  "number": "026",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": "-12 C",
+  "vp": "1",
+  "text": "(Requires -12 C or warmer. Add 1 Animal TO ANY ANIMAL CARD. Gain 3 Plants. Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Equatorial Magnetizer",
+  "number": "015",
+  "cost": "11",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Decrease your Energy production 1 step to increase your terraform rating 1 step.)"
+ },
+ {
+  "name": "Event Analysts",
+  "number": "T05",
+  "cost": "5",
+  "type": "active",
+  "expansion": "turmoil",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: You have influence +1. ) (Requires that Scientists are ruling or that you have 2 delegates there.)"
+ },
+ {
+  "name": "Excentric Sponsor",
+  "number": "P11",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Play 1 card from hand with a 25 MC reduction.)"
+ },
+ {
+  "name": "Experimental Forest",
+  "number": "P12",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "( Place 1 Greenery tile. Reveal cards until you reveal two cards with plant tags on them. Take them into your hand and discard the rest.)"
+ },
+ {
+  "name": "Extractor Balloons",
+  "number": "223",
+  "cost": "21",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: add 1 Floater to this card, or remove 2 Floaters here to raise Venus 1 step). (Add 3 Floaters to this card)."
+ },
+ {
+  "name": "Extreme-Cold Fungus",
+  "number": "134",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "max -10 C",
+  "vp": null,
+  "text": "(Action: Gain 1 plant or add 2 microbes to ANOTHER card.) (It must be -10 C or colder.)"
+ },
+ {
+  "name": "Extremophiles",
+  "number": "224",
+  "cost": "3",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "microbe",
+   "venus"
+  ],
+  "requirement": "2 Science",
+  "vp": "1/3",
+  "text": "(Action: add 1 Microbe to ANY card) (Requires 2 Science tags. 1 VP for every 3rd Microbe on this card)."
+ },
+ {
+  "name": "Farming",
+  "number": "118",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "+4 C",
+  "vp": "2",
+  "text": "(Requires +4 C or warmer. Increase your MC production 2 steps and your plant production 2 steps. Gain 2 Plants.)"
+ },
+ {
+  "name": "Field-Capped City",
+  "number": "X21",
+  "cost": "29",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "city",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 2 steps, increase your energy production 1 step, gain 3 plants, and place a city tile.)"
+ },
+ {
+  "name": "Fish",
+  "number": "052",
+  "cost": "9",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "+2 C",
+  "vp": "1/",
+  "text": "(Action: Add 1 Animal to this card.) (Requires +2 C or warmer. Decrease any Plant production 1 step. 1 VP for each Animal on this card.)"
+ },
+ {
+  "name": "Floater Leasing",
+  "number": "C10",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 1 step per 3 floaters you have.)"
+ },
+ {
+  "name": "Floater Prototypes",
+  "number": "C11",
+  "cost": "2",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "event",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Add two floaters to ANOTHER card.)"
+ },
+ {
+  "name": "Floater Technology",
+  "number": "C12",
+  "cost": "7",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Add 1 floater to ANOTHER card.)"
+ },
+ {
+  "name": "Floating Habs",
+  "number": "225",
+  "cost": "5",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": "2 Science",
+  "vp": "1/2",
+  "text": "(Action: spend 2 MC to add 1 Floater to ANY card). (Requires 2 Science tags. 1 VP for every 2nd Floater on this card)."
+ },
+ {
+  "name": "Flooding",
+  "number": "188",
+  "cost": "7",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Place an ocean tile. IF THERE ARE TILES ADJACENT TO THIS OCEAN TILE, YOU MAY REMOVE 4 MC FROM THE OWNER OF ONE OF THOSE TILES.)"
+ },
+ {
+  "name": "Food Factory",
+  "number": "041",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Decrease your Plant production 1 step and increase your MC production 4 steps.)"
+ },
+ {
+  "name": "Forced Precipitation",
+  "number": "226",
+  "cost": "8",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 2 MC to add 1 Floater to this card, OR spend 2 Floaters here to increase Venus 1 step)."
+ },
+ {
+  "name": "Freyja Biodomes",
+  "number": "227",
+  "cost": "14",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "plant",
+   "venus"
+  ],
+  "requirement": "10% Venus",
+  "vp": "2",
+  "text": "(Requires 10% on the Venus track. Add 2 Microbes or 2 Animals to another Venus card. Decrease your energy production 1 step and increase your MC production 2 steps)."
+ },
+ {
+  "name": "Fuel Factory",
+  "number": "180",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step and increase your titanium and your MC production 1 step each.)"
+ },
+ {
+  "name": "Fueled Generators",
+  "number": "100",
+  "cost": "1",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 1 step and increase your Energy production 1 step.)"
+ },
+ {
+  "name": "Fusion Power",
+  "number": "132",
+  "cost": "14",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power",
+   "science"
+  ],
+  "requirement": "2 Power",
+  "vp": null,
+  "text": "(Requires 2 Power tags. Increase your Energy production 3 steps.)"
+ },
+ {
+  "name": "Galilean Mining",
+  "number": "P13",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 2 steps. Pay 5 MC.)"
+ },
+ {
+  "name": "Galilean Waystation",
+  "number": "C13",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your MC production 1 step for every Jovian tag in play.)"
+ },
+ {
+  "name": "Ganymede Colony",
+  "number": "081",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "city",
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Place a city tile ON THE RESERVED AREA. 1 VP per Jovian tag you have.)"
+ },
+ {
+  "name": "Gene Repair",
+  "number": "091",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": "3 Science",
+  "vp": "2",
+  "text": "(Requires 3 science tags. Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Geothermal Power",
+  "number": "117",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy production 2 step.)"
+ },
+ {
+  "name": "GHG Factories",
+  "number": "126",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step and increase your heat production 4 steps.)"
+ },
+ {
+  "name": "GHG Import From Venus",
+  "number": "228",
+  "cost": "23",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step. Increase your heat production 3 steps)."
+ },
+ {
+  "name": "GHG Producing Bacteria",
+  "number": "034",
+  "cost": "8",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": "4% O2",
+  "vp": null,
+  "text": "(Action: Add 1 Microbe to this card, or remove 2 Microbes to raise temperature 1 step.) (Requires 4% oxygen.)"
+ },
+ {
+  "name": "Giant Ice Asteroid",
+  "number": "080",
+  "cost": "36",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 2 steps and place 2 ocean tiles. Remove up to 6 plants from any player.)"
+ },
+ {
+  "name": "Giant Solar Shade",
+  "number": "229",
+  "cost": "27",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 3 steps)."
+ },
+ {
+  "name": "Giant Space Mirror",
+  "number": "083",
+  "cost": "17",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "power",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy production 3 steps.)"
+ },
+ {
+  "name": "GMO Contract",
+  "number": "T06",
+  "cost": "3",
+  "type": "active",
+  "expansion": "turmoil",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: Each time you play a plant,animal, or microbe tag, including this, gain 2MC.) (Requires that Greens are ruling or that you have 2 delegates there.)"
+ },
+ {
+  "name": "Grass",
+  "number": "087",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-16 C",
+  "vp": null,
+  "text": "(Requires -16 C or warmer. Increase your plant production 1 step. Gain 3 plants.)"
+ },
+ {
+  "name": "Great Aquifer",
+  "number": "P14",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place 2 Ocean tiles.)"
+ },
+ {
+  "name": "Great Dam",
+  "number": "136",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": "4 Oceans",
+  "vp": "1",
+  "text": "(Requires 4 ocean tiles. Increase your Energy production 2 steps.)"
+ },
+ {
+  "name": "Great Dam",
+  "number": "X32",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": "4 Oceans",
+  "vp": "1",
+  "text": "(Requires 4 ocean tiles. Increase your Energy production 2 steps. Place this tile ADJECENT TO an ocean tile.)"
+ },
+ {
+  "name": "Great Escarpment Consortium",
+  "number": "061",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [],
+  "requirement": "Steel production",
+  "vp": null,
+  "text": "(Requires that you have steel production. Decrease any steel production 1 step and increase your own 1 step.)"
+ },
+ {
+  "name": "Greenhouses",
+  "number": "096",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 1 plant for each city tile in play.)"
+ },
+ {
+  "name": "Gyropolis",
+  "number": "230",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your energy production 2 steps. Increase your MC production 1 step for each Venus and Earth tag you have. Place a City tile)."
+ },
+ {
+  "name": "Hackers",
+  "number": "125",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Decrease your energy production 1 step and any MC production 2 steps. increase your MC production 2 steps."
+ },
+ {
+  "name": "Harvest",
+  "number": "X37",
+  "cost": "4",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event",
+   "plant"
+  ],
+  "requirement": "3 Forests",
+  "vp": null,
+  "text": "(Requires that you have 3 greenery tiles in play. Gain 12MC.)"
+ },
+ {
+  "name": "Head start",
+  "number": "X43",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 2 steel. Gain 2Mc per project card you have in hand. Immediately take two actions.)"
+ },
+ {
+  "name": "Heat Trappers",
+  "number": "178",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Decrease any heat production 2 steps and increase your Energy production 1 step.)"
+ },
+ {
+  "name": "Heather",
+  "number": "088",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-14 C",
+  "vp": null,
+  "text": "(Requires -14 C or warmer. Increase your plant production 1 step. Gain 1 plant.)"
+ },
+ {
+  "name": "Heavy Taxation",
+  "number": "C14",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "earth"
+  ],
+  "requirement": "Earth Earth",
+  "vp": "-1",
+  "text": "(Requires 2 Earth tags. Increase your MC production 2 steps, and gain 4MC.)"
+ },
+ {
+  "name": "Herbivores",
+  "number": "147",
+  "cost": "12",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "8% O2",
+  "vp": "1/2",
+  "text": "(Effect: When you place a greenery tile, add an Animal to this card.) (Requires 8% oxygen. Add 1 Animal to this card. Decrease any Plant production 1 step. 1 VP per 2 Animals on this card.)"
+ },
+ {
+  "name": "Hermetic Order of Mars",
+  "number": "X56",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": "max 4% O2",
+  "vp": null,
+  "text": "(Oxygen must be 4% or less. Increase your MC production 2 steps. Gain 1 MC per empty area adjacent to your tiles.)"
+ },
+ {
+  "name": "Hi-Tech Lab",
+  "number": "X04",
+  "cost": "17",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Action: Spend any amount of energy to draw the same number of cards. TAKE 1 INTO HAND AND DISCARD THE REST.)"
+ },
+ {
+  "name": "Hired Raiders",
+  "number": "124",
+  "cost": "1",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Steal up to 2 steel, or 3 MC from any player.)"
+ },
+ {
+  "name": "Homeostasis Bureau",
+  "number": "X57",
+  "cost": "16",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you raise temperature, gain 3 MC.) (Increase your heat production 2 steps.)"
+ },
+ {
+  "name": "House Printing",
+  "number": "P36",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your steel production 1 step.)"
+ },
+ {
+  "name": "Huge Asteroid",
+  "number": "P15",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase Temperature 3 steps. Pay 5 MC.)"
+ },
+ {
+  "name": "Hydrogen to Venus",
+  "number": "231",
+  "cost": "11",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step. Add 1 Floater to A Venus CARD for each Jovian tag you have)."
+ },
+ {
+  "name": "Ice Asteroid",
+  "number": "078",
+  "cost": "23",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place 2 ocean tiles.)"
+ },
+ {
+  "name": "Ice Cap Melting",
+  "number": "181",
+  "cost": "5",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": "+2 C",
+  "vp": null,
+  "text": "(Requires +2 C or warmer. Place 1 ocean tile.)"
+ },
+ {
+  "name": "Ice Moon Colony",
+  "number": "C15",
+  "cost": "23",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place 1 colony and 1 ocean tile.)"
+ },
+ {
+  "name": "Icy Impactors",
+  "number": "X47",
+  "cost": "15",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 10 MC (titanium may be used) to add 2 asteroids here, or spend 1 asteroid here to place an ocean tile. FIRST PLAYER CHOOSES WHERE YOU MUST PLACE IT.)"
+ },
+ {
+  "name": "Immigrant City",
+  "number": "200",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When a City tile is placed, including this, increase your MC production 1 step.) (Decrease your Energy production 1 step and decrease your MC production 2 steps. Place a City tile.)"
+ },
+ {
+  "name": "Immigration Shuttles",
+  "number": "198",
+  "cost": "31",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/3",
+  "text": "(Increase your MC production 5 steps. 1 VP for every 3rd City in play.)"
+ },
+ {
+  "name": "Impactor Swarm",
+  "number": "C16",
+  "cost": "11",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": "Jovian Jovian",
+  "vp": null,
+  "text": "(Requires 2 Jovian tags. Gain 12 heat. Remove up to 2 plants from any player.)"
+ },
+ {
+  "name": "Import of Advanced GHG",
+  "number": "167",
+  "cost": "9",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 2 steps.)"
+ },
+ {
+  "name": "Imported GHG",
+  "number": "162",
+  "cost": "7",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 1 step and gain 3 heat.)"
+ },
+ {
+  "name": "Imported Hydrogen",
+  "number": "019",
+  "cost": "16",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 3 Plants, or add 3 Microbes or 2 Animals to ANOTHER card. Place an ocean tile.)"
+ },
+ {
+  "name": "Imported Nitrogen",
+  "number": "163",
+  "cost": "23",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise your TR 1 step and gain 4 Plants. Add 3 Microbes to ANOTHER card and 2 Animals to ANOTHER card.)"
+ },
+ {
+  "name": "Imported Nutrients",
+  "number": "X22",
+  "cost": "14",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 4 plants and add 4 microbes to ANOTHER CARD.)"
+ },
+ {
+  "name": "Indentured Workers",
+  "number": "195",
+  "cost": "0",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(The next card you play this generation costs 8 MC less.)"
+ },
+ {
+  "name": "Industrial Center",
+  "number": "123",
+  "cost": "4",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 7 MC to increase your steel production 1 step.) (Place this tile adjacent to a city tile.)"
+ },
+ {
+  "name": "Industrial Microbes",
+  "number": "158",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Energy production and your steel production 1 step each.)"
+ },
+ {
+  "name": "Insects",
+  "number": "148",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "6% O2",
+  "vp": null,
+  "text": "(Requires 6% oxygen. Increase your Plant production 1 step for each plant tag you have.)"
+ },
+ {
+  "name": "Insulation",
+  "number": "152",
+  "cost": "2",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your heat production any number of steps and increase your MC production the same number of steps.)"
+ },
+ {
+  "name": "Interplanetary Colony Ship",
+  "number": "C17",
+  "cost": "12",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place a colony.)"
+ },
+ {
+  "name": "Interplanetary Trade",
+  "number": "X05",
+  "cost": "27",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your MC production 1 step per different tag you have in play, including this.)"
+ },
+ {
+  "name": "Interstellar Colony Ship",
+  "number": "027",
+  "cost": "24",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": "5 Science",
+  "vp": "4",
+  "text": "Requires 5 science tags. No other effect."
+ },
+ {
+  "name": "Invention Contest",
+  "number": "192",
+  "cost": "2",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Look at the top 3 cards from the deck. Take 1 of them into hand and discard the other 2."
+ },
+ {
+  "name": "Inventors' Guild",
+  "number": "006",
+  "cost": "9",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Action: Look at the top card of the deck. Either buy it or discard it."
+ },
+ {
+  "name": "Investment Loan",
+  "number": "151",
+  "cost": "3",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 1 step. Gain 10 MC.)"
+ },
+ {
+  "name": "Io Mining Industries",
+  "number": "092",
+  "cost": "41",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Increase your titanium production 2 steps and your MC production 2 steps. 1 VP per Jovian tag you have.)"
+ },
+ {
+  "name": "Io Research Outpost",
+  "number": "P16",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "jovian",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 1 step. Draw a card.)"
+ },
+ {
+  "name": "IO Sulphur Research",
+  "number": "232",
+  "cost": "17",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "jovian",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Draw 1 card, or draw 3 if you have at least 3 Venus tags)."
+ },
+ {
+  "name": "Ironworks",
+  "number": "101",
+  "cost": "11",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 4 energy to gain 1 steel and raise oxygen 1 step.)"
+ },
+ {
+  "name": "Ishtar Mining",
+  "number": "233",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": "8% Venus",
+  "vp": null,
+  "text": "(Requires Venus 8%. Increase your titanium production 1 step)."
+ },
+ {
+  "name": "Jet Stream Microscrappers",
+  "number": "234",
+  "cost": "12",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 1 titanium to add 2 Floaters here, OR spend 2 Floaters here to raise Venus 1 step)."
+ },
+ {
+  "name": "Jovian Embassy",
+  "number": "X23",
+  "cost": "14",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Raise your TR 1 step.)"
+ },
+ {
+  "name": "Jovian Lanterns",
+  "number": "C18",
+  "cost": "20",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": "Jovian",
+  "vp": "1/2",
+  "text": "(Action: Spend 1 titanium to add 2 floaters here.) (Requires 1 Jovian tag. Increase your TR 1 step. Add 2 floaters to ANY card. 1VP per 2 floaters.)"
+ },
+ {
+  "name": "Jupiter Floating Station",
+  "number": "C19",
+  "cost": "9",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": "3 Science",
+  "vp": "1",
+  "text": "(Action: Add 1 floater to a JOVIAN CARD, or gain 1 MC for every floater here (MAX 4).) (Requires 3 Science tags.)"
+ },
+ {
+  "name": "Kaguya Tech",
+  "number": "X58",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase MC production 2 steps. Draw 1 card. Remove 1 of your greenery tiles (does not affect oxygen). Place a city tile there, regardless of other restrictions. Gain placement bonuses as usual.)"
+ },
+ {
+  "name": "Kelp Farming",
+  "number": "055",
+  "cost": "17",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "6 Oceans",
+  "vp": "1",
+  "text": "(Requires 6 ocean tiles. Increase your MC production 2 steps and your Plant production 3 steps. Gain 2 Plants.)"
+ },
+ {
+  "name": "Lagrange Observatory",
+  "number": "196",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Draw 1 card.)"
+ },
+ {
+  "name": "Lake Marineris",
+  "number": "053",
+  "cost": "18",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": "0 C",
+  "vp": "2",
+  "text": "(Requires 0 C or warmer. Place 2 ocean tiles.)"
+ },
+ {
+  "name": "Land Claim",
+  "number": "066",
+  "cost": "1",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Place your marker on a non-reserved area. Only you may place a tile there."
+ },
+ {
+  "name": "Large Convoy",
+  "number": "143",
+  "cost": "36",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Place an ocean tile and draw 2 cards. Gain 5 Plants or add 4 Animals to ANOTHER card.)"
+ },
+ {
+  "name": "Lava Flows",
+  "number": "140",
+  "cost": "18",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise temperature 2 steps and place this tile ON EITHER THARSIS THOLUS, ASCRAEUS MONS, PAVONIS MONS OR ARSIA MONS.)"
+ },
+ {
+  "name": "Lava Tube Settlement",
+  "number": "P37",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "prelude",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your energy production 1 step and increase your MC production 2 steps. Place a City Tile on a VOLCANIC AREA regardless of adjacent cities.)"
+ },
+ {
+  "name": "Law Suit",
+  "number": "X06",
+  "cost": "2",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": "-1",
+  "text": "(Steal 3 MC from a player that REMOVED YOUR RESOURCES OR DECREASED YOUR PRODUCTION this generation. Place this card face down in THAT PLAYER'S EVENT PILE.)"
+ },
+ {
+  "name": "Lichen",
+  "number": "159",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-24 C",
+  "vp": null,
+  "text": "(Requires -24 C or warmer. Increase your Plant production 1 step.)"
+ },
+ {
+  "name": "Lightning Harvest",
+  "number": "046",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "power"
+  ],
+  "requirement": "3 Science",
+  "vp": "1",
+  "text": "(Requires 3 Science tags. Increase your Energy production and your MC production up one step each.)"
+ },
+ {
+  "name": "Livestock",
+  "number": "184",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "9% O2",
+  "vp": "1/",
+  "text": "(Action: Add 1 Animal to this card.) (Requires 9% oxygen. Decrease your Plant production 1 step and increase your MC production 2 steps. 1 VP for each Animal on this card."
+ },
+ {
+  "name": "Loan",
+  "number": "P17",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 30 MC. Decrease your MC production 2 steps.)"
+ },
+ {
+  "name": "Local Heat Trapping",
+  "number": "190",
+  "cost": "1",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Spend 5 heat to gain either 4 Plants, or to add 2 Animals to ANOTHER card.)"
+ },
+ {
+  "name": "Local Shading",
+  "number": "235",
+  "cost": "4",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: add 1 Floater to this card, or spend 1 Floater here to raise your MC production 1 step)."
+ },
+ {
+  "name": "Luna Governor",
+  "number": "C20",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "earth"
+  ],
+  "requirement": "Earth Earth Earth",
+  "vp": null,
+  "text": "(Requires 3 Earth tags. Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Luna Metropolis",
+  "number": "236",
+  "cost": "21",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "city",
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Increase your MC production 1 step for each Earth tag you have, including this. Place a City tile on the RESERVED AREA)."
+ },
+ {
+  "name": "Lunar Beam",
+  "number": "030",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "earth",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 2 steps and increase your heat production and Energy production 2 steps each.)"
+ },
+ {
+  "name": "Lunar Exports",
+  "number": "C21",
+  "cost": "19",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 2 steps, or your MC production 5 steps.)"
+ },
+ {
+  "name": "Lunar Mining",
+  "number": "C22",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 1 step for every 2 Earth tags you have in play, including this.)"
+ },
+ {
+  "name": "Luxury Foods",
+  "number": "237",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [],
+  "requirement": "Venus Earth Jovian",
+  "vp": "2",
+  "text": "Requires Venus, Earth and Jovian tags. No other effect."
+ },
+ {
+  "name": "Magnetic Field Dome",
+  "number": "171",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 2 steps and increase your Plant production 1 step. Raise your TR 1 step.)"
+ },
+ {
+  "name": "Magnetic Field Generators",
+  "number": "165",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 4 steps and increase your Plant production 2 steps. Raise your TR 3 steps.)"
+ },
+ {
+  "name": "Magnetic Field Generators",
+  "number": "X33",
+  "cost": "22",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 4 steps and increase your Plant production 2 steps. Raise your TR 3 steps. Place this tile.)"
+ },
+ {
+  "name": "Magnetic Shield",
+  "number": "X24",
+  "cost": "24",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": "3 Power",
+  "vp": null,
+  "text": "(Requires 3 power tags. Raise your TR 4 steps.)"
+ },
+ {
+  "name": "Mangrove",
+  "number": "059",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "+4 C",
+  "vp": "1",
+  "text": "(Requires +4 C or warmer. Place a greenery tile ON AN AREA RESERVED FOR OCEAN and raise oxygen 1 step. Disregard normal placement restrictions for this.)"
+ },
+ {
+  "name": "Market Manipulation",
+  "number": "C23",
+  "cost": "1",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Increase one colony tile track 1 step. Decrease another colony tile track 1 step."
+ },
+ {
+  "name": "Mars Nomads",
+  "number": "X60",
+  "cost": "13",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Move the Nomads to an adjacent non-reserved, empty area and gain THE PLACEMENT BONUS as if placing a special tile there. No tiles may be placed on the Nomad area.) (PLACE THE NOMADS (a gold cube) on a non-reserved, empty area on the game board.)"
+ },
+ {
+  "name": "Mars University",
+  "number": "073",
+  "cost": "8",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you play a Science tag, including this, you may discard a card from hand to draw a card.)"
+ },
+ {
+  "name": "Martian Industries",
+  "number": "P18",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy and steel production 1 step. Gain 6 MC.)"
+ },
+ {
+  "name": "Martian Lumber Corps",
+  "number": "X62",
+  "cost": "6",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": "Forest Forest",
+  "vp": null,
+  "text": "(Effect: When paying for a building card, plants may be used as 3 MC each.) (Requires that you have 2 greenery tiles. Increase plant production 1 step.)"
+ },
+ {
+  "name": "Martian Media Center",
+  "number": "T07",
+  "cost": "7",
+  "type": "active",
+  "expansion": "turmoil",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Pay 3 MC to add a delegate to any party.) (Requires that Mars First is ruling or that you have 2 delegates there.Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Martian Rails",
+  "number": "007",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 1 Energy to gain 1 MC for each City tile ON MARS.)"
+ },
+ {
+  "name": "Martian Survey",
+  "number": "P38",
+  "cost": "9",
+  "type": "event",
+  "expansion": "prelude",
+  "tags": [
+   "event",
+   "science"
+  ],
+  "requirement": "max 4% O2",
+  "vp": "1",
+  "text": "(Oxygen must be 4% or lower. Draw two cards.)"
+ },
+ {
+  "name": "Martian Zoo",
+  "number": "C24",
+  "cost": "12",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "animal",
+   "building"
+  ],
+  "requirement": "2 Cities",
+  "vp": "1",
+  "text": "(Effect: When you play an Earth tag, place an animal here.) (Action: Gain 1MC per animal here.) (Requires 2 city tiles in play.)"
+ },
+ {
+  "name": "Mass Converter",
+  "number": "094",
+  "cost": "8",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "power",
+   "science"
+  ],
+  "requirement": "5 Science",
+  "vp": null,
+  "text": "(Effect: When you play a Space card, you pay 2 MC less for it.) (Requires 5 science tags. Increase your energy production 6 steps.)"
+ },
+ {
+  "name": "Maxwell Base",
+  "number": "238",
+  "cost": "18",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "city",
+   "venus"
+  ],
+  "requirement": "12% Venus",
+  "vp": "3",
+  "text": "(Action: Add 1 resource to ANOTHER VENUS CARD). (Requires Venus 12%. Decrease your energy production 1 step. Place a City tile ON THE RESERVED AREA.)"
+ },
+ {
+  "name": "Meat Industries",
+  "number": "X25",
+  "cost": "5",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you gain an animal to ANY CARD, gain 2MC.)"
+ },
+ {
+  "name": "Media Archives",
+  "number": "107",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 1 MC for each event EVER PLAYED by all players.)"
+ },
+ {
+  "name": "Media Group",
+  "number": "109",
+  "cost": "6",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: After you play an event card, you gain 3MC.)"
+ },
+ {
+  "name": "Medical Lab",
+  "number": "207",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your MC production 1 step for every 2 Building tags you have, including this.)"
+ },
+ {
+  "name": "Meltworks",
+  "number": "X26",
+  "cost": "4",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 5 heat to gain 3 steel.)"
+ },
+ {
+  "name": "Mercurian Alloys",
+  "number": "X07",
+  "cost": "3",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "space"
+  ],
+  "requirement": "2 Science",
+  "vp": null,
+  "text": "(Effect: Your titanium resources are worth 1 MC extra.) (Requires 2 Science tags.)"
+ },
+ {
+  "name": "Merger",
+  "number": "X41",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Draw 4 corporation cards. Play one of them and discard the other 3. Then pay 42 MC.)"
+ },
+ {
+  "name": "Metal-rich Asteroid",
+  "number": "P19",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase temperature 1 step. Gain 4 titanium and 4 steel.)"
+ },
+ {
+  "name": "Metals Company",
+  "number": "P20",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC, steel and titanium production 1 step.)"
+ },
+ {
+  "name": "Methane from Titan",
+  "number": "018",
+  "cost": "28",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": "2% O2",
+  "vp": "2",
+  "text": "(Requires 2% oxygen. Increase your heat production 2 steps and your Plant production 2 steps.)"
+ },
+ {
+  "name": "Micro-Mills",
+  "number": "164",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 1 step.)"
+ },
+ {
+  "name": "Mine",
+  "number": "056",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your steel production 1 step.)"
+ },
+ {
+  "name": "Mineral Deposit",
+  "number": "062",
+  "cost": "5",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 5 steel.)"
+ },
+ {
+  "name": "Mining Area",
+  "number": "064",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place this tile on an area with a steel or titanium placement bonus, adjacent to another of your tiles. Increase your production of that resource 1 step.)"
+ },
+ {
+  "name": "Mining Colony",
+  "number": "C25",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 1 step. Place a colony.)"
+ },
+ {
+  "name": "Mining Expedition",
+  "number": "063",
+  "cost": "12",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise oxygen 1 step. Remove 2 plants from any player. Gain 2 steel.)"
+ },
+ {
+  "name": "Mining Operations",
+  "number": "P21",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your steel production 2 steps. Gain 4 steel.)"
+ },
+ {
+  "name": "Mining Quota",
+  "number": "239",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "building"
+  ],
+  "requirement": "Venus Earth Jovian",
+  "vp": null,
+  "text": "(Requires Venus, Earth and Jovian tags. Increase your steel production 2 steps)."
+ },
+ {
+  "name": "Mining Rights",
+  "number": "067",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place this tile on an area with a steel or titanium placement bonus. Increase that production 1 step.)"
+ },
+ {
+  "name": "Minority Refuge",
+  "number": "C26",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 2 steps. Place a colony.)"
+ },
+ {
+  "name": "Miranda Resort",
+  "number": "051",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your MC production 1 step for each Earth tag you have.)"
+ },
+ {
+  "name": "Mohole",
+  "number": "P22",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 3 steps. Gain 3 heat.)"
+ },
+ {
+  "name": "Mohole Area",
+  "number": "142",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 4 steps. Place this tile ON AN AREA RESERVED FOR OCEAN.)"
+ },
+ {
+  "name": "Mohole Excavation",
+  "number": "P23",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your steel production 1 step and heat production 2 steps. Gain 2 heat.)"
+ },
+ {
+  "name": "Mohole Lake",
+  "number": "X27",
+  "cost": "31",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Add a microbe or animal to ANOTHER card.) (Effect: Gain 3 plant. Raise temperature 1 step, and place 1 ocean tile.)"
+ },
+ {
+  "name": "Molecular Printing",
+  "number": "C27",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Gain 1Mc for each city tile in play. Gain 1MC for each colony in play.)"
+ },
+ {
+  "name": "Moss",
+  "number": "122",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "3 Oceans",
+  "vp": null,
+  "text": "(Requires 3 oean tiles and that you lose 1 plant. Increase your plant production 1 step.)"
+ },
+ {
+  "name": "Natural Preserve",
+  "number": "044",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": "max 4% O2",
+  "vp": "1",
+  "text": "(Oxygen must be 4% or less. Place this tile NEXT TO NO OTHER TILE. Increase your MC production 1 step.)"
+ },
+ {
+  "name": "Neptunian Power Consultants",
+  "number": "X61",
+  "cost": "14",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Effect: When any ocean is placed, you MAY pay 5 M€ (steel may be used) to raise energy production 1 step and add 1 hydroelectric resource to this card.) (1 VP per hydroelectric resource on this card.)"
+ },
+ {
+  "name": "Neutralizer Factory",
+  "number": "240",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": "10% Venus",
+  "vp": null,
+  "text": "(Requires Venus 10%. Increase the Venus track 1 step)."
+ },
+ {
+  "name": "New partner",
+  "number": "X42",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise your MC production 1 step. Immediately draw 2 prelude cards. Play 1 of them, and discard the other.)"
+ },
+ {
+  "name": "Nitrite Reducing Bacteria",
+  "number": "157",
+  "cost": "11",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Add 1 Microbe to this card, or remove 3 Microbes to increase your TR 1 step. (Add 3 Microbes to this card.)"
+ },
+ {
+  "name": "Nitrogen From Titan",
+  "number": "C28",
+  "cost": "25",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Raise your TR 2 steps. Add 2 floaters to a JOVIAN CARD.)"
+ },
+ {
+  "name": "Nitrogen Shipment",
+  "number": "P24",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant production 1 step. Increase your TR 1 step. Gain 5 MC.)"
+ },
+ {
+  "name": "Nitrogen-Rich Asteroid",
+  "number": "037",
+  "cost": "31",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise your terraforming rating 2 steps and temperature 1 step. Increase your Plant production 1 step, or 4 steps if you have 3 Plant tags.)"
+ },
+ {
+  "name": "Nitrophilic Moss",
+  "number": "146",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "3 Oceans",
+  "vp": null,
+  "text": "(Requires 3 ocean tiles and that you lose 2 plants. Increase your plant production 2 steps.)"
+ },
+ {
+  "name": "Noctis City",
+  "number": "017",
+  "cost": "18",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step and increase your MC production 3 steps. Place a city ON THE RESERVED AREA, disregarding normal placement restrictions.)"
+ },
+ {
+  "name": "Noctis Farming",
+  "number": "176",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": "-20 C",
+  "vp": "1",
+  "text": "(Requires -20 C or warmer. Increase your MC production 1 step and gain 2 Plants.)"
+ },
+ {
+  "name": "Nuclear Power",
+  "number": "045",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 2 steps and increase your Energy production 3 steps.)"
+ },
+ {
+  "name": "Nuclear Zone",
+  "number": "097",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": "-2",
+  "text": "(Place this tile and raise temperature 2 steps.)"
+ },
+ {
+  "name": "Olympus Conference",
+  "number": "185",
+  "cost": "10",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "earth",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(When you play a Science tag, including this, either add a Science resource to this card, or remove a Science resource from this card to draw a card.)"
+ },
+ {
+  "name": "Omnicourt",
+  "number": "241",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "building"
+  ],
+  "requirement": "Venus Earth Jovian",
+  "vp": null,
+  "text": "(Requires Venus, Earth and Jovian tags. Increase your TR 2 steps.)"
+ },
+ {
+  "name": "Open City",
+  "number": "108",
+  "cost": "23",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": "12% O2",
+  "vp": "1",
+  "text": "(Requires 12% oxygen. Gain 2 plants. Place a City tile. Decreaseyour Energy production 1 step and increase your MC production 4 steps.)"
+ },
+ {
+  "name": "Optimal Aerobraking",
+  "number": "031",
+  "cost": "7",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you play a Space Event, you gain 3 MC and 3 heat.)"
+ },
+ {
+  "name": "Orbital Cleanup",
+  "number": "X08",
+  "cost": "14",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Action: Gain 1 MC per Science tag you have.) (Decrease your MC production 2 steps.)"
+ },
+ {
+  "name": "Orbital Construction Yard",
+  "number": "P25",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 1 step. Gain 4 titanium.)"
+ },
+ {
+  "name": "Orbital Reflectors",
+  "number": "242",
+  "cost": "26",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 2 steps. Increase your heat production 2 steps)."
+ },
+ {
+  "name": "Ore Processor",
+  "number": "104",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 4 energy to gain 1 titanium and increase oxygen 1 step.)"
+ },
+ {
+  "name": "Outdoor Sports",
+  "number": "X38",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": "City/Ocean",
+  "vp": "1",
+  "text": "(Requires any city adjacent to ocean.Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Parliament Hall",
+  "number": "T08",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Requires that Mars First are ruling or that you have 2 delegates there. Increase your MC production 1 step for every 3 Building tag you have, including this.)"
+ },
+ {
+  "name": "Penguins",
+  "number": "212",
+  "cost": "7",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "8 Oceans",
+  "vp": "1/",
+  "text": "(Action: Add 1 animal to this card.) (Requires 8 oceans. 1 VP for each animal on this card.)"
+ },
+ {
+  "name": "Permafrost Extraction",
+  "number": "191",
+  "cost": "8",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": "-8 C",
+  "vp": null,
+  "text": "(Requires -8 C or warmer. Place 1 ocean tile.)"
+ },
+ {
+  "name": "Peroxide Power",
+  "number": "089",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your MC production 1 step and increase your Energy production 2 steps.)"
+ },
+ {
+  "name": "Pets",
+  "number": "172",
+  "cost": "10",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal",
+   "earth"
+  ],
+  "requirement": null,
+  "vp": "1/2",
+  "text": "(Effect: When any City tile is placed, add an Animal to this card.) (Add 1 Animal to this card. 1 VP per 2 Animals here.)"
+ },
+ {
+  "name": "Phobos Space Haven",
+  "number": "021",
+  "cost": "25",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "city",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "3",
+  "text": "(Increase your titanium production 1 step and place a City tile ON THE RESERVED AREA.)"
+ },
+ {
+  "name": "Physics Complex",
+  "number": "095",
+  "cost": "12",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "2/",
+  "text": "(Action: Spend 6 Energy to add a science resource to this card.) (2 VP for each science resource on this card.)"
+ },
+ {
+  "name": "Pioneer Settlement",
+  "number": "C29",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": "max 1 Colony",
+  "vp": "2",
+  "text": "(Requires that you have no more than 1 colony. Decrease your MC production 2 steps. Place a colony.)"
+ },
+ {
+  "name": "Plantation",
+  "number": "193",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "2 Science",
+  "vp": null,
+  "text": "(Requires 2 Science tags. Place a greenery tile and raise oxygen 1 step.)"
+ },
+ {
+  "name": "Polar Industries",
+  "number": "P26",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 2 steps. Place an Ocean tile.)"
+ },
+ {
+  "name": "Political Alliance",
+  "number": "X09",
+  "cost": "4",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that you have 2 Party Leaders. Gain 1 TR.)"
+ },
+ {
+  "name": "Potatoes",
+  "number": "X28",
+  "cost": "2",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Lose 2 plants. Increase your MC production 2 steps)"
+ },
+ {
+  "name": "Power Generation",
+  "number": "P27",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy production 3 steps.)"
+ },
+ {
+  "name": "Power Grid",
+  "number": "102",
+  "cost": "18",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Energy production step for each Power tag you have, including this.)"
+ },
+ {
+  "name": "Power Infrastructure",
+  "number": "194",
+  "cost": "4",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend any amount of Energy and gain that amount of MC.)"
+ },
+ {
+  "name": "Power Plant",
+  "number": "141",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your Energy production 1 step.)"
+ },
+ {
+  "name": "Power Supply Consortium",
+  "number": "160",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "power"
+  ],
+  "requirement": "2 Power",
+  "vp": null,
+  "text": "(Requires 2 Power tags. Decrease any Energy production 1 step and increase your own 1 step.)"
+ },
+ {
+  "name": "PR Office",
+  "number": "T09",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Unity are ruling or that you have 2 delegates there. Gain 1 TR. Gain 1 MC for each Earth tag you have, including this.)"
+ },
+ {
+  "name": "Predators",
+  "number": "024",
+  "cost": "14",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "11% O2",
+  "vp": "1/",
+  "text": "(Action: Remove 1 Animal from any card and add it to this card.) (Requires 11% oxygen. 1 VP per Animal on this card.)"
+ },
+ {
+  "name": "Productive Outpost",
+  "number": "C30",
+  "cost": "0",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "Gain all your colony bonuses."
+ },
+ {
+  "name": "Project Inspection",
+  "number": "X02",
+  "cost": "0",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "Use a card action that has been used this generation."
+ },
+ {
+  "name": "Protected Habitats",
+  "number": "173",
+  "cost": "5",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "Effect: Opponents may not remove your plants, animals or microbes."
+ },
+ {
+  "name": "Protected Valley",
+  "number": "174",
+  "cost": "23",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 2 steps. Place on a greenery tile ON AN AREA RESERVED FOR OCEAN, disregarding normal placement restrictions, and increase oxygen 1 step.)"
+ },
+ {
+  "name": "PSYCHROPHILES",
+  "number": "P39",
+  "cost": "2",
+  "type": "active",
+  "expansion": "prelude",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "max -20 C",
+  "vp": null,
+  "text": "(Action: Add 1 microbe to this card.) (Effect: When paying for a plant card, microbes here may be used as 2 MC each.) (Temperature must be -20 C or lower.)"
+ },
+ {
+  "name": "Public Celebrations",
+  "number": "T10",
+  "cost": "8",
+  "type": "event",
+  "expansion": "turmoil",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Requires that you are Chairman.)"
+ },
+ {
+  "name": "Quantum Communications",
+  "number": "C31",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": "4 Science",
+  "vp": "1",
+  "text": "(Requires 4 Science tags. Increase your MC production 1 step for each colony in play.)"
+ },
+ {
+  "name": "Quantum Extractor",
+  "number": "079",
+  "cost": "13",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "power",
+   "science"
+  ],
+  "requirement": "4 Science",
+  "vp": null,
+  "text": "(Effect: When you play a Space card, you pay 2 MC less for it.) (Requires 4 science tags. Increase your energy production 4 steps.)"
+ },
+ {
+  "name": "Rad-Chem Factory",
+  "number": "205",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 1 step. Raise your TR 2 steps.)"
+ },
+ {
+  "name": "Rad-Suits",
+  "number": "186",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [],
+  "requirement": "2 Cities",
+  "vp": "1",
+  "text": "(Requires two cities in play. Increase your MC up 1 step.)"
+ },
+ {
+  "name": "Recruitment",
+  "number": "T11",
+  "cost": "2",
+  "type": "event",
+  "expansion": "turmoil",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Exchange one NEUTRAL NON-LEADER delegate with one of your own from the reserve.)"
+ },
+ {
+  "name": "Red Ships",
+  "number": "X63",
+  "cost": "2",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": "4% O2",
+  "vp": null,
+  "text": "(Action: Gain 1 M€ for each CITY AND SPECIAL TILE ADJACENT TO OCEAN, regardless of owner.) (Requires 4% oxygen or more.)"
+ },
+ {
+  "name": "Red Spot Observatory",
+  "number": "C32",
+  "cost": "17",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian",
+   "science"
+  ],
+  "requirement": "3 Science",
+  "vp": "2",
+  "text": "(Action: Add 1 floater to this card, or spend 1 floater here to draw a card.) (Requires 3 Science tags. Draw 2 cards.)"
+ },
+ {
+  "name": "Red Tourism Wave",
+  "number": "T12",
+  "cost": "3",
+  "type": "event",
+  "expansion": "turmoil",
+  "tags": [
+   "earth",
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Reds are ruling or that you have 2 delegates there. Gain 1 MC from each EMPTY AREA ADJACENT TO YOUR TILES.)"
+ },
+ {
+  "name": "Refugee Camps",
+  "number": "C33",
+  "cost": "10",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Action: Decrease your MC production 1 step to add a camp resource to this card.) (1 VP for each camp resource on this card.)"
+ },
+ {
+  "name": "Rego Plastics",
+  "number": "X10",
+  "cost": "10",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: Your steel resources are worth 1 MC extra.)"
+ },
+ {
+  "name": "Regolith Eaters",
+  "number": "033",
+  "cost": "13",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Add 1 Microbe to this card, or remove 2 Microbes from this card to raise oxygen level 1 step.)"
+ },
+ {
+  "name": "Release of Inert Gases",
+  "number": "036",
+  "cost": "14",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise your terraform rating 2 steps.)"
+ },
+ {
+  "name": "Research",
+  "number": "090",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Counts as playing 2 science cards. Draw 2 cards.)"
+ },
+ {
+  "name": "Research Colony",
+  "number": "C34",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place a colony. MAY BE PLACED WHERE YOU ALREADY HAVE A COLONY. Draw 2 cards.)"
+ },
+ {
+  "name": "RESEARCH COORDINATION",
+  "number": "P40",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "prelude",
+  "tags": [
+   "wild"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "After being played, when you perform an action, the wild tag counts as any tag of your choice."
+ },
+ {
+  "name": "Research Network",
+  "number": "P28",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "wild"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your money production 1 step. Draw 3 cards.)"
+ },
+ {
+  "name": "Research Outpost",
+  "number": "020",
+  "cost": "18",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you play a card, you pay 1 MC less for it.) (Place a city tile NEXT TO NO OTHER TILE.)"
+ },
+ {
+  "name": "Restricted Area",
+  "number": "199",
+  "cost": "11",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 2 MC to draw a card.) (Place this tile.)"
+ },
+ {
+  "name": "Rim Freighters",
+  "number": "C35",
+  "cost": "4",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you trade, you pay 1 less resource for it.)"
+ },
+ {
+  "name": "Robot Pollinators",
+  "number": "X45",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": "4% O2",
+  "vp": null,
+  "text": "(Requires 4% oxygen. Increase your plant production 1 step. Gain 1 plant for each plant tag you have.)"
+ },
+ {
+  "name": "Robotic Workforce",
+  "number": "086",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Duplicate only the production box of one of your building cards.)"
+ },
+ {
+  "name": "Rotator Impacts",
+  "number": "243",
+  "cost": "6",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "space"
+  ],
+  "requirement": "max 14% Venus",
+  "vp": null,
+  "text": "(Action: spend 6 MC to add an asteroid resource to this card (TITANIUM MAY BE USED), or spend 1 resource from this card to increase Venus 1 step). (Venus must be 14% or lower)."
+ },
+ {
+  "name": "Rover Construction",
+  "number": "038",
+  "cost": "8",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When any City tile is placed, gain 2 MC.)"
+ },
+ {
+  "name": "Sabotage",
+  "number": "121",
+  "cost": "1",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Remove up to 3 titanium from any player, or 4 steel, or 7 MC.)"
+ },
+ {
+  "name": "Satellites",
+  "number": "175",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 1 step for each space tag your have, including this one.)"
+ },
+ {
+  "name": "Saturn Surfing",
+  "number": "X11",
+  "cost": "13",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Action: Spend 1 floater from here to gain 1 MC for each floater here, INCLUDING THE PAID FLOATER (max 5).) (Add 1 floater here for every Earth tag you have, including this.)"
+ },
+ {
+  "name": "Search for Life",
+  "number": "005",
+  "cost": "3",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "science"
+  ],
+  "requirement": "max 6% O2",
+  "vp": "3/",
+  "text": "(Action: Spend 1 MC to reveal the top card of the draw deck. If that card has a Microbe tag, add a Science resource here.) (3 VPs if you have one or more Science resources here.)"
+ },
+ {
+  "name": "Security Fleet",
+  "number": "028",
+  "cost": "12",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Action: Spend 1 titanium to add 1 fighter resource to this card.) (1 VP for each fighter resource on this card.)"
+ },
+ {
+  "name": "Self-replicating robots",
+  "number": "210",
+  "cost": "7",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": "2 Science",
+  "vp": null,
+  "text": "(Action: Reveal and place a SPACE OR BUILDING card here from hand, and place 2 resources on it, OR double the resources on a card here.) (Effect: Cards here may be played as if from hand with its cost reduced by the number of resources on it.) (Requires 2 Science tags.)"
+ },
+ {
+  "name": "Self-Sufficient Settlement",
+  "number": "P29",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your money production 2 step. Place a City tile.)"
+ },
+ {
+  "name": "SF MEMORIAL",
+  "number": "P41",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Draw 1 card.)"
+ },
+ {
+  "name": "Shuttles",
+  "number": "166",
+  "cost": "10",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "space"
+  ],
+  "requirement": "5% O2",
+  "vp": "1",
+  "text": "(Effect: When you play a Space card, you pay 2 MC less for it.) (Requires 5% oxygen. Decrease your Energy production 1 step and increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Sister Planet Support",
+  "number": "244",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "earth",
+   "venus"
+  ],
+  "requirement": "Venus Earth",
+  "vp": null,
+  "text": "(Requires Venus and Earth tags. Increase your MC production 3 steps)."
+ },
+ {
+  "name": "Sky Docks",
+  "number": "C36",
+  "cost": "18",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": "Earth Earth",
+  "vp": "2",
+  "text": "(Effect: When you play a card, you pay 1 MC less for it.) (Requires 2 Earth tags. Gain 1 Trade Fleet.)"
+ },
+ {
+  "name": "Small Animals",
+  "number": "054",
+  "cost": "6",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "6% O2",
+  "vp": "1/2",
+  "text": "(Action: Add 1 Animal to this card.) (Requires 6% oxygen. Decrease any Plant production 1 step. 1 VP per 2 Animals on this card.)"
+ },
+ {
+  "name": "Small Asteroid",
+  "number": "209",
+  "cost": "10",
+  "type": "event",
+  "expansion": "promo",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase temperature 1 step. Remove up to 2 plants from any player.)"
+ },
+ {
+  "name": "Smelting Plant",
+  "number": "P30",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise oxygen 2 steps. Gain 5 steel.)"
+ },
+ {
+  "name": "Snow Algae",
+  "number": "211",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "2 Oceans",
+  "vp": null,
+  "text": "(Requires 2 oceans. Increase your Plant production and your heat production 1 step each.)"
+ },
+ {
+  "name": "Society Support",
+  "number": "P31",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your plant, energy and heat production 1 step. Decrease money production 1 step.)"
+ },
+ {
+  "name": "Soil Factory",
+  "number": "179",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Decrease your Energy production 1 step and increase your Plant production 1 step.)"
+ },
+ {
+  "name": "Solar Logistics",
+  "number": "X64",
+  "cost": "20",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you play an Earth tag, you pay 2 M€ less. Effect: When any player plays a space event, you may draw a card.) (Gain 2 titanium.)"
+ },
+ {
+  "name": "Solar Power",
+  "number": "113",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your energy production 1 step.)"
+ },
+ {
+  "name": "Solar Probe",
+  "number": "C37",
+  "cost": "9",
+  "type": "event",
+  "expansion": "colonies",
+  "tags": [
+   "event",
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Draw 1 card for every 3 science tags you have, including this.)"
+ },
+ {
+  "name": "Solar Reflectors",
+  "number": "C38",
+  "cost": "23",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 5 steps.)"
+ },
+ {
+  "name": "Solar Wind Power",
+  "number": "077",
+  "cost": "11",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "power",
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy production 1 step and gain 2 titanium.)"
+ },
+ {
+  "name": "Solarnet",
+  "number": "245",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [],
+  "requirement": "Venus Earth Jovian",
+  "vp": "1",
+  "text": "(Requires Venus, Earth and Jovian tags. Draw 2 cards)."
+ },
+ {
+  "name": "Soletta",
+  "number": "203",
+  "cost": "35",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your heat production 7 steps.)"
+ },
+ {
+  "name": "Space Elevator",
+  "number": "013",
+  "cost": "27",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "building",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Action: Spend 1 steel to gain 5 MC.) (Increase your titanium production 1 step.)"
+ },
+ {
+  "name": "Space Hotels",
+  "number": "P42",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "prelude",
+  "tags": [
+   "earth",
+   "space"
+  ],
+  "requirement": "Earth Earth",
+  "vp": null,
+  "text": "(Requires 2 Earth tags. Increase MC production 4 steps.)"
+ },
+ {
+  "name": "Space Mirrors",
+  "number": "076",
+  "cost": "3",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "power",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 7 MC to increase your energy production 1 step.)"
+ },
+ {
+  "name": "Space Port",
+  "number": "C39",
+  "cost": "22",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": "Colony",
+  "vp": null,
+  "text": "(Requires 1 colony. Decrease your Energy production 1 step and increase your MC production 4 steps. Place a City tile. Gain 1 Trade Fleet.)"
+ },
+ {
+  "name": "Space Port Colony",
+  "number": "C40",
+  "cost": "27",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": "Colony",
+  "vp": "1/2",
+  "text": "(Requires a colony. Place a colony. MAY BE PLACED ON A COLONY TILE WHERE YOU ALREADY HAVE A COLONY. Gain 1 Trade Fleet. 1VP per 2 colonies in play.)"
+ },
+ {
+  "name": "Space Station",
+  "number": "025",
+  "cost": "10",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you play a Space card, you pay 2 MC less for it.)"
+ },
+ {
+  "name": "Special Design",
+  "number": "206",
+  "cost": "4",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(The next card you play this generation is +2 or -2 steps in global requirements, your choice.)"
+ },
+ {
+  "name": "Spin-Inducing Asteroid",
+  "number": "246",
+  "cost": "16",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": "max 10% Venus",
+  "vp": null,
+  "text": "(Venus must be 10% or lower. Raise Venus 2 steps)."
+ },
+ {
+  "name": "Spin-off Department",
+  "number": "C41",
+  "cost": "10",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: WHEN PLAYING A CARD WITH A BASIC COST OF 20MC OR MORE, draw a card.) (Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Sponsored Academies",
+  "number": "247",
+  "cost": "9",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "earth",
+   "science"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Discard 1 card from your hand and THEN draw 3 cards. All OPPONENTS draw 1 card)."
+ },
+ {
+  "name": "Sponsored Mohole",
+  "number": "T13",
+  "cost": "5",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Kelvinists are ruling or that you have 2 delegates there. Increase your heat production 2 steps.)"
+ },
+ {
+  "name": "Sponsors",
+  "number": "068",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "St. Joseph of Cupertino Mission",
+  "number": "X65",
+  "cost": "7",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Action: Pay 5 M€ (steel may be used) to place a cathedral (silver cube) on a city tile. Max 1 per city. THE CITY OWNER MAY PAY 2 M€ TO DRAW 1 CARD.) (1 VP per cathedral in play.)"
+ },
+ {
+  "name": "Standard Technology",
+  "number": "156",
+  "cost": "6",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: After you pay for a standard project, except selling patents, you gain 3 MC.)"
+ },
+ {
+  "name": "Stanford Torus",
+  "number": "X12",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "promo",
+  "tags": [
+   "city",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Place a city tile IN SPACE, outside and separate from the planet.)"
+ },
+ {
+  "name": "Steelworks",
+  "number": "103",
+  "cost": "15",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 4 energy to gain 2 steel and increase oxygen 1 step.)"
+ },
+ {
+  "name": "Stratopolis",
+  "number": "248",
+  "cost": "22",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "city",
+   "venus"
+  ],
+  "requirement": "2 Science",
+  "vp": "1/3",
+  "text": "(Action: Add 2 floaters to ANY VENUS CARD.) (Requires 2 science tags. Increase your MC production 2 steps. Place a City tile ON THE RESERVED AREA. 1 VP for every 3rd Floater on this card.)"
+ },
+ {
+  "name": "Stratospheric Birds",
+  "number": "249",
+  "cost": "12",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "animal",
+   "venus"
+  ],
+  "requirement": "12% Venus",
+  "vp": "1/",
+  "text": "(Action: Add 1 animal to this card.) (Requires Venus 12% and that you spend 1 Floater from any card. 1 VP for each Animal on this card.)"
+ },
+ {
+  "name": "Strip Mine",
+  "number": "138",
+  "cost": "25",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your Energy production 2 steps. Increase your steel production 2 steps and your titanium production 1 step. Raise oxygen 2 steps.)"
+ },
+ {
+  "name": "Sub-Crust Measurements",
+  "number": "X29",
+  "cost": "20",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "earth",
+   "science"
+  ],
+  "requirement": "Science Science",
+  "vp": "2",
+  "text": "(Action: Draw a card.) (Requires 2 science tags.)"
+ },
+ {
+  "name": "Sub-Zero Salt Fish",
+  "number": "C42",
+  "cost": "5",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "animal"
+  ],
+  "requirement": "-6 C",
+  "vp": "1/2",
+  "text": "(Action: Add 1 Animal to this card.) (Requires -6 C. Decrease any Plant production 1 step. 1 VP per 2 Animals on this card.)"
+ },
+ {
+  "name": "Subterranean Reservoir",
+  "number": "127",
+  "cost": "11",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place 1 ocean tile.)"
+ },
+ {
+  "name": "Sulphur Exports",
+  "number": "250",
+  "cost": "21",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase Venus 1 step. Increase your MC production1 step for each Venus tag you have, including this.)"
+ },
+ {
+  "name": "Sulphur-eating Bacteria",
+  "number": "251",
+  "cost": "6",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "microbe",
+   "venus"
+  ],
+  "requirement": "6% Venus",
+  "vp": null,
+  "text": "(Action: add 1 Microbe to this card, or spend any number of Microbes here to gain triple amount of MC). (Requires Venus 6%)."
+ },
+ {
+  "name": "Supercapacitors",
+  "number": "X46",
+  "cost": "4",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase MC production 1 step.)"
+ },
+ {
+  "name": "Supplier",
+  "number": "P32",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your energy production 2 steps. Gain 4 steel.)"
+ },
+ {
+  "name": "Supply Drop",
+  "number": "P33",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 3 titanium, 8 steel and 3 plants.)"
+ },
+ {
+  "name": "Supported Research",
+  "number": "T14",
+  "cost": "3",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Scientists are ruling or that you have 2 delegates there. Draw 2 cards.)"
+ },
+ {
+  "name": "Symbiotic Fungus",
+  "number": "133",
+  "cost": "4",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "-14 C",
+  "vp": null,
+  "text": "(Action: Add a microbe to ANOTHER card.) (Requires -14 C or warmer.)"
+ },
+ {
+  "name": "Tardigrades",
+  "number": "049",
+  "cost": "4",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": "1/4",
+  "text": "(Action: Add 1 Microbe to this card.) (1 VP per 4 Microbes on this card.)"
+ },
+ {
+  "name": "Technology Demonstration",
+  "number": "204",
+  "cost": "5",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event",
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Draw two cards.)"
+ },
+ {
+  "name": "Tectonic Stress Power",
+  "number": "145",
+  "cost": "18",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": "2 Science",
+  "vp": "1",
+  "text": "(Requires 2 Science tags. Increase your Energy production 3 steps.)"
+ },
+ {
+  "name": "Terraforming Contract",
+  "number": "252",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "earth"
+  ],
+  "requirement": "25 TR",
+  "vp": null,
+  "text": "(Requires that you have at least 25 TR. Increase your MC production 4 steps.)"
+ },
+ {
+  "name": "Terraforming Ganymede",
+  "number": "197",
+  "cost": "33",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Raise your TR 1 step for each Jovian tag you have, including this.)"
+ },
+ {
+  "name": "Teslaract",
+  "number": "X65",
+  "cost": "14",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend energy production to increase plant production by the same amount.) (Raise your TR 1 step.)"
+ },
+ {
+  "name": "Thermophiles",
+  "number": "253",
+  "cost": "9",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "microbe",
+   "venus"
+  ],
+  "requirement": "6% Venus",
+  "vp": null,
+  "text": "(Action: add 1 Microbe to ANY Venus CARD or spend 2 Microbes here to raise Venus 1 step). (Requires Venus 6%)."
+ },
+ {
+  "name": "Titan Air-scrapping",
+  "number": "C43",
+  "cost": "21",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Action: Spend 1 titanium to add 2 floaters here, or spend 2 floaters here to increase your TR 1 step.)"
+ },
+ {
+  "name": "Titan Floating Launch-Pad",
+  "number": "C44",
+  "cost": "18",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Action: Add 1 floater to ANY JOVIAN CARD, or spend 1 floater here to trade for free.) (Add two floaters to ANY JOVIAN CARD.)"
+ },
+ {
+  "name": "Titan Shuttles",
+  "number": "C45",
+  "cost": "23",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Action: Add 2 floaters to ANY JOVIAN CARD, or spend any number of floaters here to gain the same number of titanium.)"
+ },
+ {
+  "name": "Titanium Mine",
+  "number": "144",
+  "cost": "7",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your titanium production 1 step.)"
+ },
+ {
+  "name": "Toll Station",
+  "number": "099",
+  "cost": "12",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your MC production 1 step for each space tag your OPPONENTS have.)"
+ },
+ {
+  "name": "Topsoil Contract",
+  "number": "X30",
+  "cost": "8",
+  "type": "active",
+  "expansion": "promo",
+  "tags": [
+   "earth",
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you gain a microbe to ANY CARD, also gain 1MC.) (Gain 3 plants.)"
+ },
+ {
+  "name": "Towing a Comet",
+  "number": "075",
+  "cost": "23",
+  "type": "event",
+  "expansion": "base",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Gain 2 plants. Raise oxygen level 1 step and place an ocean tile.)"
+ },
+ {
+  "name": "Trade Envoys",
+  "number": "C46",
+  "cost": "6",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you trade, you may first increase that Colony Tile track 1 step.)"
+ },
+ {
+  "name": "Trading Colony",
+  "number": "C47",
+  "cost": "18",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you trade, you may first increase that Colony Tile track 1 step.) (Place a colony.)"
+ },
+ {
+  "name": "Trans-Neptune Probe",
+  "number": "084",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "science",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "No effect."
+ },
+ {
+  "name": "Trees",
+  "number": "060",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-4 C",
+  "vp": "1",
+  "text": "(Requires -4 C or warmer. Increase your Plant production 3 steps. Gain 1 Plant.)"
+ },
+ {
+  "name": "Tropical Resort",
+  "number": "098",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": "2",
+  "text": "(Reduce your heat production 2 steps and increase your MC production 3 steps.)"
+ },
+ {
+  "name": "Tundra Farming",
+  "number": "169",
+  "cost": "16",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "plant"
+  ],
+  "requirement": "-6 C",
+  "vp": "2",
+  "text": "(Requires -6 C or warmer. Increase your Plant production 1 step and your MC production 2 steps. Gain 1 Plant.)"
+ },
+ {
+  "name": "Underground city",
+  "number": "032",
+  "cost": "18",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Place a City tile. Decrease your Energy production 2 steps and increase your steel production 2 steps.)"
+ },
+ {
+  "name": "Underground Detonations",
+  "number": "202",
+  "cost": "6",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Action: Spend 10MC to increase your heat production 2 steps.)"
+ },
+ {
+  "name": "UNMI Contractor",
+  "number": "P34",
+  "cost": null,
+  "type": "prelude",
+  "expansion": "prelude",
+  "tags": [
+   "earth"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Increase your TR 3 steps. Draw a card.)"
+ },
+ {
+  "name": "Urban Decomposers",
+  "number": "C48",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "colonies",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "Colony City",
+  "vp": null,
+  "text": "(Requires that you have 1 city tile and 1 colony in play. Increase your plant production 1 step, and add 2 microbes to ANOTHER card.)"
+ },
+ {
+  "name": "Urbanized Area",
+  "number": "120",
+  "cost": "10",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "city"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Decrease your energy production 1 step and increase your MC production 2 steps. Place a city tile ADJACENT TO AT LEAST 2 OTHER CITY TILES.)"
+ },
+ {
+  "name": "Venus Governor",
+  "number": "255",
+  "cost": "4",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": "Venus Venus",
+  "vp": null,
+  "text": "(Requires 2 Venus tags. Increase your MC production 2 steps.)"
+ },
+ {
+  "name": "Venus Magnetizer",
+  "number": "256",
+  "cost": "7",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "venus"
+  ],
+  "requirement": "10% Venus",
+  "vp": null,
+  "text": "(Action: Decrease your Energy production 1 step to raise Venus 1 step.) (Requires Venus 10%.)"
+ },
+ {
+  "name": "Venus Soils",
+  "number": "257",
+  "cost": "20",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "plant",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step. Increase your Plant production 1 step. Add 2 Microbes to ANOTHER card)."
+ },
+ {
+  "name": "Venus Waystation",
+  "number": "258",
+  "cost": "9",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "space",
+   "venus"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Effect: When you play a Venus tag, you pay 2 MC less for it.)"
+ },
+ {
+  "name": "Venusian Animals",
+  "number": "259",
+  "cost": "15",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "animal",
+   "science",
+   "venus"
+  ],
+  "requirement": "18% Venus",
+  "vp": "1/",
+  "text": "(Effect: when you play a Science tag, including this, add 1 Animal to this card)."
+ },
+ {
+  "name": "Venusian Insects",
+  "number": "260",
+  "cost": "5",
+  "type": "active",
+  "expansion": "venus",
+  "tags": [
+   "microbe",
+   "venus"
+  ],
+  "requirement": "12% Venus",
+  "vp": "1/2",
+  "text": "(Action: add 1 Microbe to this card.) (Requires Venus 12%. 1 VP for every 2nd Microbe on this card.)"
+ },
+ {
+  "name": "Venusian Plants",
+  "number": "261",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "venus",
+  "tags": [
+   "plant",
+   "venus"
+  ],
+  "requirement": "16% Venus",
+  "vp": "1",
+  "text": "(Requires Venus 16%. Raise Venus 1 step. Add 1 Microbe or 1 Animal to ANOTHER VENUS CARD)."
+ },
+ {
+  "name": "Vesta Shipyard",
+  "number": "057",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "corporate",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1",
+  "text": "(Increase your titanium production 1 step.)"
+ },
+ {
+  "name": "Viral Enhancers",
+  "number": "074",
+  "cost": "9",
+  "type": "active",
+  "expansion": "corporate",
+  "tags": [
+   "microbe",
+   "science"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Effect: When you play a plant, microbe, or an animal tag, including this, gain 1 plant or add 1 resource to THAT CARD.)"
+ },
+ {
+  "name": "Virus",
+  "number": "050",
+  "cost": "1",
+  "type": "event",
+  "expansion": "corporate",
+  "tags": [
+   "event",
+   "microbe"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Remove up to 2 Animals or 5 Plants from any player.)"
+ },
+ {
+  "name": "Vote of no Confidence",
+  "number": "T16",
+  "cost": "5",
+  "type": "event",
+  "expansion": "turmoil",
+  "tags": [
+   "event"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that you have a Party Leader in any party and that the sitting Chairman is neutral. Remove the NEUTRAL Chairman and move your own delegate(from the reserve) there instead. Gain 1 TR.)"
+ },
+ {
+  "name": "Warp Drive",
+  "number": "C49",
+  "cost": "14",
+  "type": "active",
+  "expansion": "colonies",
+  "tags": [
+   "science"
+  ],
+  "requirement": "5 Science",
+  "vp": "2",
+  "text": "(Effect: When you play a Space card, you pay 4 MC less for it.) (Requires 5 Science tags.)"
+ },
+ {
+  "name": "Water Import from Europa",
+  "number": "012",
+  "cost": "25",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "jovian",
+   "space"
+  ],
+  "requirement": null,
+  "vp": "1/",
+  "text": "(Action: Pay 12 MC to place an ocean tile. TITANIUM MAY BE USED as if playing a Space card.) (1 VP for each Jovian tag you have.)"
+ },
+ {
+  "name": "Water Splitting Plant",
+  "number": "177",
+  "cost": "12",
+  "type": "active",
+  "expansion": "base",
+  "tags": [
+   "building"
+  ],
+  "requirement": "2 Oceans",
+  "vp": null,
+  "text": "(Action: Spend 3 Energy to raise oxygen 1 step.) (Requires 2 ocean tiles.)"
+ },
+ {
+  "name": "Water to Venus",
+  "number": "254",
+  "cost": "9",
+  "type": "event",
+  "expansion": "venus",
+  "tags": [
+   "event",
+   "space"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Raise Venus 1 step.)"
+ },
+ {
+  "name": "Wave Power",
+  "number": "139",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "power"
+  ],
+  "requirement": "3 Oceans",
+  "vp": "1",
+  "text": "(Requires 3 ocean tiles. Increase your energy production 1 step.)"
+ },
+ {
+  "name": "Wildlife Dome",
+  "number": "T15",
+  "cost": "15",
+  "type": "automated",
+  "expansion": "turmoil",
+  "tags": [
+   "animal",
+   "building",
+   "plant"
+  ],
+  "requirement": null,
+  "vp": null,
+  "text": "(Requires that Greens are ruling or that you have 2 delegates there. Place a greenery tile and raise oxygen 1 step.)"
+ },
+ {
+  "name": "Windmills",
+  "number": "168",
+  "cost": "6",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "building",
+   "power"
+  ],
+  "requirement": "7% O2",
+  "vp": "1",
+  "text": "(Requires 7% oxygen. Increase your Energy production 1 step.)"
+ },
+ {
+  "name": "Worms",
+  "number": "130",
+  "cost": "8",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [
+   "microbe"
+  ],
+  "requirement": "4% O2",
+  "vp": null,
+  "text": "(Requires 4% oxygen. Increase your Plant production 1 step for every 2 Microbe tags you have, including this.)"
+ },
+ {
+  "name": "Zeppelins",
+  "number": "129",
+  "cost": "13",
+  "type": "automated",
+  "expansion": "base",
+  "tags": [],
+  "requirement": "5% O2",
+  "vp": "1",
+  "text": "(Requires 5% oxygen. Increase your MC production 1 step for each City tile ON MARS.)"
+ }
+]

@@ -48,7 +48,8 @@ submit is harmless — read the REJECTED message and retry.
 - `opts` = compact list of current options; `spaces` = pending placement
   choice annotated with bonus + ocean-adjacency MC + neighboring tiles.
   Every `do`/`submit` already prints the new log entries and next options —
-  usually no follow-up read is needed.
+  usually no follow-up read is needed (pending space prompts come
+  pre-annotated, and unaffordable play/SP options are marked `!`).
 - Placement checklist: placement bonus, +2 MC per adjacent ocean, adjacency
   wanted by cards in hand (e.g. Mining Area needs steel/ti bonus next to own
   tile), greenery-adjacency rule. The server's `spaces` list is authoritative;
@@ -67,8 +68,12 @@ submit is harmless — read the REJECTED message and retry.
 - In coaching mode (user plays in browser), recommend and explain; the user
   executes. In autopilot mode (user opted in), submit moves directly.
 - Card names in the API are display names; card effects/tags are not in the
-  payload — rely on knowledge of the card pool, and when unsure of an exact
-  effect, say so or check the upstream repo (`src/server/cards/`).
+  payload. Use `python3 tfm.py card <name>` (fuzzy match against the bundled
+  `cards.json`: cost, tags, requirement, VP, full rules text) instead of
+  relying on memory — research-phase buy prompts already print each offered
+  card's rules text inline. `cards.json` covers project/prelude cards for
+  base + all expansions (not corporations); regenerate it with
+  `extract_cards.py` if the pool ever looks stale.
 - Solo mode: all three global parameters must be maxed by end of
   `lastSoloGeneration` (usually 14). Weigh every move against remaining
   steps-per-generation needed; engine-building has no value if the clock
