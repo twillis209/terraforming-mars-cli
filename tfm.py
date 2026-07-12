@@ -269,11 +269,20 @@ def active_card_lines(p):
     return lines
 
 
+def requirement_is_in_text(rec):
+    """Whether a requirement is already stated verbatim in the rules text."""
+    requirement = rec.get("requirement")
+    text = rec.get("text", "")
+    return bool(requirement and requirement.casefold() in text.casefold())
+
+
 def card_line(rec):
     bits = [rec["type"]]
     tags = [t for t in rec.get("tags", []) if t != rec["type"]]
     if tags:
         bits.append("/".join(tags))
+    if rec.get("requirement") and not requirement_is_in_text(rec):
+        bits.append(f"req {rec['requirement']}")
     if rec.get("vp"):
         bits.append(f"VP {rec['vp']}")
     return f"[{', '.join(bits)}] {rec['text']}"
@@ -749,8 +758,41 @@ def fill_payments(node):
 
 
 def title_of(node):
-    t = node.get("title", "")
-    return t.get("message", str(t)) if isinstance(t, dict) else t
+    """Render a plain or current-upstream structured input title."""
+    title = node.get("title", "")
+    if not isinstance(title, dict):
+        return title if isinstance(title, str) else str(title)
+    message = title.get("message")
+    if not isinstance(message, str):
+        return str(title)
+    data = title.get("data")
+    if not isinstance(data, (list, tuple)):
+        return message
+    for i, item in enumerate(data):
+        value = item.get("value", "?") if isinstance(item, dict) else item
+        if isinstance(value, list):
+            value = ", ".join(str(part) for part in value)
+        message = message.replace(f"${{{i}}}", str(value))
+    return message
+
+
+def is_research_purchase(node):
+    """Whether card choices are bought for the fixed research price."""
+    title = title_of(node).casefold()
+    return node.get("type") == "card" and ("research" in title or
+           ("card" in title and "buy" in title))
+
+
+def choice_cost(node, card):
+    """Label selection cost without confusing research and later card play."""
+    cost = card.get("calculatedCost")
+    if is_research_purchase(node):
+        later = f"; later play {cost} MC" if cost is not None else ""
+        return f"buy 3 MC{later}"
+    if cost is None:
+        return ""
+    label = "play cost" if "play project card" in title_of(node).casefold() else "cost"
+    return f"{label} {cost} MC"
 
 
 def opt_lines(wf, p=None):
@@ -760,7 +802,7 @@ def opt_lines(wf, p=None):
     p can pay are marked '!' (e.g. 'Asteroid:SP(14!)')."""
     def names(node, budget=None):
         return ", ".join(
-            f"{c['name']}({c.get('calculatedCost', '?')}"
+            f"{c['name']}({choice_cost(node, c)}"
             + ("!" if budget is not None and isinstance(c.get("calculatedCost"), int)
                and c["calculatedCost"] > budget else "") + ")"
             for c in node["cards"])
@@ -1146,7 +1188,8 @@ def cmd_card(names):
                 print(f"{name}: no match")
                 continue
         for r in recs:
-            req = f" | req: {r['requirement']}" if r.get("requirement") else ""
+            req = (f" | req: {r['requirement']}"
+                   if r.get("requirement") and not requirement_is_in_text(r) else "")
             vp = f" | VP: {r['vp']}" if r.get("vp") else ""
             tags = " ".join(r["tags"]) or "-"
             print(f"{r['name']}  ({r['cost']} MC, {r['type']}, {r['expansion']}, tags: {tags}{req}{vp})")
@@ -1243,12 +1286,15 @@ def cmd_status(p=None):
         gens_left = last_gen - gen + 1
         print(f"  -> {gens_left} generation(s) left (incl. current) to finish all parameters")
     if not solo:
-        print("\nPlayers (* = selected, ACTIVE = current turn):")
+        print("\nPlayers (* = selected, ACTIVE = current turn, ACTIONABLE = local input):")
+        local_actionable = bool(p.get("waitingFor"))
         for player in p.get("players", []):
             marker = "*" if player.get("color") == p.get("color") else " "
             flags = []
             if player.get("isActive"):
                 flags.append("ACTIVE")
+            if marker == "*" and local_actionable:
+                flags.append("ACTIONABLE")
             if player.get("color") in p.get("passedPlayers", []):
                 flags.append("passed")
             state = f" [{' / '.join(flags)}]" if flags else ""
@@ -1287,7 +1333,11 @@ def cmd_status(p=None):
         extra.append(f"titanium value {p['titaniumValue']}")
     if extra:
         print("  (" + ", ".join(extra) + ")")
-    print(f"  Plants needed for greenery: {p.get('plantsNeededForGreenery', 8)}")
+    plants_needed = p.get("plantsNeededForGreenery")
+    if not isinstance(plants_needed, (int, float)):
+        plants_needed = (7 if any(c.get("name", "").casefold() == "ecoline"
+                                  for c in p.get("corporationCards", [])) else 8)
+    print(f"  Plants needed for greenery: {plants_needed}")
 
     tags = {t["tag"]: t["count"] for t in p.get("tags", []) if t.get("count")}
     if tags:
@@ -1302,14 +1352,15 @@ def cmd_status(p=None):
 
     wf = p.get("waitingFor")
     if wf:
-        print(f"\nWaiting for: {wf.get('title')}")
+        print(f"\nWaiting for: {title_of(wf)}")
 
 
 def cmd_hand(p=None, rules=False, legal_names=None):
     p = p or get_player()
     cards = p.get("cardsInHand", [])
-    print(f"Hand ({len(cards)} cards), MC {p['megaCredits']}, steel {p['steel']} (x{p['steelValue']}),"
-          f" titanium {p['titanium']} (x{p['titaniumValue']}):")
+    print(f"Hand ({len(cards)} cards; listed MC is current play cost), MC {p['megaCredits']}, "
+          f"steel {p['steel']} (x{p['steelValue']}), titanium {p['titanium']} "
+          f"(x{p['titaniumValue']}):")
     for c in sorted(cards, key=lambda c: c.get("calculatedCost", 0)):
         kind = f"  ({c['cardType']})" if c.get("cardType") else ""
         if not rules:
@@ -1328,13 +1379,10 @@ def cmd_hand(p=None, rules=False, legal_names=None):
 
 def render_option(opt, indent=0):
     pad = "  " * indent
-    title = opt.get("title", "")
-    if isinstance(title, dict):  # some titles are log-message objects
-        title = title.get("message", str(title))
-    print(f"{pad}- {title}")
+    print(f"{pad}- {title_of(opt)}")
     for c in opt.get("cards", []):
-        cost = c.get("calculatedCost")
-        cost_s = f" ({cost} MC)" if cost else ""
+        cost = choice_cost(opt, c)
+        cost_s = f" ({cost})" if cost else ""
         print(f"{pad}    * {c['name']}{cost_s}")
     for sub in opt.get("options", []) or []:
         render_option(sub, indent + 1)
@@ -1349,9 +1397,7 @@ def cmd_actions(raw=False):
     if raw:
         print(json.dumps(wf, indent=1))
         return
-    title = wf.get("title", "")
-    if isinstance(title, dict):
-        title = title.get("message", str(title))
+    title = title_of(wf)
     hint = ""
     if wf.get("type") == "card":
         lo, hi = wf.get("min"), wf.get("max")
@@ -1359,8 +1405,8 @@ def cmd_actions(raw=False):
             hint = f" (pick {lo}-{hi})"
     print(f"{title}{hint}:")
     for c in wf.get("cards", []) or []:
-        cost = c.get("calculatedCost")
-        cost_s = f" ({cost} MC)" if cost is not None else ""
+        cost = choice_cost(wf, c)
+        cost_s = f" ({cost})" if cost else ""
         print(f"    * {c['name']}{cost_s}")
     for opt in wf.get("options", []) or []:
         render_option(opt, 1)
@@ -1598,7 +1644,7 @@ def main():
     elif cmd == "status":
         cmd_status()
     elif cmd == "hand":
-        cmd_hand()
+        cmd_hand(rules=True)
     elif cmd == "actions":
         if any(arg != "--raw" for arg in args[1:]):
             usage_error("actions", "actions accepts only --raw")
