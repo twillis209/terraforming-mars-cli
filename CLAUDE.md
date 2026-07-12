@@ -6,12 +6,20 @@ state through `tfm.py` and giving move recommendations with reasoning.
 
 ## How to read the game
 
-All commands run from this directory; config (`config.json`) holds the player
-id + base URL. If the user gives a new player link, run
-`python3 tfm.py set-id '<link>'` first.
+All commands run from this directory; config (`config.json`) holds the server,
+configured players, and current selection. If the user gives a player link,
+run `python3 tfm.py set-id '<link>'`. For multiplayer, prefer the game/homepage
+link: `python3 tfm.py set-id '<game-link>'` discovers every player. Multiple
+explicit player links are also accepted by one `set-id` command.
 
+- `python3 tfm.py players` — list configured players and which ones have
+  pending input. Use `python3 tfm.py --player <index|name|color|id> <command>`
+  to target one command, or `python3 tfm.py use <selector>` to persist the
+  selection. Always verify the selected player before submitting multiplayer
+  moves.
 - `python3 tfm.py status` — always start here: generation vs. solo deadline,
-  global-parameter steps remaining, resources/production, tags, played cards.
+  global-parameter steps remaining, resources/production, tags, played cards,
+  and the multiplayer scoreboard.
 - `python3 tfm.py hand` + `python3 tfm.py actions` — before recommending a move.
   `actions` is the source of truth for what is currently legal (includes
   calculated costs after discounts).

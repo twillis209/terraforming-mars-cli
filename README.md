@@ -24,14 +24,25 @@ directory.
 ## Usage
 
 Paste your game's **player link** (the URL containing `?id=p...`) into the
-agent. For example:
+agent. For a multiplayer game, paste the **game/homepage link** containing
+`?id=g...`; the CLI discovers and saves every player. You may also provide
+multiple player links explicitly. For example:
 
-> Here is my Terraforming Mars player link:
-> `https://terraforming-mars.herokuapp.com/player?id=p...`. Play the game
+> Here is my Terraforming Mars game link:
+> `https://terraforming-mars.herokuapp.com/game?id=g...`. Play both players
 > autonomously.
 
-The agent will save the link locally and use it for future requests. You can
-then ask:
+The agent will save the links locally and use them for future requests. The
+multiplayer commands are also available directly:
+
+```sh
+python3 tfm.py set-id 'https://terraforming-mars.herokuapp.com/game?id=g...'
+python3 tfm.py players                 # names, colors, and pending input
+python3 tfm.py --player red brief      # target one command by index/name/color/id
+python3 tfm.py use 2                   # persist the selected player
+```
+
+You can then ask:
 
 - “Check my game and recommend the best next move. Do not submit anything.”
 - “Plan the rest of this generation for me.”
@@ -40,9 +51,10 @@ then ask:
 - “Play the best legal move and explain your choice.”
 - “Watch the game and tell me when the state changes.”
 
-The agent can inspect game state, cards, legal actions, the board, and recent
-logs. It can also submit moves. Be explicit about whether you want advice only
-or permission for the agent to play.
+The agent can inspect game state, cards, legal actions, the board, opponents,
+and recent logs. It can target any configured player and submit moves for that
+player. Be explicit about whether you want advice only or permission for the
+agent to play.
 
 ## Disclaimer
 

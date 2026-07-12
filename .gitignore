@@ -1,4 +1,4 @@
-# per-game player id + server URL (private: anyone with the id can play the game)
+# per-game player ids + server URL (private: anyone with an id can play that player)
 config.json
 __pycache__/
 # optional reference clone of the upstream game source (re-create with:
