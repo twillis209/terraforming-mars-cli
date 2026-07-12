@@ -1,58 +1,5 @@
 #!/usr/bin/env python3
-"""CLI for reading and playing a Terraforming Mars game (open-source app).
-
-Reads the player view / game log APIs and renders them for analysis and
-coaching; `submit` POSTs a move (InputResponse) to /player/input, same as the
-browser client. Illegal moves are rejected server-side with no state change.
-
-Usage:
-  Network commands require: --player-id <p...>
-  tfm.py --player-id <id> [status]    # overview: params, resources, production, VP, deadline
-  tfm.py hand                        # cards in hand with costs
-  tfm.py actions [--raw]             # what the game is currently asking (waitingFor tree);
-                                     # --raw dumps the waitingFor JSON (shows or-option indexes)
-  tfm.py board                       # hex map with tiles and placement bonuses
-  tfm.py log [N]                     # last N game log entries (default 30)
-  tfm.py json [--out FILE]           # raw player JSON (for deep inspection)
-  tfm.py brief                       # one-call snapshot: status + hand + pending options
-  tfm.py card <name> [name ...]      # look up card rules text in cards.json (fuzzy match;
-                                     # regenerate the db with extract_cards.py)
-  tfm.py opts                        # compact numbered list of current options ('!' = can't afford)
-  tfm.py spaces                      # pending space choice annotated: bonus, ocean-adjacency MC
-  tfm.py do <verb> [args]            # name-addressed move (index-shift-proof). Verbs:
-                                     #   buy [card ...]        research-phase purchase (none = skip)
-                                     #   pass | heat           pass generation / convert 8 heat
-                                     #   greenery <spaceId>    convert 8 plants
-                                     #   play <card> [ti=N steel=N heat=N mc=N]   (mc auto-computed)
-                                     #   sp <asteroid|aquifer|greenery|city|power>  standard project
-                                     #   action <card>         blue-card action
-                                     #   sell <card> [card ...] sell patents (commas also split)
-                                     #   place <spaceId>       answer a pending tile/space prompt
-                                     #   choose <i> ['<json>'] raw or-index fallback
-  tfm.py submit '<json>'             # submit a raw InputResponse JSON (or '-' for stdin).
-                                     # runId auto-added; partial "payment" objects auto-filled
-                                     # with zeros. Prints result state + next waitingFor.
-  tfm.py watch [--once] [--interval S] [--timeout S] [--on change|generation|actionable]
-                                     # poll and print game progress. "actionable" exits when
-                                     # the selected player has waitingFor input; this is the
-                                     # default in multiplayer. Solo defaults to "change".
-
-  tfm.py create --players N [options] # create a game; N is mandatory. Options:
-                                     #   --player NAME[:COLOR]  repeat for named seats
-                                     #   --options FILE|-       merge a partial JSON config
-                                     #   --set PATH=VALUE       repeat; JSON values, dotted paths
-                                     #   --dry-run              print the request without creating
-
-InputResponse shapes (from upstream src/common/inputs/InputResponse.ts):
-  {"type":"or","index":N,"response":{...}}      pick option N of an or-tree
-  {"type":"option"}                             confirm a leaf option
-  {"type":"card","cards":["Name",...]}          select/buy cards
-  {"type":"projectCard","card":"Name","payment":{"megacredits":N,"titanium":N,...}}
-  {"type":"space","spaceId":"09"}               tile placement
-  {"type":"payment","payment":{...}}            pay for standard project etc.
-  {"type":"amount","amount":N}                  numeric choice
-  {"type":"and","responses":[{...},...]}        compound
-"""
+"""CLI for reading, playing, and creating Terraforming Mars games."""
 
 import json
 import sys
@@ -70,6 +17,141 @@ PLAYER_COLORS = ("red", "green", "yellow", "blue", "black", "purple",
 EXPANSIONS = ("corpera", "promo", "venus", "colonies", "prelude", "prelude2",
               "turmoil", "community", "ares", "moon", "pathfinders", "ceo",
               "starwars", "underworld", "deltaProject")
+
+TOP_HELP = """Terraforming Mars CLI
+
+Usage:
+  tfm.py [--player-id ID] <command> [options]
+  tfm.py help [command]
+
+Start:
+  create    Create a game and print its private player links
+  status    Show game, player, and global-parameter status
+  brief     Show status, hand, and pending choices together
+
+Inspect:
+  hand      List cards in hand and their current costs
+  actions   Show the current waiting-for-input tree
+  board     Show the map, tiles, and placement bonuses
+  opts      List current choices compactly
+  spaces    Explain pending placement choices
+  log       Show recent game log entries
+  json      Print or save the raw private player view
+  card      Look up bundled card rules; no player ID needed
+
+Play and monitor:
+  do        Submit a stable, name-addressed move
+  submit    Submit a raw InputResponse JSON object
+  watch     Wait for a change, generation, or player input
+
+Reading or playing an existing game requires --player-id p...
+Run `tfm.py help <command>` for command options and examples."""
+
+COMMAND_HELP = {
+    "create": """Usage: tfm.py create --players N [options]
+
+Create a game and print its homepage, spectator link, and private player links.
+--players is mandatory and accepts 1–6. Defaults: Tharsis, base cards only,
+no draft, no expansions, and no gameplay variants.
+
+Options:
+  --player NAME[:COLOR]  Name a seat; repeat up to N times
+  --options FILE|-       Deep-merge a partial JSON config; - reads stdin
+  --set PATH=VALUE       Override any create-game field; repeatable
+  --dry-run              Print the complete request without creating a game
+
+Precedence: safe defaults < --options < --player < --set.
+Values in --set are JSON when possible; dotted paths address nested fields.
+
+Examples:
+  tfm.py create --players 2
+  tfm.py create --players 2 --player Alice:red --player Bob:green
+  tfm.py create --players 2 --set expansions.prelude=true --set board=hellas
+  tfm.py create --players 3 --options /tmp/game.json --dry-run""",
+    "status": """Usage: tfm.py --player-id ID status
+
+Show generation, phase, global parameters, scores, resources, production,
+tags, played cards, and multiplayer turn state.""",
+    "brief": """Usage: tfm.py --player-id ID brief
+
+Show status, cards in hand, and the current input choices in one request.""",
+    "hand": """Usage: tfm.py --player-id ID hand
+
+List cards in hand with current calculated costs and bundled rule summaries.""",
+    "actions": """Usage: tfm.py --player-id ID actions [--raw]
+
+Show the current waitingFor tree. Use --raw for its exact JSON, including
+or-option indexes. This is authoritative for legal moves.""",
+    "board": """Usage: tfm.py --player-id ID board
+
+Show the hex map with occupied tiles and placement bonuses.""",
+    "opts": """Usage: tfm.py --player-id ID opts
+
+List current choices compactly. A leading ! marks an unaffordable option.""",
+    "spaces": """Usage: tfm.py --player-id ID spaces
+
+Explain a pending placement choice: tile neighbors, space bonus, and
+ocean-adjacency megacredits.""",
+    "log": """Usage: tfm.py --player-id ID log [N]
+
+Show the last N game log entries. N defaults to 30.""",
+    "json": """Usage: tfm.py --player-id ID json [--out FILE]
+
+Print the raw private player view, or write it to FILE for deeper inspection.""",
+    "card": """Usage: tfm.py card <name> [name ...]
+
+Look up card cost, tags, requirements, VP, and rules in cards.json. Matching is
+case-insensitive and supports an unambiguous substring. No player ID is needed.""",
+    "do": """Usage: tfm.py --player-id ID do <verb> [arguments]
+
+Submit a move by stable names instead of shifting option indexes.
+
+Verbs:
+  buy [card ...]                    Buy research cards; none skips
+  pass                              Pass for this generation
+  heat                              Convert 8 heat to temperature
+  greenery SPACE                    Convert 8 plants and place greenery
+  play CARD [ti=N steel=N heat=N]   Play a project card; MC is computed
+  sp NAME                           Standard project: asteroid, aquifer,
+                                    greenery, city, or power
+  action CARD                       Use a blue-card action
+  sell CARD [CARD ...]              Sell patents
+  place SPACE                       Answer a pending placement prompt
+  choose INDEX [JSON]               Raw or-index fallback
+
+Examples:
+  tfm.py --player-id p... do play "Earth Catapult"
+  tfm.py --player-id p... do sp aquifer
+  tfm.py --player-id p... do buy 'Sponsors' 'Power Plant'""",
+    "submit": """Usage: tfm.py --player-id ID submit '<InputResponse JSON>'
+       tfm.py --player-id ID submit -
+
+Submit the exact server input object; - reads stdin. runId is added when absent,
+and partial payment objects are zero-filled. Prefer `do` for normal play.
+
+Common response shapes:
+  {"type":"option"}
+  {"type":"card","cards":["Name"]}
+  {"type":"space","spaceId":"09"}
+  {"type":"amount","amount":N}
+  {"type":"or","index":N,"response":{...}}""",
+    "watch": """Usage: tfm.py --player-id ID watch [options]
+
+Wait for game progress and print new logs plus the refreshed state.
+
+Options:
+  --once             Exit after the selected trigger
+  --interval S       Poll interval in seconds; default 10
+  --timeout S        Total deadline in seconds; default 1800
+  --on TRIGGER       change, generation, or actionable
+
+Multiplayer defaults to actionable and returns immediately if input is pending.
+Solo defaults to change. A timeout exits with status 2.
+
+Examples:
+  tfm.py --player-id p... watch --timeout 3600
+  tfm.py --player-id p... watch --once --on generation""",
+}
 
 # TileType enum from the open-source app (partial; raw number shown as fallback)
 TILE_TYPES = {
@@ -460,7 +542,7 @@ def validate_game_config(config, player_count):
     return config
 
 
-def parse_create_args(args):
+def _parse_create_args(args):
     """Build a create-game request from conservative defaults plus overrides."""
     player_count = None
     options_file = None
@@ -519,6 +601,13 @@ def parse_create_args(args):
     for expression in overrides:
         set_game_option(config, expression)
     return validate_game_config(config, player_count), dry_run
+
+def parse_create_args(args):
+    """Parse create options and attach the relevant help route to errors."""
+    try:
+        return _parse_create_args(args)
+    except SystemExit as error:
+        raise SystemExit(f"{error}\nRun: tfm.py help create") from None
 
 
 def cmd_create(args):
@@ -1232,19 +1321,56 @@ def cmd_json(out=None):
         print(text)
 
 
+def usage_error(command, message):
+    route = f"tfm.py help {command}" if command else "tfm.py help"
+    raise SystemExit(f"{message}\nRun: {route}")
+
+
+def cmd_help(command=None):
+    """Print the one-screen command index or one command's manual."""
+    if command is None:
+        print(TOP_HELP)
+        return
+    manual = COMMAND_HELP.get(command)
+    if manual is None:
+        raise SystemExit(f"Unknown command: {command}\n\n{TOP_HELP}")
+    print(manual)
+
+
 def main():
     global _PLAYER_ID
+    _PLAYER_ID = None
     args = sys.argv[1:]
     if "--player-id" in args:
         index = args.index("--player-id")
         if index + 1 >= len(args):
-            sys.exit("Usage: tfm.py --player-id <p...> <command>")
+            usage_error(None, "--player-id requires a player credential")
         player_id = args[index + 1]
         if not player_id.startswith("p") or len(player_id) == 1:
-            sys.exit("--player-id must be a player credential beginning with 'p'")
+            usage_error(None, "--player-id must begin with 'p'")
         _PLAYER_ID = player_id
         del args[index:index + 2]
+
+    help_flags = ("--help", "-h")
+    if args and args[0] in ("help", *help_flags):
+        if args[0] in help_flags:
+            if len(args) > 1:
+                usage_error(None, f"{args[0]} does not take a command; use `help <command>`")
+            command = None
+        else:
+            if len(args) > 2:
+                usage_error(None, "help accepts at most one command")
+            command = args[1] if len(args) == 2 and args[1] not in help_flags else None
+        cmd_help(command)
+        return
+
     cmd = args[0] if args else "status"
+    if any(flag in args[1:] for flag in help_flags):
+        cmd_help(cmd)
+        return
+    if cmd in COMMAND_HELP and cmd not in ("create", "card") and not _PLAYER_ID:
+        usage_error(cmd, "Missing --player-id p...")
+
     if cmd == "create":
         cmd_create(args[1:])
     elif cmd == "status":
@@ -1252,41 +1378,77 @@ def main():
     elif cmd == "hand":
         cmd_hand()
     elif cmd == "actions":
+        if any(arg != "--raw" for arg in args[1:]):
+            usage_error("actions", "actions accepts only --raw")
         cmd_actions(raw="--raw" in args)
     elif cmd == "board":
         cmd_board()
     elif cmd == "log":
-        cmd_log(int(args[1]) if len(args) > 1 else 30)
+        if len(args) > 2:
+            usage_error("log", "log accepts at most one entry count")
+        try:
+            count = int(args[1]) if len(args) == 2 else 30
+        except ValueError:
+            usage_error("log", "log entry count must be an integer")
+        cmd_log(count)
     elif cmd == "json":
-        out = args[args.index("--out") + 1] if "--out" in args else None
+        if len(args) == 1:
+            out = None
+        elif len(args) == 3 and args[1] == "--out":
+            out = args[2]
+        else:
+            usage_error("json", "json accepts only --out FILE")
         cmd_json(out)
     elif cmd == "submit":
-        if len(args) < 2:
-            sys.exit("Usage: tfm.py submit '<InputResponse json>' (or '-' for stdin)")
+        if len(args) != 2:
+            usage_error("submit", "submit requires one JSON response or - for stdin")
         cmd_submit(args[1])
     elif cmd == "do":
         if len(args) < 2:
-            sys.exit("Usage: tfm.py do <buy|place|pass|heat|greenery|play|sp|action|sell|choose> [args]")
+            usage_error("do", "do requires a move verb")
         cmd_do(args[1:])
     elif cmd == "opts":
         cmd_opts()
     elif cmd == "card":
         if len(args) < 2:
-            sys.exit("Usage: tfm.py card <name> [name ...]")
+            usage_error("card", "card requires at least one name")
         cmd_card(args[1:])
     elif cmd == "brief":
         cmd_brief()
     elif cmd == "spaces":
         cmd_spaces()
     elif cmd == "watch":
-        def flag_val(name, default):
-            return int(args[args.index(name) + 1]) if name in args else default
-        cmd_watch(once="--once" in args,
-                  interval=flag_val("--interval", 10),
-                  timeout=flag_val("--timeout", 1800),
-                  on=args[args.index("--on") + 1] if "--on" in args else None)
+        once = False
+        interval = 10
+        timeout = 1800
+        on = None
+        index = 1
+        while index < len(args):
+            option = args[index]
+            if option == "--once":
+                once = True
+                index += 1
+                continue
+            if option not in ("--interval", "--timeout", "--on"):
+                usage_error("watch", f"Unknown watch option: {option}")
+            if index + 1 >= len(args):
+                usage_error("watch", f"{option} requires a value")
+            value = args[index + 1]
+            if option == "--on":
+                on = value
+            else:
+                try:
+                    seconds = int(value)
+                except ValueError:
+                    usage_error("watch", f"{option} must be an integer")
+                if option == "--interval":
+                    interval = seconds
+                else:
+                    timeout = seconds
+            index += 2
+        cmd_watch(once=once, interval=interval, timeout=timeout, on=on)
     else:
-        sys.exit(__doc__)
+        raise SystemExit(f"Unknown command: {cmd}\n\n{TOP_HELP}")
 
 
 if __name__ == "__main__":

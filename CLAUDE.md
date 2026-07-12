@@ -12,6 +12,8 @@ then explain, recommend, or execute moves with clear reasoning.
 - `README.md` is for users: product value, setup, example prompts, and safety.
 - CLI commands and workflows are for agents. Keep them here; do not bloat the
   README with command reference or implementation details.
+- Do not add or maintain automated test files. Verify changes with focused CLI
+  smoke commands against safe or mocked scenarios instead.
 
 ## Session setup
 
