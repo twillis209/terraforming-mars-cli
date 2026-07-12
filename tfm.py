@@ -966,6 +966,70 @@ def or_response(path, response):
     return response
 
 
+def direct_choose_response(wf, index, response):
+    """Apply an explicit response to the current outer OrOptions index."""
+    options = wf.get("options") or []
+    if wf.get("type") != "or":
+        sys.exit(f"not an or-option prompt: {title_of(wf)}")
+    if index < 0 or index >= len(options):
+        sys.exit(f"choice index {index} is outside 0..{len(options) - 1}")
+    return or_response([index], response)
+
+
+def initial_card_responses(wf, queries):
+    """Partition named startup selections among the server's offered groups."""
+    options = wf.get("options") or []
+    groups = []
+    for option in options:
+        if option.get("type") != "card":
+            sys.exit(f"do start: unsupported initial option: {title_of(option)}")
+        names = [card.get("name") for card in option.get("cards") or []]
+        if not all(isinstance(name, str) for name in names):
+            sys.exit(f"do start: malformed card choices for {title_of(option)}")
+        groups.append((option, names, []))
+
+    selected = set()
+    for query_index, raw_query in enumerate(queries):
+        query = raw_query.casefold()
+        # The command's first argument is the corporation; remaining names are
+        # partitioned across every other startup group, independent of order.
+        eligible = range(min(1, len(groups))) if query_index == 0 \
+            else range(1, len(groups))
+        exact = [(group, name) for group in eligible
+                 for name in groups[group][1] if name.casefold() == query]
+        candidates = exact or [
+            (group, name) for group in eligible
+            for name in groups[group][1] if query in name.casefold()
+        ]
+        if len(candidates) != 1:
+            matches = [name for _, name in candidates]
+            description = matches or "nothing"
+            sys.exit(f"do start: card '{raw_query}' matches {description}")
+        group, name = candidates[0]
+        identity = (group, name.casefold())
+        if identity in selected:
+            sys.exit(f"do start: card '{name}' was selected more than once")
+        selected.add(identity)
+        groups[group][2].append(name)
+
+    responses = []
+    for option, _, names in groups:
+        minimum, maximum = option.get("min"), option.get("max")
+        title = title_of(option) or "initial card option"
+        if minimum is not None and len(names) < minimum:
+            noun = "card" if minimum == 1 else "cards"
+            if maximum == minimum:
+                sys.exit(f"do start: {title} requires exactly {minimum} {noun}")
+            sys.exit(f"do start: {title} requires at least {minimum} {noun}")
+        if maximum is not None and len(names) > maximum:
+            noun = "card" if maximum == 1 else "cards"
+            if minimum == maximum:
+                sys.exit(f"do start: {title} requires exactly {maximum} {noun}")
+            sys.exit(f"do start: {title} allows at most {maximum} {noun}")
+        responses.append({"type": "card", "cards": names})
+    return responses
+
+
 def choose_response(wf, index, response):
     """Resolve transparent singleton OrOptions around a user-selected option."""
     path = []
@@ -1070,29 +1134,7 @@ def cmd_do(argv):
     if verb == "start":
         if wf.get("type") != "initialCards":
             sys.exit(f"not an initial-card prompt: {title_of(wf)}")
-        corporation_query, project_queries = rest[0], rest[1:]
-        responses = []
-        found_corporation = found_projects = False
-        for option in wf.get("options") or []:
-            title = title_of(option).lower()
-            if "select corporation" in title:
-                corporation = match_card(option.get("cards") or [], corporation_query)
-                responses.append({"type": "card", "cards": [corporation]})
-                found_corporation = True
-            elif "initial cards to buy" in title:
-                projects = [match_card(option.get("cards") or [], query)
-                            for query in project_queries]
-                if len(set(projects)) != len(projects):
-                    sys.exit("do start: an initial project card was selected more than once")
-                minimum, maximum = option.get("min", 0), option.get("max", len(projects))
-                if not minimum <= len(projects) <= maximum:
-                    sys.exit(f"do start: choose between {minimum} and {maximum} initial projects")
-                responses.append({"type": "card", "cards": projects})
-                found_projects = True
-            else:
-                sys.exit(f"do start cannot answer additional startup choice: {title_of(option)}")
-        if not found_corporation or not found_projects:
-            sys.exit("do start: initial-card prompt is missing corporation or project choices")
+        responses = initial_card_responses(wf, rest)
         submit({"type": "initialCards", "responses": responses})
     elif verb == "buy":  # research phase card purchase (top-level card select)
         if wf.get("type") != "card":
@@ -1158,8 +1200,11 @@ def cmd_do(argv):
             index = int(rest[0])
         except ValueError:
             sys.exit("do choose: INDEX must be an integer")
-        response = json.loads(rest[1]) if len(rest) > 1 else {"type": "option"}
-        submit(choose_response(wf, index, response))
+        if len(rest) > 1:
+            response = json.loads(rest[1])
+            submit(direct_choose_response(wf, index, response))
+        else:
+            submit(choose_response(wf, index, {"type": "option"}))
 
 
 def cmd_opts():

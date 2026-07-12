@@ -59,6 +59,27 @@ class WorkflowCommandTests(DoCommandTestCase):
                 },
             ],
         }
+    def expansion_initial_cards_prompt(self):
+        prompt = self.initial_cards_prompt()
+        corporation, projects = prompt["options"]
+        prelude = {
+            "type": "card",
+            "title": "Select 2 Prelude cards",
+            "cards": [{"name": "Allied Bank"}, {"name": "Early Settlement"},
+                      {"name": "Power Generation"}],
+            "min": 2,
+            "max": 2,
+        }
+        ceo = {
+            "type": "card",
+            "title": "Select CEO",
+            "cards": [{"name": "Greta Thunberg"}, {"name": "Thomas Edison"}],
+            "min": 1,
+            "max": 1,
+        }
+        prompt["options"] = [corporation, prelude, ceo, projects]
+        return prompt
+
 
     def test_start_emits_complete_initial_cards_response(self):
         response = self.submitted_response(
@@ -76,44 +97,114 @@ class WorkflowCommandTests(DoCommandTestCase):
             response,
         )
 
+    def test_start_preserves_base_game_zero_project_selection(self):
+        prompt = self.initial_cards_prompt()
+        prompt["options"][1]["min"] = 0
+
+        response = self.submitted_response(prompt, "start", "Helion")
+
+        self.assertEqual(
+            {
+                "type": "initialCards",
+                "responses": [
+                    {"type": "card", "cards": ["Helion"]},
+                    {"type": "card", "cards": []},
+                ],
+            },
+            response,
+        )
+
+    def test_start_partitions_expansion_cards_in_server_option_order(self):
+        response = self.submitted_response(
+            self.expansion_initial_cards_prompt(), "start", "ECOLINE", "Sponsors",
+            "edison", "early", "allied"
+        )
+
+        self.assertEqual(
+            {
+                "type": "initialCards",
+                "responses": [
+                    {"type": "card", "cards": ["Ecoline"]},
+                    {"type": "card", "cards": ["Early Settlement", "Allied Bank"]},
+                    {"type": "card", "cards": ["Thomas Edison"]},
+                    {"type": "card", "cards": ["Sponsors"]},
+                ],
+            },
+            response,
+        )
+
+
     def test_start_rejects_duplicate_ambiguous_and_unavailable_selections(self):
         prompt = self.initial_cards_prompt()
         cases = [
             (
                 ("start", "Ecoline", "Sponsors", "Sponsors"),
-                "do start: an initial project card was selected more than once",
+                "do start: card 'Sponsors' was selected more than once",
             ),
             (
                 ("start", "Ecoline", "Power"),
-                "card 'power' matches ['Power Plant', 'Power Grid'] in "
-                "['Power Plant', 'Power Grid', 'Sponsors']",
+                "do start: card 'Power' matches ['Power Plant', 'Power Grid']",
             ),
             (
                 ("start", "Tharsis", "Sponsors"),
-                "card 'tharsis' matches nothing in ['Ecoline', 'Helion']",
+                "do start: card 'Tharsis' matches nothing",
             ),
         ]
         for command, expected in cases:
             with self.subTest(command=command):
                 self.assert_command_error(expected, prompt, *command)
 
-    def test_start_enforces_project_count_and_required_prompt_groups(self):
-        self.assert_command_error(
-            "do start: choose between 1 and 2 initial projects",
-            self.initial_cards_prompt(),
-            "start",
-            "Ecoline",
-        )
-        missing_projects = self.initial_cards_prompt()
-        missing_projects["options"] = missing_projects["options"][:1]
-        self.assert_command_error(
-            "do start: initial-card prompt is missing corporation or project choices",
-            missing_projects,
-            "start",
-            "Ecoline",
+
+    def test_start_enforces_each_offered_group_cardinality(self):
+        cases = [
+            (
+                ("start", "Ecoline", "Allied Bank", "Greta Thunberg", "Sponsors"),
+                "do start: Select 2 Prelude cards requires exactly 2 cards",
+            ),
+            (
+                ("start", "Ecoline", "Allied Bank", "Early Settlement",
+                 "Greta Thunberg", "Thomas Edison", "Sponsors"),
+                "do start: Select CEO requires exactly 1 card",
+            ),
+        ]
+        for command, expected in cases:
+            with self.subTest(command=command):
+                self.assert_command_error(
+                    expected, self.expansion_initial_cards_prompt(), *command
+                )
+
+
+    def test_choose_with_json_preserves_outer_index_and_caller_nesting(self):
+        prompt = {
+            "type": "or",
+            "title": "Vitor discard wrapper",
+            "options": [
+                {
+                    "type": "or",
+                    "title": "Choose a card",
+                    "options": [
+                        {"type": "option", "title": "First"},
+                        {"type": "option", "title": "Second"},
+                    ],
+                }
+            ],
+        }
+        nested = {
+            "type": "or",
+            "index": 1,
+            "response": {"type": "card", "cards": ["Power Grid"]},
+        }
+
+        response = self.submitted_response(
+            prompt, "choose", "0", json.dumps(nested)
         )
 
-    def test_choose_wraps_response_through_recursive_singleton_groups(self):
+        self.assertEqual(
+            {"type": "or", "index": 0, "response": nested},
+            response,
+        )
+
+    def test_choose_without_json_traverses_recursive_singleton_groups(self):
         prompt = {
             "type": "or",
             "title": "Outer wrapper",
@@ -138,11 +229,8 @@ class WorkflowCommandTests(DoCommandTestCase):
                 }
             ],
         }
-        leaf = {"type": "space", "spaceId": "A1"}
 
-        response = self.submitted_response(
-            prompt, "choose", "1", json.dumps(leaf)
-        )
+        response = self.submitted_response(prompt, "choose", "1")
 
         self.assertEqual(
             {
@@ -157,7 +245,7 @@ class WorkflowCommandTests(DoCommandTestCase):
                         "response": {
                             "type": "or",
                             "index": 0,
-                            "response": leaf,
+                            "response": {"type": "option"},
                         },
                     },
                 },
