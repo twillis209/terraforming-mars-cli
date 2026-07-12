@@ -23,56 +23,27 @@ directory.
 
 ## Usage
 
-Paste the agent its **player link** (the URL containing `?id=p...`). Each game
-command receives that player ID explicitly; the CLI does not store player
-credentials or a mutable selection. For example:
+Paste your **player link** into the agent and say what you want it to do. For
+example:
 
 > Here is my Terraforming Mars player link:
-> `https://terraforming-mars.herokuapp.com/player?id=p...`. Play this player
-> autonomously.
+> `https://terraforming-mars.herokuapp.com/player?id=p...`. Check the game and
+> recommend my best move, but do not submit anything.
 
-Direct CLI usage:
+To begin a new game, tell the agent how many players you want and any preferred
+options. It will create the game and return the private player links.
 
-```sh
-python3 tfm.py --player-id p... status
-python3 tfm.py --player-id p... brief
-python3 tfm.py --player-id p... watch
-python3 tfm.py --player-id p... do play 'Earth Catapult'
-```
+Other things you can ask:
 
-Create a conservative base game with an explicit player count:
-
-```sh
-python3 tfm.py create --players 2
-```
-
-Game creation defaults to Tharsis with no expansions or gameplay variants and
-prints the game, spectator, and private player links. Names, expansions, board,
-and every other create-game option can be overridden when requested.
-
-
-The server defaults to `https://terraforming-mars.herokuapp.com`. To use a
-different deployment, create `config.json` containing only a server override:
-
-```json
-{"base_url": "https://your-server.example.com"}
-```
-
-Two agents may safely share one checkout when every invocation uses that
-agent's own `--player-id`; `config.json` contains no credential or selection.
-
-You can then ask:
-
-- “Check my game and recommend the best next move. Do not submit anything.”
 - “Plan the rest of this generation for me.”
 - “Review my recent moves and explain what I could improve.”
 - “Find the best greenery placement.”
 - “Play the best legal move and explain your choice.”
-- “Watch the game and tell me when the state changes.”
+- “Watch the game and tell me when I need to act.”
 
 The agent can inspect game state, cards, legal actions, the board, opponents,
-and recent logs. It can submit moves only for the player ID supplied to that
-invocation. Be explicit about whether you want advice or permission to play.
+and recent logs. Be explicit about whether you want advice only or permission
+to submit moves.
 
 ## Disclaimer
 
