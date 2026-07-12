@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CLI for reading, playing, and creating Terraforming Mars games."""
 
+import http.client
 import json
 import sys
 import time
@@ -361,6 +362,53 @@ def unavailable_card_reason(card, p, legal_names):
     return "not currently playable"
 
 
+
+GET_ATTEMPTS = 3
+GET_RETRY_DELAY = 0.25
+TRANSIENT_HTTP_CODES = {408, 425, 429, 500, 502, 503, 504}
+
+
+class TransportError(Exception):
+    """Concise network failure suitable for CLI output."""
+
+
+def transport_detail(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return f"HTTP {error.code} {error.reason}"
+    if isinstance(error, urllib.error.URLError):
+        return str(error.reason)
+    return str(error) or error.__class__.__name__
+
+
+def fetch_from(base_url, path, request_timeout=30, **params):
+    """Fetch JSON with a small, bounded retry for safe GET requests."""
+    url = f"{base_url}{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "tfm-trainer/1.0"})
+    deadline = time.monotonic() + request_timeout
+    for attempt in range(1, GET_ATTEMPTS + 1):
+        try:
+            attempts_left = GET_ATTEMPTS - attempt + 1
+            remaining = max(0.001, deadline - time.monotonic())
+            with urllib.request.urlopen(req, timeout=remaining / attempts_left) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as error:
+            if error.code not in TRANSIENT_HTTP_CODES:
+                raise TransportError(f"GET {path} failed: {transport_detail(error)}") from None
+            failure = error
+        except (urllib.error.URLError, TimeoutError, OSError,
+                http.client.HTTPException) as error:
+            failure = error
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise TransportError(f"GET {path} returned invalid JSON: {error}") from None
+        if attempt == GET_ATTEMPTS or time.monotonic() >= deadline:
+            raise TransportError(
+                f"GET {path} failed after {attempt} attempt(s): {transport_detail(failure)}"
+            ) from None
+        pause = min(GET_RETRY_DELAY * attempt, max(0, deadline - time.monotonic()))
+        if pause:
+            time.sleep(pause)
+
+
 def base_url():
     """Configured server URL, with the public Heroku app as the default."""
     if not CONFIG_PATH.exists():
@@ -376,11 +424,6 @@ def current_player_id():
     return _PLAYER_ID
 
 
-def fetch_from(base_url, path, request_timeout=30, **params):
-    url = f"{base_url}{path}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(url, headers={"User-Agent": "tfm-trainer/1.0"})
-    with urllib.request.urlopen(req, timeout=request_timeout) as resp:
-        return json.loads(resp.read().decode())
 
 
 def fetch(path, request_timeout=30, **params):
@@ -755,6 +798,23 @@ def annotated_card_lines(cards):
     return lines
 
 
+def no_input_message(p):
+    """Explain a missing input without confusing a multiplayer wait with game end."""
+    if p.get("phase") == "end":
+        return "Game over."
+    selected_color = p.get("color")
+    active_opponents = [
+        player.get("name") or player.get("color", "another player")
+        for player in p.get("players", [])
+        if player.get("isActive") and player.get("color") != selected_color
+    ]
+    if active_opponents:
+        return "Waiting for active player: " + ", ".join(active_opponents) + "."
+    if len(p.get("players", [])) > 1:
+        return "Waiting for other players or startup resolution."
+    return "Waiting for game resolution."
+
+
 def post_move(body, quiet=False, pre=None):
     """POST an InputResponse; on success print state + new log + next options
     (space prompts annotated). pre = already-fetched player view, saves a fetch."""
@@ -772,7 +832,7 @@ def post_move(body, quiet=False, pre=None):
         method="POST")
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            p = normalize(json.loads(resp.read().decode()))
+            response_text = resp.read().decode()
     except urllib.error.HTTPError as e:
         try:
             err = json.loads(e.read().decode())
@@ -780,12 +840,28 @@ def post_move(body, quiet=False, pre=None):
             err = {"message": str(e)}
         print(f"REJECTED: {err.get('message', err)}")
         sys.exit(1)
-    for entry in fetch("/api/game/logs", id=pid, generation=p["generation"])[log_seen if p["generation"] == gen else 0:]:
-        print("  | " + format_log_entry(entry))
+    except (urllib.error.URLError, TimeoutError, OSError,
+            http.client.HTTPException) as error:
+        print(f"UNKNOWN: submission transport failed: {transport_detail(error)}")
+        print("Refresh game state before deciding whether to retry; the move may have been accepted.")
+        sys.exit(2)
+    try:
+        p = normalize(json.loads(response_text))
+    except json.JSONDecodeError as error:
+        print(f"ACCEPTED, but the response could not be decoded: {error}")
+        print("Refresh game state before submitting another move.")
+        return pre
+    try:
+        entries = fetch("/api/game/logs", id=pid, generation=p["generation"])
+    except TransportError as error:
+        print(f"  [warn] move accepted, but log refresh failed: {error}")
+    else:
+        for entry in entries[log_seen if p["generation"] == gen else 0:]:
+            print("  | " + format_log_entry(entry))
     print("OK  " + state_line(p))
     wf = p.get("waitingFor")
     if not wf:
-        print("next: (not waiting for input — game over?)")
+        print("next: " + no_input_message(p))
     elif not quiet:
         print("next: " + "\n".join(opt_lines(wf, p)))
         if wf.get("spaces"):
@@ -832,7 +908,7 @@ def cmd_do(argv):
     p = get_player()
     wf = p.get("waitingFor")
     if not wf:
-        sys.exit("Not waiting for input (game over?)")
+        sys.exit(no_input_message(p))
 
     def submit(body):
         return post_move(body, pre=p)
@@ -899,7 +975,7 @@ def cmd_opts():
     p = get_player()
     wf = p.get("waitingFor")
     if not wf:
-        print("Not waiting for input (game over?)")
+        print(no_input_message(p))
         return
     print("\n".join(opt_lines(wf, p)))
     if wf.get("cards"):
@@ -935,7 +1011,7 @@ def cmd_brief():
     wf = p.get("waitingFor")
     print()
     cmd_hand(p, rules=True, legal_names=legal_project_cards(wf))
-    print("\nWaiting for:" if wf else "\nNot waiting for input (game over?)")
+    print("\nWaiting for:" if wf else "\n" + no_input_message(p))
     if wf:
         for line in opt_lines(wf, p):
             print("  " + line)
@@ -1119,7 +1195,7 @@ def cmd_actions(raw=False):
     p = get_player()
     wf = p.get("waitingFor")
     if not wf:
-        print("Not waiting for input (opponent's turn or game over).")
+        print(no_input_message(p))
         return
     if raw:
         print(json.dumps(wf, indent=1))
@@ -1209,11 +1285,9 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
 
     try:
         p = get_player(request_timeout=request_budget())
-    except Exception:
-        if time.monotonic() >= deadline:
-            print("watch timed out while loading the selected player")
-            sys.exit(2)
-        raise
+    except TransportError as error:
+        print(f"watch could not load the selected player: {error}")
+        sys.exit(2)
     multiplayer = len(p.get("players", [])) > 1
     on = on or ("actionable" if multiplayer else "change")
     if on not in ("change", "generation", "actionable"):
@@ -1249,10 +1323,9 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
     try:
         seen = len(fetch("/api/game/logs", request_timeout=request_budget(),
                          id=pid, generation=gen))
-    except Exception:
-        if time.monotonic() >= deadline:
-            exit_timeout()
-        raise
+    except TransportError as error:
+        print(f"watch could not load initial logs: {error}")
+        sys.exit(2)
     print(f"Watching via {mode} for {on} (gen {gen}, gameAge {age}, "
           f"poll every {interval}s, timeout {timeout}s)")
     print("  " + state_line(p), flush=True)
@@ -1452,4 +1525,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except TransportError as error:
+        print(f"Network error: {error}", file=sys.stderr)
+        sys.exit(2)
