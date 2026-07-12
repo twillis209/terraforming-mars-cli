@@ -92,6 +92,77 @@ def card_info(name):
     return recs or []
 
 
+def card_metadata(card):
+    """Return the bundled record for a played card, when it is unambiguous."""
+    recs = card_info(card["name"])
+    return recs[0] if len(recs) == 1 else None
+
+
+def is_active_card(card):
+    """Classify a tableau card, preferring the API's type over bundled data."""
+    card_type = card.get("cardType")
+    if card_type is not None:
+        return str(card_type).lower() == "active"
+    rec = card_metadata(card)
+    return rec is not None and str(rec.get("type", "")).lower() == "active"
+
+
+def card_resource_text(card):
+    """Format a tableau resource count, using reliable resource-like tags."""
+    count = card.get("resources")
+    if count is None:
+        count = card.get("resourceCount", 0)
+    rec = card_metadata(card)
+    resource_tags = set(rec.get("tags", [])) & {"animal", "microbe"} if rec else set()
+    if len(resource_tags) == 1:
+        singular = next(iter(resource_tags))
+        label = singular if count == 1 else singular + "s"
+    else:
+        label = "resource" if count == 1 else "resources"
+    return f"{count} {label}"
+
+
+def legal_card_actions(waiting_for):
+    """Card names explicitly offered by a played-card-action prompt."""
+    names = set()
+
+    def visit(node):
+        if isinstance(node, dict):
+            if "action from a played card" in title_of(node).lower():
+                names.update(c["name"] for c in node.get("cards", []) if c.get("name"))
+            for value in node.values():
+                visit(value)
+        elif isinstance(node, list):
+            for value in node:
+                visit(value)
+
+    visit(waiting_for)
+    return names
+
+
+def active_card_lines(p):
+    """Concise active-card lines with resources and conservative action state."""
+    used = set(p.get("actionsThisGeneration") or [])
+    available = legal_card_actions(p.get("waitingFor"))
+    lines = []
+    for card in p.get("playedCards", []):
+        if not is_active_card(card):
+            continue
+        rec = card_metadata(card)
+        has_action = ((rec is not None and "action:" in rec.get("text", "").lower())
+                      or card["name"] in used or card["name"] in available)
+        state = ""
+        if has_action:
+            if card["name"] in used:
+                state = " — action used"
+            elif card["name"] in available:
+                state = " — action available"
+            else:
+                state = " — action state unknown"
+        lines.append(f"  {card['name']}: {card_resource_text(card)}{state}")
+    return lines
+
+
 def card_line(rec):
     bits = [rec["type"]]
     tags = [t for t in rec.get("tags", []) if t != rec["type"]]
@@ -100,6 +171,98 @@ def card_line(rec):
     if rec.get("vp"):
         bits.append(f"VP {rec['vp']}")
     return f"[{', '.join(bits)}] {rec['text']}"
+
+
+def card_rules(card):
+    """Bundled one-line rules text for an API card, or a clean fallback."""
+    recs = card_info(card["name"])
+    return card_line(recs[0]) if recs else "(rules unavailable)"
+
+
+def api_card_notes(card):
+    """Render API-provided disabled/warning fields without interpreting them."""
+    notes = []
+    if card.get("isDisabled"):
+        notes.append("API disabled")
+
+    def readable(value):
+        if isinstance(value, str):
+            return value
+        if isinstance(value, dict):
+            for key in ("message", "title", "text"):
+                if value.get(key):
+                    return readable(value[key])
+            return json.dumps(value, sort_keys=True)
+        if isinstance(value, list):
+            return "; ".join(filter(None, (readable(v) for v in value)))
+        return str(value) if value is not None else ""
+
+    for key in ("warning", "warnings"):
+        if key in card:
+            text = readable(card[key])
+            if text:
+                notes.append(f"API warning: {text}")
+    return notes
+
+
+def legal_project_cards(waiting_for):
+    """Return names from the server's play-project-card input, or None.
+
+    None deliberately differs from an empty set: during payment, placement, and
+    other follow-up inputs there is no project-card input, so hand legality is
+    unknown rather than universally false.  Traverse nested values for
+    compatibility with both current wrappers and older flat input shapes.
+    """
+    found = None
+
+    def visit(node):
+        nonlocal found
+        if found is not None:
+            return
+        if isinstance(node, dict):
+            if "play project card" in title_of(node).lower() and "cards" in node:
+                found = {c["name"] for c in node.get("cards") or [] if c.get("name")}
+                return
+            for value in node.values():
+                visit(value)
+        elif isinstance(node, list):
+            for option in node:
+                visit(option)
+
+    visit(waiting_for)
+    return found
+
+
+def card_payment_capacity(p, card, rec):
+    """Eligible MC/steel/titanium value, or None when it cannot be trusted."""
+    cost = card.get("calculatedCost")
+    if not isinstance(cost, (int, float)) or rec is None:
+        return None
+    tags = {str(tag).lower() for tag in rec.get("tags", [])}
+    capacity = p.get("megaCredits", 0)
+    if "building" in tags:
+        capacity += p.get("steel", 0) * p.get("steelValue", 2)
+    if "space" in tags:
+        capacity += p.get("titanium", 0) * p.get("titaniumValue", 3)
+    return capacity
+
+
+def unavailable_card_reason(card, p, legal_names):
+    """Conservative reason for a hand card omitted by a legal card input."""
+    if legal_names is None or card["name"] in legal_names:
+        return None
+    notes = api_card_notes(card)
+    if notes:
+        return "; ".join(notes)
+    recs = card_info(card["name"])
+    rec = recs[0] if recs else None
+    capacity = card_payment_capacity(p, card, rec)
+    cost = card.get("calculatedCost")
+    if capacity is not None and cost > capacity:
+        return f"unaffordable (cost {cost}, eligible payment capacity {capacity})"
+    if rec and rec.get("requirement"):
+        return f"requires {rec['requirement']}"
+    return "not currently playable"
 
 
 def load_config():
@@ -213,6 +376,16 @@ def card_text_lines(names):
     for n in names:
         recs = card_info(n)
         lines.append(f"  {n}: " + (card_line(recs[0]) if recs else "(not in cards.json)"))
+    return lines
+
+
+def annotated_card_lines(cards):
+    """One bundled rules line per card-select choice, including API notices."""
+    lines = []
+    for card in cards:
+        notices = api_card_notes(card)
+        suffix = f" — {'; '.join(notices)}" if notices else ""
+        lines.append(f"  {card['name']}: {card_rules(card)}{suffix}")
     return lines
 
 
@@ -391,15 +564,20 @@ def cmd_card(names):
 
 
 def cmd_brief():
-    """One-call session snapshot: status + hand + pending options (single fetch)."""
+    """One-call session snapshot with rules and conservative hand legality."""
     p = get_player()
     cmd_status(p)
-    print()
-    cmd_hand(p)
     wf = p.get("waitingFor")
+    print()
+    cmd_hand(p, rules=True, legal_names=legal_project_cards(wf))
     print("\nWaiting for:" if wf else "\nNot waiting for input (game over?)")
     if wf:
         for line in opt_lines(wf, p):
+            print("  " + line)
+        hand_names = {card["name"] for card in p.get("cardsInHand", [])}
+        choices = [card for card in wf.get("cards") or []
+                   if card.get("name") not in hand_names]
+        for line in annotated_card_lines(choices):
             print("  " + line)
 
 
@@ -520,26 +698,36 @@ def cmd_status(p=None):
         print("\nTags: " + ", ".join(f"{k}:{v}" for k, v in sorted(tags.items(), key=lambda x: -x[1])))
 
     played = p.get("playedCards", [])
-    active = [c["name"] for c in played if c.get("cardType") == "active"]
     print(f"\nPlayed cards ({len(played)}): " + ", ".join(c["name"] for c in played))
+    active = active_card_lines(p)
     if active:
-        print(f"Active (blue) cards with actions: {', '.join(active)}"
-              f" | actions available this gen: {p.get('availableBlueCardActionCount')}")
+        print("Active (blue) cards:")
+        print("\n".join(active))
 
     wf = p.get("waitingFor")
     if wf:
         print(f"\nWaiting for: {wf.get('title')}")
 
 
-def cmd_hand(p=None):
+def cmd_hand(p=None, rules=False, legal_names=None):
     p = p or get_player()
     cards = p.get("cardsInHand", [])
     print(f"Hand ({len(cards)} cards), MC {p['megaCredits']}, steel {p['steel']} (x{p['steelValue']}),"
           f" titanium {p['titanium']} (x{p['titaniumValue']}):")
     for c in sorted(cards, key=lambda c: c.get("calculatedCost", 0)):
-        flags = " [DISABLED]" if c.get("isDisabled") else ""
         kind = f"  ({c['cardType']})" if c.get("cardType") else ""
-        print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind}{flags}")
+        if not rules:
+            flags = " [DISABLED]" if c.get("isDisabled") else ""
+            print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind}{flags}")
+            continue
+        reason = unavailable_card_reason(c, p, legal_names)
+        if reason:
+            notice = f" — NOT PLAYABLE: {reason}"
+        else:
+            notes = api_card_notes(c)
+            notice = f" — {'; '.join(notes)}" if notes else ""
+        print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind} — "
+              f"{card_rules(c)}{notice}")
 
 
 def render_option(opt, indent=0):
