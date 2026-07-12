@@ -28,11 +28,14 @@ explicit player links are also accepted by one `set-id` command.
 - `python3 tfm.py log 40` — to review recent play or reconstruct what happened.
 - `python3 tfm.py json --out /tmp/state.json` — raw player view when a field
   isn't surfaced by the formatted commands.
-- `python3 tfm.py watch --once --timeout 550` — run via Bash with
-  `run_in_background: true` to get woken when the user takes an action in the
-  browser (script exits 0 on first detected change, printing the new log
-  entries and a state line; exits 2 on timeout). Re-launch it after each
-  wake-up if the user wants continuous monitoring.
+- In multiplayer, `python3 tfm.py watch --timeout 3600` watches the persisted
+  selection and exits when that player has any `waitingFor` input (including
+  an optional action) or the game ends. It returns immediately if input is
+  already pending. Use `--player <selector>` only for a temporary
+  command-scoped override, and re-arm the watcher after each move.
+- In solo, `python3 tfm.py watch --once --timeout 550` retains the first-change
+  default. Use `--on actionable` explicitly to wait for input, or `--on change`
+  to force first-change behavior in multiplayer.
 - Preferred for per-generation coaching:
   `python3 tfm.py watch --once --interval 15 --timeout 3600 --on generation`
   — every action is still printed to the task output file as it happens, but

@@ -36,10 +36,10 @@ Usage:
   tfm.py submit '<json>'             # submit a raw InputResponse JSON (or '-' for stdin).
                                      # runId auto-added; partial "payment" objects auto-filled
                                      # with zeros. Prints result state + next waitingFor.
-  tfm.py watch [--once] [--interval S] [--timeout S] [--on change|generation]
-                                     # poll for changes; print new log entries as they
-                                     # happen. --once exits after the first change
-                                     # (exit 0 = change seen, exit 2 = timeout)
+  tfm.py watch [--once] [--interval S] [--timeout S] [--on change|generation|actionable]
+                                     # poll and print game progress. "actionable" exits when
+                                     # the selected player has waitingFor input; this is the
+                                     # default in multiplayer. Solo defaults to "change".
 
 InputResponse shapes (from upstream src/common/inputs/InputResponse.ts):
   {"type":"or","index":N,"response":{...}}      pick option N of an or-tree
@@ -320,15 +320,15 @@ def save_config(base_url, players, selected_id=None):
     print(f"Saved: {base_url} players={len(players)} selected={selected_id}")
 
 
-def fetch_from(base_url, path, **params):
+def fetch_from(base_url, path, request_timeout=30, **params):
     url = f"{base_url}{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={"User-Agent": "tfm-trainer/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=request_timeout) as resp:
         return json.loads(resp.read().decode())
 
 
-def fetch(path, **params):
-    return fetch_from(load_config()["base_url"], path, **params)
+def fetch(path, request_timeout=30, **params):
+    return fetch_from(load_config()["base_url"], path, request_timeout=request_timeout, **params)
 
 
 def normalize(raw):
@@ -352,8 +352,9 @@ def normalize(raw):
     return p
 
 
-def get_player(player_id=None):
-    return normalize(fetch("/api/player", id=player_id or selected_player_id()))
+def get_player(player_id=None, request_timeout=30):
+    return normalize(fetch("/api/player", request_timeout=request_timeout,
+                           id=player_id or selected_player_id()))
 
 
 # All 13 spendable-resource keys; the server's isPayment() requires every key
@@ -951,82 +952,132 @@ def state_line(p):
             f"plants {p['plants']} energy {p['energy']} heat {p['heat']}")
 
 
-def cmd_watch(once=False, interval=10, timeout=1800, on="change"):
-    """Change detection, cheapest available per server version.
+def has_actionable_input(p):
+    """Whether the selected player's private view offers an input."""
+    return bool(p.get("waitingFor"))
 
-    Preferred (current upstream): poll /api/waitingfor with the SPECTATOR id
-    (~15-byte response, no game serialization server-side; returns REFRESH
-    only when the game advanced). The player id is useless for this in solo
-    because pending input makes it return GO unconditionally.
 
-    Fallback (older forks, e.g. tfm-community, where spectator waitingfor
-    404s): poll the current generation's log slice (~a few KB) and compare
-    entry counts. Full player view is fetched only after a detected change.
+def cmd_watch(once=False, interval=10, timeout=1800, on=None):
+    """Watch game progress until the requested trigger.
 
-    on="change" fires on any game progress; on="generation" logs every
-    change but (with --once) exits only when the generation number rolls
-    over or the game ends.
+    Current upstream is cheapest through /api/waitingfor. Actionable mode
+    polls with the selected player id; GO or REFRESH causes a private-view
+    refresh, and only that waitingFor state decides actionability. Other modes
+    use the spectator id so any game progress refreshes. Older forks fall back
+    to comparing game-log lengths.
+
+    Multiplayer defaults to actionable mode. It exits as soon as the selected
+    player's refreshed private view has waitingFor input, including optional
+    actions, or when the game ends. Solo retains the previous change default.
     """
     pid = selected_player_id()
-    p = get_player()
+    deadline = time.monotonic() + timeout
+
+    def request_budget():
+        return max(0.001, min(30, deadline - time.monotonic()))
+
+    try:
+        p = get_player(request_timeout=request_budget())
+    except Exception:
+        if time.monotonic() >= deadline:
+            print("watch timed out while loading the selected player")
+            sys.exit(2)
+        raise
+    multiplayer = len(p.get("players", [])) > 1
+    on = on or ("actionable" if multiplayer else "change")
+    if on not in ("change", "generation", "actionable"):
+        sys.exit("--on must be change, generation, or actionable")
+
+    def exit_timeout():
+        if on == "actionable":
+            print("watch timed out before the selected player became actionable")
+        else:
+            print("watch timed out with no matching change")
+        sys.exit(2)
+
     age, undo = p.get("gameAge", 0), p.get("undoCount", 0)
     gen = p["generation"]
     spectator = p.get("spectatorId")
 
+    if on == "actionable" and (has_actionable_input(p) or p.get("phase") == "end"):
+        print("Already actionable:" if has_actionable_input(p) else "Game already over:")
+        print("  " + state_line(p), flush=True)
+        return
+
     mode = "logs"
-    if spectator:
+    poll_id = pid if on == "actionable" else spectator
+    if poll_id:
         try:
-            fetch("/api/waitingfor", id=spectator, gameAge=age, undoCount=undo)
+            fetch("/api/waitingfor", request_timeout=request_budget(),
+                  id=poll_id, gameAge=age, undoCount=undo)
             mode = "waitingfor"
         except Exception:
-            pass
+            if time.monotonic() >= deadline:
+                exit_timeout()
 
-    seen = len(fetch("/api/game/logs", id=pid, generation=gen))
-    print(f"Watching via {mode} (gen {gen}, gameAge {age}, poll every {interval}s, timeout {timeout}s)")
+    try:
+        seen = len(fetch("/api/game/logs", request_timeout=request_budget(),
+                         id=pid, generation=gen))
+    except Exception:
+        if time.monotonic() >= deadline:
+            exit_timeout()
+        raise
+    print(f"Watching via {mode} for {on} (gen {gen}, gameAge {age}, "
+          f"poll every {interval}s, timeout {timeout}s)")
     print("  " + state_line(p), flush=True)
-    start = time.time()
-    while time.time() - start < timeout:
-        time.sleep(interval)
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(interval, remaining))
         try:
             if mode == "waitingfor":
-                r = fetch("/api/waitingfor", id=spectator, gameAge=age, undoCount=undo)
-                if r.get("result") == "WAIT":
+                result = fetch("/api/waitingfor", request_timeout=request_budget(),
+                               id=poll_id, gameAge=age, undoCount=undo)
+                if result.get("result") == "WAIT":
                     continue
             else:
-                if len(fetch("/api/game/logs", id=pid, generation=gen)) == seen:
+                if len(fetch("/api/game/logs", request_timeout=request_budget(),
+                             id=pid, generation=gen)) == seen:
                     continue
-        except Exception as e:
-            print(f"  [warn] poll failed: {e}", flush=True)
+        except Exception as error:
+            print(f"  [warn] poll failed: {error}", flush=True)
             continue
         try:
-            p = get_player()
+            p = get_player(request_timeout=request_budget())
             age, undo = p.get("gameAge", age), p.get("undoCount", undo)
-            new = fetch("/api/game/logs", id=pid, generation=gen)[seen:]
+            new = fetch("/api/game/logs", request_timeout=request_budget(),
+                        id=pid, generation=gen)[seen:]
             rolled = p["generation"] != gen
             if rolled:
                 gen = p["generation"]
-                fresh = fetch("/api/game/logs", id=pid, generation=gen)
+                fresh = fetch("/api/game/logs", request_timeout=request_budget(),
+                              id=pid, generation=gen)
                 new, seen = new + fresh, len(fresh)
             else:
                 seen += len(new)
-        except Exception as e:
-            print(f"  [warn] refresh fetch failed: {e}", flush=True)
+        except Exception as error:
+            print(f"  [warn] refresh fetch failed: {error}", flush=True)
             continue
         game_over = p.get("phase") == "end"
+        actionable = has_actionable_input(p)
         print(f"--- change detected ({time.strftime('%H:%M:%S')}) ---")
-        for e in new:
-            prefix = ">>> " if e.get("type") == 1 else "    "
-            print(prefix + format_log_entry(e))
+        for entry in new:
+            prefix = ">>> " if entry.get("type") == 1 else "    "
+            print(prefix + format_log_entry(entry))
         print("  " + state_line(p), flush=True)
         if rolled:
             print(f"=== generation {gen} started ===", flush=True)
+        if actionable:
+            print(f"=== ACTIONABLE: {title_of(p['waitingFor'])} ===", flush=True)
         if game_over:
             print("=== GAME OVER ===", flush=True)
+        if on == "actionable" and (actionable or game_over):
+            return
         if once and (on == "change" or rolled or game_over):
             return
-    if once:
-        print("watch timed out with no change")
-        sys.exit(2)
+    if on == "actionable" or once:
+        exit_timeout()
 
 
 def cmd_json(out=None):
@@ -1096,7 +1147,7 @@ def main():
         cmd_watch(once="--once" in args,
                   interval=flag_val("--interval", 10),
                   timeout=flag_val("--timeout", 1800),
-                  on=args[args.index("--on") + 1] if "--on" in args else "change")
+                  on=args[args.index("--on") + 1] if "--on" in args else None)
     else:
         sys.exit(__doc__)
 

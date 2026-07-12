@@ -40,6 +40,8 @@ python3 tfm.py set-id 'https://terraforming-mars.herokuapp.com/game?id=g...'
 python3 tfm.py players                 # names, colors, and pending input
 python3 tfm.py --player red brief      # target one command by index/name/color/id
 python3 tfm.py use 2                   # persist the selected player
+python3 tfm.py watch                    # watch the stored selection until it must act
+python3 tfm.py watch --once --on change # explicitly exit on the next game change
 ```
 
 You can then ask:
