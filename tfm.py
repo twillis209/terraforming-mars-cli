@@ -724,8 +724,11 @@ def normalize(raw):
     p["megaCreditProduction"] = tp.get("megacreditProduction", 0)
     corps = raw.get("pickedCorporationCard", [])
     corp_names = {c["name"] for c in corps}
+    tableau = tp.get("tableau", [])
+    tableau_names = {c["name"] for c in tableau}
     p["corporationCards"] = corps
-    p["playedCards"] = [c for c in tp.get("tableau", []) if c["name"] not in corp_names]
+    p["_pickedCorporationApplied"] = bool(corp_names & tableau_names)
+    p["playedCards"] = [c for c in tableau if c["name"] not in corp_names]
     if isinstance(tp.get("tags"), dict):  # new model: {tag: count}
         p["tags"] = [{"tag": k, "count": v} for k, v in tp["tags"].items()]
     return p
@@ -956,8 +959,11 @@ def no_input_message(p):
 
 def unresolved_startup_result(body, p):
     """Whether an accepted simultaneous startup choice is still pending."""
-    return (body.get("type") == "initialCards"
-            and not p.get("corporationCards"))
+    if body.get("type") != "initialCards":
+        return False
+    if "_pickedCorporationApplied" in p:
+        return not p["_pickedCorporationApplied"]
+    return not p.get("corporationCards")
 
 
 def post_move(body, quiet=False, pre=None):
