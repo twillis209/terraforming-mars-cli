@@ -1,4 +1,4 @@
-# per-game player ids + server URL (private: anyone with an id can play that player)
+# optional non-sensitive server override; contains only base_url
 config.json
 __pycache__/
 # optional reference clone of the upstream game source (re-create with:

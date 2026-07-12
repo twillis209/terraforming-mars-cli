@@ -23,26 +23,32 @@ directory.
 
 ## Usage
 
-Paste your game's **player link** (the URL containing `?id=p...`) into the
-agent. For a multiplayer game, paste the **game/homepage link** containing
-`?id=g...`; the CLI discovers and saves every player. You may also provide
-multiple player links explicitly. For example:
+Paste the agent its **player link** (the URL containing `?id=p...`). Each game
+command receives that player ID explicitly; the CLI does not store player
+credentials or a mutable selection. For example:
 
-> Here is my Terraforming Mars game link:
-> `https://terraforming-mars.herokuapp.com/game?id=g...`. Play both players
+> Here is my Terraforming Mars player link:
+> `https://terraforming-mars.herokuapp.com/player?id=p...`. Play this player
 > autonomously.
 
-The agent will save the links locally and use them for future requests. The
-multiplayer commands are also available directly:
+Direct CLI usage:
 
 ```sh
-python3 tfm.py set-id 'https://terraforming-mars.herokuapp.com/game?id=g...'
-python3 tfm.py players                 # names, colors, and pending input
-python3 tfm.py --player red brief      # target one command by index/name/color/id
-python3 tfm.py use 2                   # persist the selected player
-python3 tfm.py watch                    # watch the stored selection until it must act
-python3 tfm.py watch --once --on change # explicitly exit on the next game change
+python3 tfm.py --player-id p... status
+python3 tfm.py --player-id p... brief
+python3 tfm.py --player-id p... watch
+python3 tfm.py --player-id p... do play 'Earth Catapult'
 ```
+
+The server defaults to `https://terraforming-mars.herokuapp.com`. To use a
+different deployment, create `config.json` containing only a server override:
+
+```json
+{"base_url": "https://your-server.example.com"}
+```
+
+Two agents may safely share one checkout when every invocation uses that
+agent's own `--player-id`; `config.json` contains no credential or selection.
 
 You can then ask:
 
@@ -54,9 +60,8 @@ You can then ask:
 - “Watch the game and tell me when the state changes.”
 
 The agent can inspect game state, cards, legal actions, the board, opponents,
-and recent logs. It can target any configured player and submit moves for that
-player. Be explicit about whether you want advice only or permission for the
-agent to play.
+and recent logs. It can submit moves only for the player ID supplied to that
+invocation. Be explicit about whether you want advice or permission to play.
 
 ## Disclaimer
 

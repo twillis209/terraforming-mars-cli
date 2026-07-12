@@ -1,93 +1,71 @@
-# Terraforming Mars Trainer — Agent Guide
+# Terraforming Mars CLI — Agent Guide
 
-Purpose: help the user play/train at Terraforming Mars on the open-source app
-(https://github.com/terraforming-mars/terraforming-mars) by reading live game
-state through `tfm.py` and giving move recommendations with reasoning.
+## Purpose
 
-## How to read the game
+Use `tfm.py` to inspect live games on the open-source
+[Terraforming Mars app](https://github.com/terraforming-mars/terraforming-mars),
+then explain, recommend, or execute moves with clear reasoning.
 
-All commands run from this directory; config (`config.json`) holds the server,
-configured players, and current selection. If the user gives a player link,
-run `python3 tfm.py set-id '<link>'`. For multiplayer, prefer the game/homepage
-link: `python3 tfm.py set-id '<game-link>'` discovers every player. Multiple
-explicit player links are also accepted by one `set-id` command.
+## Documentation rules
 
-- `python3 tfm.py players` — list configured players and which ones have
-  pending input. Use `python3 tfm.py --player <index|name|color|id> <command>`
-  to target one command, or `python3 tfm.py use <selector>` to persist the
-  selection. Always verify the selected player before submitting multiplayer
-  moves.
-- `python3 tfm.py status` — always start here: generation vs. solo deadline,
-  global-parameter steps remaining, resources/production, tags, played cards,
-  and the multiplayer scoreboard.
-- `python3 tfm.py hand` + `python3 tfm.py actions` — before recommending a move.
-  `actions` is the source of truth for what is currently legal (includes
-  calculated costs after discounts).
-- `python3 tfm.py board` — for tile-placement decisions (bonus codes:
-  St steel, Ti titanium, Pl plant, Cd card, Oc ocean, He heat, $$ MC).
-- `python3 tfm.py log 40` — to review recent play or reconstruct what happened.
-- `python3 tfm.py json --out /tmp/state.json` — raw player view when a field
-  isn't surfaced by the formatted commands.
-- In multiplayer, `python3 tfm.py watch --timeout 3600` watches the persisted
-  selection and exits when that player has any `waitingFor` input (including
-  an optional action) or the game ends. It returns immediately if input is
-  already pending. Use `--player <selector>` only for a temporary
-  command-scoped override, and re-arm the watcher after each move.
-- In solo, `python3 tfm.py watch --once --timeout 550` retains the first-change
-  default. Use `--on actionable` explicitly to wait for input, or `--on change`
-  to force first-change behavior in multiplayer.
-- Preferred for per-generation coaching:
-  `python3 tfm.py watch --once --interval 15 --timeout 3600 --on generation`
-  — every action is still printed to the task output file as it happens, but
-  the script exits (waking the agent) only on generation rollover or game
-  end. On wake-up: read the accumulated output for the full generation's
-  moves, review them, then re-arm the watcher.
-- COACH MODE ONLY: do not arm `watch` while playing in autopilot mode — your
-  own submits trigger it, producing spurious wake-up notifications. Kill any
-  running watcher (TaskStop) before taking the controls.
+- Keep this file task-oriented, structured, and under 200 lines.
+- `README.md` is for users: product value, setup, example prompts, and safety.
+- CLI commands and workflows are for agents. Keep them here; do not bloat the
+  README with command reference or implementation details.
 
-## Playing moves (autopilot / confirm-then-submit)
+## Session setup
 
-The toolkit can submit moves via `POST /player/input` (same endpoint as the
-browser). The server rejects illegal inputs with no state change, so a bad
-submit is harmless — read the REJECTED message and retry.
+- Run commands from the repository root.
+- Extract the `p...` ID from the user's player link and pass it to every network
+  command as `--player-id <p...>`. Never store credentials or player selection.
+- The default server is `https://terraforming-mars.herokuapp.com`. An optional
+  `config.json` may contain only `{"base_url": "https://example.com"}`.
 
-- **Always use `do` verbs, not raw or-indexes**: option indexes shift after
-  every action (used blue actions disappear, heat/plant converts appear and
-  vanish). `do` resolves the option by title at submit time.
-  `python3 tfm.py do pass|heat|buy [cards]|greenery <sp>|play <card> [ti=N]|sp <name>|action <card>|sell <cards>|place <sp>`
-- `opts` = compact list of current options; `spaces` = pending placement
-  choice annotated with bonus + ocean-adjacency MC + neighboring tiles.
-  Every `do`/`submit` already prints the new log entries and next options —
-  usually no follow-up read is needed (pending space prompts come
-  pre-annotated, and unaffordable play/SP options are marked `!`).
-- Placement checklist: placement bonus, +2 MC per adjacent ocean, adjacency
-  wanted by cards in hand (e.g. Mining Area needs steel/ti bonus next to own
-  tile), greenery-adjacency rule. The server's `spaces` list is authoritative;
-  don't trust hand-derived adjacency.
-- Mid-move sub-prompts happen (e.g. temperature milestones grant a free
-  ocean): after each submit, read the `next:` line before assuming the
-  or-menu is back.
-- Autopilot loop per generation: `do buy` (research) -> convert heat/plants
-  when available -> cheapest parameter steps per MC (pump 8 < asteroid 14 <
-  SP greenery 23) -> `do pass`. Re-check `opts` whenever rejected.
-- Solo economy: income = TR + MC production; each param step = +1 TR.
-  Temperature milestones at -24/-20 (+1 heat prod) and 0C (free ocean).
+## Inspect the game
 
-## Coaching conventions
+- Start with `python3 tfm.py --player-id <p...> status` for generation, solo
+  deadline, global parameters, resources, production, tags, cards, and scores.
+- Before recommending a move, run `hand` and `actions`. `actions` is authoritative
+  for legal moves and discounted costs; `opts` gives the compact option list.
+- Use `board` for tile decisions and `spaces` for pending placements. Bonus codes:
+  `St` steel, `Ti` titanium, `Pl` plant, `Cd` card, `Oc` ocean, `He` heat, `$$` MC.
+- Use `log 40` for recent play or `json --out /tmp/state.json` for unsurfaced state.
+- Use `python3 tfm.py card <name>` for bundled card rules; it needs no player ID.
+  Do not rely on memory. `cards.json` covers project and prelude cards, not
+  corporations; regenerate it with `extract_cards.py` if stale.
 
-- In coaching mode (user plays in browser), recommend and explain; the user
-  executes. In autopilot mode (user opted in), submit moves directly.
-- Card names in the API are display names; card effects/tags are not in the
-  payload. Use `python3 tfm.py card <name>` (fuzzy match against the bundled
-  `cards.json`: cost, tags, requirement, VP, full rules text) instead of
-  relying on memory — research-phase buy prompts already print each offered
-  card's rules text inline. `cards.json` covers project/prelude cards for
-  base + all expansions (not corporations); regenerate it with
-  `extract_cards.py` if the pool ever looks stale.
-- Solo mode: all three global parameters must be maxed by end of
-  `lastSoloGeneration` (usually 14). Weigh every move against remaining
-  steps-per-generation needed; engine-building has no value if the clock
-  runs out.
-- When training (not just advising): ask the user what they're considering
-  first, then compare their line vs. yours and explain the delta.
+## Watch for changes
+
+- Multiplayer: `python3 tfm.py --player-id <p...> watch --timeout 3600` exits on
+  pending input or game end, and returns immediately when input is already pending.
+- Solo first-change behavior requires `--once`. Use `--on actionable` to wait for
+  input or `--on change` to force first-change behavior in multiplayer.
+- Generation coaching:
+  `python3 tfm.py --player-id <p...> watch --once --interval 15 --timeout 3600 --on generation`.
+  On exit, review the accumulated generation output, then re-arm the watcher.
+- Never run `watch` during autopilot: submitted moves trigger false wake-ups. Stop
+  any active watcher before taking control.
+
+## Advise or play
+
+- In coaching mode, recommend and explain; the user executes. In autopilot mode,
+  submit only after the user opts in.
+- Use `do` verbs, never raw option indexes; indexes shift after every action:
+  `python3 tfm.py --player-id <p...> do pass|heat|buy [cards]|greenery <sp>|play <card> [ti=N]|sp <name>|action <card>|sell <cards>|place <sp>`.
+- Illegal submissions leave state unchanged. Read `REJECTED`, refresh `opts`, and
+  retry. Each `do` or `submit` prints new logs and next options.
+- Always read `next:` after submitting; a move may open another prompt before the
+  option menu returns.
+- For placements, check the space bonus, +2 MC per adjacent ocean, card adjacency,
+  and greenery adjacency. Trust `spaces`, not hand-derived eligibility.
+- During training, ask what the user is considering, compare it with the best line,
+  and explain the difference.
+
+## Solo priorities
+
+- Max all global parameters by `lastSoloGeneration` (usually generation 14).
+  Judge engine-building against the remaining steps per generation.
+- Income is TR plus MC production; each parameter step adds 1 TR. Temperature
+  milestones at -24°C and -20°C add heat production; 0°C grants a free ocean.
+- Typical generation loop: buy cards, convert heat/plants, take the cheapest useful
+  parameter steps, then pass.

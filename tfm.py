@@ -6,12 +6,8 @@ coaching; `submit` POSTs a move (InputResponse) to /player/input, same as the
 browser client. Illegal moves are rejected server-side with no state change.
 
 Usage:
-  tfm.py set-id <game-or-player-url> [player-url ...]
-                                     # save every player in a game, or explicit player links
-  tfm.py players                     # list configured players and whose input is pending
-  tfm.py use <index|name|color|id>   # persistently select the player used by commands
-  tfm.py --player <selector> <cmd>   # target one player for this command only
-  tfm.py [status]                    # overview: params, resources, production, VP, deadline
+  Network commands require: --player-id <p...>
+  tfm.py --player-id <id> [status]    # overview: params, resources, production, VP, deadline
   tfm.py hand                        # cards in hand with costs
   tfm.py actions [--raw]             # what the game is currently asking (waitingFor tree);
                                      # --raw dumps the waitingFor JSON (shows or-option indexes)
@@ -61,7 +57,8 @@ import urllib.request
 from pathlib import Path
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
-_PLAYER_SELECTOR = None
+DEFAULT_BASE_URL = "https://terraforming-mars.herokuapp.com"
+_PLAYER_ID = None
 
 # TileType enum from the open-source app (partial; raw number shown as fallback)
 TILE_TYPES = {
@@ -271,53 +268,19 @@ def unavailable_card_reason(card, p, legal_names):
     return "not currently playable"
 
 
-def load_config():
+def base_url():
+    """Configured server URL, with the public Heroku app as the default."""
     if not CONFIG_PATH.exists():
-        sys.exit(f"No config yet. Run: {sys.argv[0]} set-id <game-or-player-url>")
-    return json.loads(CONFIG_PATH.read_text())
+        return DEFAULT_BASE_URL
+    config = json.loads(CONFIG_PATH.read_text())
+    return config.get("base_url", DEFAULT_BASE_URL).rstrip("/")
 
 
-def configured_players(cfg=None):
-    """Configured participant records, including the legacy single-player shape."""
-    cfg = cfg or load_config()
-    records = cfg.get("players")
-    if not records:
-        records = [{"id": cfg["player_id"]}]
-    return [dict(record) if isinstance(record, dict) else {"id": record}
-            for record in records]
-
-
-def selected_player_id(selector=None, cfg=None):
-    """Resolve a player by 1-based index, id, name, or color."""
-    cfg = cfg or load_config()
-    players = configured_players(cfg)
-    selector = _PLAYER_SELECTOR if selector is None else selector
-    if selector is None:
-        selected = cfg.get("player_id", players[0]["id"])
-        if any(player["id"] == selected for player in players):
-            return selected
-        return players[0]["id"]
-
-    value = str(selector).strip()
-    if value.isdigit() and 1 <= int(value) <= len(players):
-        return players[int(value) - 1]["id"]
-    matches = [player for player in players
-               if value.lower() in {str(player.get(key, "")).lower()
-                                    for key in ("id", "name", "color")}]
-    if len(matches) == 1:
-        return matches[0]["id"]
-    choices = [f"{i}: {p.get('name') or p.get('color') or p['id']}"
-               for i, p in enumerate(players, 1)]
-    detail = "ambiguous" if matches else "not found"
-    sys.exit(f"player selector '{value}' {detail}; choose " + ", ".join(choices))
-
-
-def save_config(base_url, players, selected_id=None):
-    players = configured_players({"players": players})
-    selected_id = selected_id or players[0]["id"]
-    config = {"base_url": base_url, "players": players, "player_id": selected_id}
-    CONFIG_PATH.write_text(json.dumps(config, indent=2) + "\n")
-    print(f"Saved: {base_url} players={len(players)} selected={selected_id}")
+def current_player_id():
+    """Player credential supplied for this invocation."""
+    if not _PLAYER_ID:
+        sys.exit("Missing --player-id <p...> for this network command")
+    return _PLAYER_ID
 
 
 def fetch_from(base_url, path, request_timeout=30, **params):
@@ -328,7 +291,7 @@ def fetch_from(base_url, path, request_timeout=30, **params):
 
 
 def fetch(path, request_timeout=30, **params):
-    return fetch_from(load_config()["base_url"], path, request_timeout=request_timeout, **params)
+    return fetch_from(base_url(), path, request_timeout=request_timeout, **params)
 
 
 def normalize(raw):
@@ -354,7 +317,7 @@ def normalize(raw):
 
 def get_player(player_id=None, request_timeout=30):
     return normalize(fetch("/api/player", request_timeout=request_timeout,
-                           id=player_id or selected_player_id()))
+                           id=player_id or current_player_id()))
 
 
 # All 13 spendable-resource keys; the server's isPayment() requires every key
@@ -441,14 +404,13 @@ def post_move(body, quiet=False, pre=None):
     """POST an InputResponse; on success print state + new log + next options
     (space prompts annotated). pre = already-fetched player view, saves a fetch."""
     body = fill_payments(body)
-    cfg = load_config()
-    pid = selected_player_id(cfg=cfg)
+    pid = current_player_id()
     pre = pre or get_player()
     if "runId" not in body and pre.get("runId"):
         body["runId"] = pre["runId"]
     gen = pre["generation"]
     log_seen = len(fetch("/api/game/logs", id=pid, generation=gen))
-    url = f"{cfg['base_url']}/player/input?id={urllib.parse.quote(pid)}"
+    url = f"{base_url()}/player/input?id={urllib.parse.quote(pid)}"
     req = urllib.request.Request(
         url, data=json.dumps(body).encode(),
         headers={"User-Agent": "tfm-trainer/1.0", "Content-Type": "application/json"},
@@ -679,92 +641,6 @@ def bar(cur, lo, hi, width=20):
     return "#" * filled + "." * (width - filled)
 
 
-def cmd_set_id(args):
-    """Configure explicit player links or discover every player from a game link."""
-    default_base = (load_config()["base_url"] if CONFIG_PATH.exists()
-                    else "https://tfm-community.herokuapp.com")
-    base_url = None
-    players = []
-
-    for arg in args:
-        path = ""
-        if arg.startswith("http"):
-            parsed = urllib.parse.urlparse(arg)
-            candidate_base = f"{parsed.scheme}://{parsed.netloc}"
-            path = parsed.path.rstrip("/")
-            participant_id = urllib.parse.parse_qs(parsed.query).get("id", [None])[0]
-            if not participant_id:
-                sys.exit(f"Could not find ?id= in {arg}")
-        else:
-            candidate_base, participant_id = default_base, arg
-        if base_url is not None and candidate_base != base_url:
-            sys.exit("All configured players must use the same server")
-        base_url = candidate_base
-
-        raw = None
-        if path.endswith("/game"):
-            game = fetch_from(base_url, "/api/game", id=participant_id)
-            players.extend(game.get("players", []))
-            continue
-        if path and not path.endswith("/player"):
-            sys.exit(f"Expected a /game or /player URL, got {arg}")
-        if not path:
-            try:
-                raw = fetch_from(base_url, "/api/player", id=participant_id)
-            except urllib.error.HTTPError as error:
-                if error.code not in (400, 404):
-                    raise
-                game = fetch_from(base_url, "/api/game", id=participant_id)
-                players.extend(game.get("players", []))
-                continue
-
-        record = {"id": participant_id}
-        raw = raw or fetch_from(base_url, "/api/player", id=participant_id)
-        own = raw.get("thisPlayer", raw)
-        for key in ("name", "color"):
-            if own.get(key):
-                record[key] = own[key]
-        players.append(record)
-
-    unique = []
-    seen = set()
-    for player in players:
-        if player["id"] not in seen:
-            unique.append(player)
-            seen.add(player["id"])
-    if not unique:
-        sys.exit("No players found")
-    save_config(base_url or default_base, unique)
-
-
-def cmd_use(selector):
-    cfg = load_config()
-    participant_id = selected_player_id(selector, cfg)
-    save_config(cfg["base_url"], configured_players(cfg), participant_id)
-
-
-def cmd_players():
-    cfg = load_config()
-    selected = selected_player_id(cfg=cfg)
-    print(f"Configured players ({cfg['base_url']}):")
-    for index, record in enumerate(configured_players(cfg), 1):
-        marker = "*" if record["id"] == selected else " "
-        try:
-            player = get_player(record["id"])
-            name = player.get("name") or record.get("name") or "?"
-            color = player.get("color") or record.get("color") or "?"
-            if player.get("waitingFor"):
-                state = f"INPUT: {title_of(player['waitingFor'])}"
-            elif player.get("phase") == "end":
-                state = "game over"
-            elif player.get("isActive"):
-                state = "active; waiting for another player"
-            else:
-                state = "waiting"
-            print(f" {marker} {index}: {name} ({color}) [{record['id']}] — {state}")
-        except Exception as error:
-            name = record.get("name") or record.get("color") or record["id"]
-            print(f" {marker} {index}: {name} [{record['id']}] — unavailable: {error}")
 
 
 def cmd_status(p=None):
@@ -939,7 +815,7 @@ def format_log_entry(entry):
 
 
 def cmd_log(n=30):
-    entries = fetch("/api/game/logs", id=selected_player_id())
+    entries = fetch("/api/game/logs", id=current_player_id())
     for e in entries[-n:]:
         prefix = ">>> " if e.get("type") == 1 else "    "
         print(prefix + format_log_entry(e))
@@ -970,7 +846,7 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
     player's refreshed private view has waitingFor input, including optional
     actions, or when the game ends. Solo retains the previous change default.
     """
-    pid = selected_player_id()
+    pid = current_player_id()
     deadline = time.monotonic() + timeout
 
     def request_budget():
@@ -1091,26 +967,19 @@ def cmd_json(out=None):
 
 
 def main():
-    global _PLAYER_SELECTOR
+    global _PLAYER_ID
     args = sys.argv[1:]
-    if "--player" in args:
-        index = args.index("--player")
+    if "--player-id" in args:
+        index = args.index("--player-id")
         if index + 1 >= len(args):
-            sys.exit("Usage: tfm.py --player <index|name|color|id> <command>")
-        _PLAYER_SELECTOR = args[index + 1]
+            sys.exit("Usage: tfm.py --player-id <p...> <command>")
+        player_id = args[index + 1]
+        if not player_id.startswith("p") or len(player_id) == 1:
+            sys.exit("--player-id must be a player credential beginning with 'p'")
+        _PLAYER_ID = player_id
         del args[index:index + 2]
     cmd = args[0] if args else "status"
-    if cmd == "set-id":
-        if len(args) < 2:
-            sys.exit("Usage: tfm.py set-id <game-or-player-url> [player-url ...]")
-        cmd_set_id(args[1:])
-    elif cmd == "players":
-        cmd_players()
-    elif cmd == "use":
-        if len(args) < 2:
-            sys.exit("Usage: tfm.py use <index|name|color|id>")
-        cmd_use(args[1])
-    elif cmd == "status":
+    if cmd == "status":
         cmd_status()
     elif cmd == "hand":
         cmd_hand()
