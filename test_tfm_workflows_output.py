@@ -492,6 +492,31 @@ class StructuredTitleAndCardOutputTests(unittest.TestCase):
         self.assertEqual(str(malformed), tfm.title_of({"title": malformed}))
         self.assertEqual("17", tfm.title_of({"title": 17}))
 
+    def startup_prompt(self, corporations):
+        return {
+            "type": "initialCards",
+            "title": " ",
+            "options": [
+                {
+                    "type": "card",
+                    "title": "Select corporation",
+                    "cards": corporations,
+                },
+                {
+                    "type": "card",
+                    "title": "Select initial cards to buy",
+                    "cards": [{"name": "Search for Life", "calculatedCost": 13}],
+                    "min": 0,
+                    "max": 10,
+                },
+            ],
+        }
+
+    def actions_output(self, waiting_for, **player_metadata):
+        player = {"waitingFor": waiting_for, **player_metadata}
+        with mock.patch.object(tfm, "get_player", return_value=player):
+            return self.capture(tfm.cmd_actions)
+
     def test_search_for_life_requirement_is_visible_in_option_output(self):
         player = {
             "waitingFor": {
@@ -516,7 +541,7 @@ class StructuredTitleAndCardOutputTests(unittest.TestCase):
     def test_research_purchase_and_project_play_have_unambiguous_cost_labels(self):
         research = {
             "type": "card",
-            "title": "Research phase: buy cards",
+            "title": "Select card(s) to buy",
             "cards": [{"name": "Search for Life", "calculatedCost": 13}],
             "min": 0,
             "max": 1,
@@ -540,7 +565,7 @@ class StructuredTitleAndCardOutputTests(unittest.TestCase):
 
         self.assertEqual(
             [
-                "Research phase: buy cards (pick 0-1):",
+                "Select card(s) to buy (pick 0-1):",
                 "    * Search for Life (buy 3 MC; later play 13 MC)",
             ],
             research_output.splitlines(),
@@ -552,6 +577,51 @@ class StructuredTitleAndCardOutputTests(unittest.TestCase):
                 "      * Search for Life (play cost 13 MC)",
             ],
             play_output.splitlines(),
+        )
+
+    def test_startup_purchase_is_corporation_dependent_during_simultaneous_choice(self):
+        output = self.actions_output(
+            self.startup_prompt([{"name": "Ecoline"}, {"name": "Polyphemos"}]),
+            cardCost=3,
+        )
+
+        self.assertIn(
+            "Search for Life (buy price corporation-dependent; later play 13 MC)",
+            output,
+        )
+        self.assertNotIn("Search for Life (buy 3 MC", output)
+
+    def test_startup_purchase_uses_player_price_after_corporation_is_known(self):
+        startup = self.startup_prompt([])["options"][1]
+
+        output = self.actions_output(startup, cardCost=3)
+
+        self.assertIn(
+            "Search for Life (buy 3 MC; later play 13 MC)", output
+        )
+
+    def test_startup_purchase_uses_polyphemos_player_price(self):
+        startup = self.startup_prompt([])["options"][1]
+        output = self.actions_output(
+            startup,
+            cardCost=5,
+            corporationCards=[{"name": "Polyphemos"}],
+        )
+
+        self.assertIn(
+            "Search for Life (buy 5 MC; later play 13 MC)", output
+        )
+
+    def test_startup_purchase_uses_terralabs_player_price(self):
+        startup = self.startup_prompt([])["options"][1]
+        output = self.actions_output(
+            startup,
+            cardCost=1,
+            corporationCards=[{"name": "Terralabs Research"}],
+        )
+
+        self.assertIn(
+            "Search for Life (buy 1 MC; later play 13 MC)", output
         )
 
 

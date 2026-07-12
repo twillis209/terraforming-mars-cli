@@ -777,18 +777,48 @@ def title_of(node):
 
 
 def is_research_purchase(node):
-    """Whether card choices are bought for the fixed research price."""
-    title = title_of(node).casefold()
-    return node.get("type") == "card" and ("research" in title or
-           ("card" in title and "buy" in title))
+    """Whether card choices are bought during a generation's research phase."""
+    title = title_of(node).strip().casefold()
+    upstream = (title == "select card(s) to buy" or
+                (title.startswith("select up to ") and title.endswith(" card(s) to buy")))
+    legacy = title.startswith("research") and "buy" in title
+    return node.get("type") == "card" and (upstream or legacy)
 
 
-def choice_cost(node, card):
-    """Label selection cost without confusing research and later card play."""
+def is_startup_purchase(node):
+    """Whether card choices are the projects bought during game setup."""
+    return (node.get("type") == "card" and
+            title_of(node).strip().casefold() == "select initial cards to buy")
+
+
+def startup_purchase_price(wf, p):
+    """Return an authoritative setup card price, or None when corp-dependent."""
+    if wf.get("type") == "initialCards":
+        corporation = next(
+            (option for option in wf.get("options") or []
+             if title_of(option).strip().casefold() == "select corporation"), {})
+        cards = corporation.get("cards") or []
+        prices = [card.get("cardCost") for card in cards]
+        if cards and all(isinstance(price, (int, float)) for price in prices):
+            unique = set(prices)
+            if len(unique) == 1:
+                return unique.pop()
+        return None
+    price = wf.get("cardCost", p.get("cardCost") if p is not None else None)
+    return price if isinstance(price, (int, float)) else None
+
+
+def choice_cost(node, card, startup_price=None):
+    """Label selection cost without confusing purchase and later play costs."""
     cost = card.get("calculatedCost")
     if is_research_purchase(node):
         later = f"; later play {cost} MC" if cost is not None else ""
         return f"buy 3 MC{later}"
+    if is_startup_purchase(node):
+        price = (f"{startup_price} MC" if startup_price is not None else
+                 "price corporation-dependent")
+        later = f"; later play {cost} MC" if cost is not None else ""
+        return f"buy {price}{later}"
     if cost is None:
         return ""
     label = "play cost" if "play project card" in title_of(node).casefold() else "cost"
@@ -800,15 +830,17 @@ def opt_lines(wf, p=None):
     card names / space ids, so one submit round-trip shows all legal moves.
     Given the player view p, play/standard-project entries costing more than
     p can pay are marked '!' (e.g. 'Asteroid:SP(14!)')."""
+    startup_price = startup_purchase_price(wf, p)
+
     def names(node, budget=None):
         return ", ".join(
-            f"{c['name']}({choice_cost(node, c)}"
+            f"{c['name']}({choice_cost(node, c, startup_price)}"
             + ("!" if budget is not None and isinstance(c.get("calculatedCost"), int)
                and c["calculatedCost"] > budget else "") + ")"
             for c in node["cards"])
 
     lines = [f"{title_of(wf)}"]
-    if wf.get("cards"):  # top-level select (research buy costs 3 MC each, not the shown play cost)
+    if wf.get("cards"):
         lines[0] += f" [{names(wf)}]"
     if wf.get("spaces"):
         lines[0] += f" spaces={','.join(wf['spaces'])}"
@@ -1422,15 +1454,15 @@ def cmd_hand(p=None, rules=False, legal_names=None):
               f"{card_rules(c)}{notice}")
 
 
-def render_option(opt, indent=0):
+def render_option(opt, indent=0, startup_price=None):
     pad = "  " * indent
     print(f"{pad}- {title_of(opt)}")
     for c in opt.get("cards", []):
-        cost = choice_cost(opt, c)
+        cost = choice_cost(opt, c, startup_price)
         cost_s = f" ({cost})" if cost else ""
         print(f"{pad}    * {c['name']}{cost_s}")
     for sub in opt.get("options", []) or []:
-        render_option(sub, indent + 1)
+        render_option(sub, indent + 1, startup_price)
 
 
 def cmd_actions(raw=False):
@@ -1449,12 +1481,13 @@ def cmd_actions(raw=False):
         if lo is not None and hi is not None:
             hint = f" (pick {lo}-{hi})"
     print(f"{title}{hint}:")
+    startup_price = startup_purchase_price(wf, p)
     for c in wf.get("cards", []) or []:
-        cost = choice_cost(wf, c)
+        cost = choice_cost(wf, c, startup_price)
         cost_s = f" ({cost})" if cost else ""
         print(f"    * {c['name']}{cost_s}")
     for opt in wf.get("options", []) or []:
-        render_option(opt, 1)
+        render_option(opt, 1, startup_price)
 
 
 def cmd_board():
