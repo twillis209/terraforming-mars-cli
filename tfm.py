@@ -114,7 +114,7 @@ Verbs:
   end                               End the current action turn
   heat                              Convert 8 heat to temperature
   greenery SPACE                    Convert 8 plants and place greenery
-  play CARD [ti=N steel=N heat=N]   Play a project card; MC is computed
+  play CARD [ti=N steel=N heat=N mc=N]  Play a project card; MC is computed
   pay [RESOURCE=N ...]              Answer a payment prompt (mc is M€)
   sp NAME                           Standard project: asteroid, aquifer,
                                     greenery, city, or power
@@ -1157,7 +1157,9 @@ def cmd_do(argv):
         for arg in overrides:
             key, value = arg.split("=")
             payment[alias.get(key, key)] = int(value)
-        rate = {"steel": 2, "titanium": 3, "heat": 1, "plants": 3}
+        rate = {"steel": p["steelValue"] if "steelValue" in p else 2,
+                "titanium": p["titaniumValue"] if "titaniumValue" in p else 3,
+                "heat": 1, "plants": 3}
         if "megacredits" not in payment:
             payment["megacredits"] = max(
                 0, cost - sum(rate.get(key, 0) * value for key, value in payment.items()))
