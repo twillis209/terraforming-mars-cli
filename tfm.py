@@ -1486,6 +1486,8 @@ def cmd_status(p=None):
                 flags.append("passed")
             state = f" [{' / '.join(flags)}]" if flags else ""
             vp_total = player.get("victoryPointsBreakdown", {}).get("total", "?")
+            if vp_total in (0, "?") and (player.get("terraformRating") or 0) > 0:
+                vp_total = "?"  # withheld by showOtherPlayersVP; never a real score
             print(f"  {marker} {player.get('name', '?')} ({player.get('color', '?')}): "
                   f"TR {player.get('terraformRating', '?')}, VP {vp_total}, "
                   f"MC {player.get('megacredits', '?')}, cards {player.get('cardsInHandNbr', '?')}"
