@@ -23,15 +23,17 @@ directory.
 
 ## Usage
 
-Paste your **player link** into the agent and say what you want it to do. For
-example:
+To begin a new game, tell the agent what you want. For example:
+
+> Create a 2-player game. You play as the second player, and give me the first
+> player's link. Good luck!
+
+Already in a game? Paste your **player link** into the agent and say what you
+want it to do. For example:
 
 > Here is my Terraforming Mars player link:
 > `https://terraforming-mars.herokuapp.com/player?id=p...`. Check the game and
 > recommend my best move, but do not submit anything.
-
-To begin a new game, tell the agent how many players you want and any preferred
-options. It will create the game and return the private player links.
 
 Other things you can ask:
 
