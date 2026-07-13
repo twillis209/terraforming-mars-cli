@@ -7,6 +7,8 @@ app. The agent runs the CLI; you talk to the agent in plain language.
 It works with Claude Code and other agent harnesses that can run terminal
 commands.
 
+https://github.com/user-attachments/assets/17f211c3-8f62-4114-8ea8-4f1baed3c1fb
+
 ## Setup
 
 Clone the repository, enter the directory, and launch your agent. For Claude
