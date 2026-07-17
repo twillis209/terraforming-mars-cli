@@ -22,6 +22,9 @@ then explain, recommend, or execute moves with clear reasoning.
   command as `--player-id <p...>`. Never store credentials or player selection.
 - The default server is `https://terraforming-mars.herokuapp.com`. An optional
   `config.json` may contain only `{"base_url": "https://example.com"}`.
+- `upstream/` is a local, gitignored reference checkout of the source deployed at
+  `https://terraforming-mars.herokuapp.com`; use it to inspect upstream behavior
+  and API contracts without relying on memory.
 
 ## Create a game
 
