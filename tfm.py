@@ -1787,6 +1787,8 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
     print(f"Watching via {mode} for {on} (gen {gen}, gameAge {age}, "
           f"poll every {interval}s, timeout {timeout}s)")
     print("  " + state_line(p), flush=True)
+    if is_optional_input(p.get("waitingFor")):
+        print(f"Optional input (non-actionable): {title_of(p['waitingFor'])}", flush=True)
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -1830,6 +1832,8 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
         print("  " + state_line(p), flush=True)
         if rolled:
             print(f"=== generation {gen} started ===", flush=True)
+        if is_optional_input(p.get("waitingFor")):
+            print(f"Optional input (non-actionable): {title_of(p['waitingFor'])}", flush=True)
         if actionable:
             print(f"=== ACTIONABLE: {title_of(p['waitingFor'])} ===", flush=True)
         if game_over:
