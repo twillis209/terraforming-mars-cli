@@ -50,8 +50,9 @@ then explain, recommend, or execute moves with clear reasoning.
 
 - Start with `python3 tfm.py --player-id <p...> status` for generation, solo
   deadline, global parameters, resources, production, tags, cards, and scores.
-- Before recommending a move, run `hand` and `actions`. `actions` is authoritative
-  for legal moves and discounted costs; `opts` gives the compact option list.
+- Before recommending a move, run `hand` and `actions`. `hand` includes cards
+  already kept during the current draft; `actions` is authoritative for legal
+  moves and discounted costs; `opts` gives the compact option list.
 - Use `board` for tile decisions and `spaces` for pending placements. Bonus codes:
   `St` steel, `Ti` titanium, `Pl` plant, `Cd` card, `Oc` ocean, `He` heat, `$$` MC.
 - Use `log 40` for recent play or `json --out /tmp/state.json` for unsurfaced state.
@@ -62,9 +63,10 @@ then explain, recommend, or execute moves with clear reasoning.
 ## Watch for changes
 
 - Multiplayer: `python3 tfm.py --player-id <p...> watch --timeout 3600` exits on
-  pending input or game end, and returns immediately when input is already pending.
+  required input or game end, and returns immediately when required input is
+  already pending. Optional inputs remain visible while the watcher stays armed.
 - Solo first-change behavior requires `--once`. Use `--on actionable` to wait for
-  input or `--on change` to force first-change behavior in multiplayer.
+  required input or `--on change` to force first-change behavior in multiplayer.
 - Generation coaching:
   `python3 tfm.py --player-id <p...> watch --once --interval 15 --timeout 3600 --on generation`.
   On exit, review the accumulated generation output, then re-arm the watcher.
@@ -76,7 +78,12 @@ then explain, recommend, or execute moves with clear reasoning.
 - In coaching mode, recommend and explain; the user executes. In autopilot mode,
   submit only after the user opts in.
 - Use `do` verbs, never raw option indexes; indexes shift after every action:
-  `python3 tfm.py --player-id <p...> do pass|heat|buy [cards]|greenery <sp>|play <card> [ti=N]|sp <name>|action <card>|sell <cards>|place <sp>`.
+  `do pass|heat|buy [cards]|draft <card>|greenery <sp>|play <card> [ti=N]|sp <name>|action <card>|sell <cards>|place <sp>`.
+- During a mandatory research draft, use `do draft <card>` and refresh after each
+  pick. An optional repick is informational; `watch` continues until the next
+  mandatory pick. Use raw `submit` only to deliberately change an accepted pick.
+- `do play` spends MC unless resource overrides are explicit. If MC alone is
+  insufficient, pass eligible `steel=N`, `ti=N`, `heat=N`, or `plants=N` values.
 - Illegal submissions leave state unchanged. Read `REJECTED`, refresh `opts`, and
   retry. Each `do` or `submit` prints new logs and next options.
 - Always read `next:` after submitting; a move may open another prompt before the
