@@ -110,6 +110,7 @@ Submit a move by stable names instead of shifting option indexes.
 Verbs:
   start CORPORATION [CARD ...]       Choose a corporation and initial projects
   buy [card ...]                    Buy research cards; none skips
+  draft CARD [CARD ...]              Keep cards from a mandatory research draft
   pass                              Pass for this generation
   end                               End the current action turn
   heat                              Convert 8 heat to temperature
@@ -857,7 +858,7 @@ def payment_summary(node, p):
 def is_research_purchase(node):
     """Whether card choices are bought during a generation's research phase."""
     title = title_of(node).strip().casefold()
-    upstream = (title == "select card(s) to buy" or
+    upstream = (title in ("select card(s) to buy", "you cannot afford any cards") or
                 (title.startswith("select up to ") and title.endswith(" card(s) to buy")))
     legacy = title.startswith("research") and "buy" in title
     return node.get("type") == "card" and (upstream or legacy)
@@ -1080,6 +1081,28 @@ def match_card(cards, name):
     sys.exit(f"card '{name}' matches {part or 'nothing'} in {[c['name'] for c in cards]}")
 
 
+def validated_card_names(prompt, args, verb):
+    """Canonicalize selected card names and enforce a card prompt's bounds."""
+    cards = prompt.get("cards") or []
+    selected = []
+    for arg in args:
+        for query in arg.split(","):
+            name = match_card(cards, query)
+            if name in selected:
+                sys.exit(f"do {verb}: card '{name}' was selected more than once")
+            card = next(card for card in cards if card["name"] == name)
+            if card.get("isDisabled"):
+                sys.exit(f"do {verb}: card '{name}' is disabled")
+            selected.append(name)
+
+    minimum, maximum = prompt.get("min"), prompt.get("max")
+    if isinstance(minimum, int) and len(selected) < minimum:
+        sys.exit(f"do {verb}: prompt requires at least {minimum} card(s)")
+    if isinstance(maximum, int) and len(selected) > maximum:
+        sys.exit(f"do {verb}: prompt allows at most {maximum} card(s)")
+    return selected
+
+
 def match_name(names, name, kind="choice"):
     """Case-insensitive exact or unambiguous substring match."""
     query = name.lower()
@@ -1237,9 +1260,9 @@ def cmd_do(argv):
     """Name-addressed moves; resolves or-option indexes at submit time so
     index churn between actions can't cause misfires. See main() for verbs."""
     verb, rest = argv[0], argv[1:]
-    verbs = ("start", "buy", "place", "pass", "end", "heat", "greenery",
-             "play", "pay", "sp", "action", "sell", "milestone", "award",
-             "choose")
+    verbs = ("start", "buy", "draft", "place", "pass", "end", "heat",
+             "greenery", "play", "pay", "sp", "action", "sell",
+             "milestone", "award", "choose")
     if verb not in verbs:
         sys.exit("verbs: " + " ".join(verbs))
     if verb not in ("buy", "pass", "end", "heat", "pay") and not rest:
@@ -1279,9 +1302,15 @@ def cmd_do(argv):
         responses = initial_card_responses(wf, rest)
         submit({"type": "initialCards", "responses": responses})
     elif verb == "buy":  # research phase card purchase (top-level card select)
-        if wf.get("type") != "card":
-            sys.exit(f"not a card-select prompt: {title_of(wf)}")
-        names = [match_card(wf["cards"], name) for arg in rest for name in arg.split(",")]
+        if p.get("phase") != "research" or not is_research_purchase(wf):
+            sys.exit(f"not a research-purchase prompt: {title_of(wf)}")
+        names = validated_card_names(wf, rest, "buy")
+        submit({"type": "card", "cards": names})
+    elif verb == "draft":
+        if (p.get("phase") != "drafting" or wf.get("type") != "card" or
+                bool(wf.get("optional"))):
+            sys.exit(f"not a mandatory standard-draft prompt: {title_of(wf)}")
+        names = validated_card_names(wf, rest, "draft")
         submit({"type": "card", "cards": names})
     elif verb == "place":  # top-level space prompt (tile placement)
         if wf.get("type") != "space":
@@ -1564,6 +1593,20 @@ def cmd_hand(p=None, rules=False, legal_names=None):
             notice = f" — {'; '.join(notes)}" if notes else ""
         print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind} — "
               f"{card_rules(c)}{notice}")
+
+    drafted = p.get("draftedCards") or []
+    if drafted:
+        print(f"\nDrafted cards ({len(drafted)}; listed MC is current play cost):")
+        for c in sorted(drafted, key=lambda c: c.get("calculatedCost", 0)):
+            kind = f"  ({c['cardType']})" if c.get("cardType") else ""
+            flags = " [DISABLED]" if c.get("isDisabled") else ""
+            if not rules:
+                print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind}{flags}")
+                continue
+            notes = api_card_notes(c)
+            notice = f" — {'; '.join(notes)}" if notes else ""
+            print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind} — "
+                  f"{card_rules(c)}{notice}")
 
 
 def render_card_choice(node, card, pad, startup_price=None):
