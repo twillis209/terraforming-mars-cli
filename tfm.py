@@ -1435,9 +1435,12 @@ def cmd_brief():
     if wf:
         for line in opt_lines(wf, p):
             print("  " + line)
-        hand_names = {card["name"] for card in p.get("cardsInHand", [])}
+        excluded_names = {card["name"] for card in p.get("cardsInHand", [])}
+        if (p.get("phase") == "drafting" and wf.get("type") == "card" and
+                wf.get("optional") is True):
+            excluded_names.update(card["name"] for card in p.get("draftedCards") or [])
         choices = [card for card in wf.get("cards") or []
-                   if card.get("name") not in hand_names]
+                   if card.get("name") not in excluded_names]
         for line in annotated_card_lines(choices):
             print("  " + line)
 
