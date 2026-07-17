@@ -1298,6 +1298,14 @@ def cmd_do(argv):
         if "megacredits" not in payment:
             payment["megacredits"] = max(
                 0, cost - sum(rate.get(key, 0) * value for key, value in payment.items()))
+        available_mc = p.get("megaCredits", 0)
+        if payment["megacredits"] > available_mc:
+            name = card.get("name", "card") if card is not None else "card"
+            sys.exit(
+                f"do play: {name} costs {cost} MC; the specified resources leave "
+                f"{payment['megacredits']} MC to pay, but only {available_mc} MC are "
+                "available. Add explicit eligible resource overrides (steel=N, ti=N, "
+                "heat=N, or plants=N as applicable).")
         return payment
 
     if verb == "start":
