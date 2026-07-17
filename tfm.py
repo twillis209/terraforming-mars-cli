@@ -156,8 +156,9 @@ Options:
   --timeout S        Total deadline in seconds; default 1800
   --on TRIGGER       change, generation, or actionable
 
-Multiplayer defaults to actionable and returns immediately if input is pending.
-Solo defaults to change. A timeout exits with status 2.
+Multiplayer defaults to actionable and returns immediately if required input is
+pending. Optional inputs remain informational while watch keeps polling. Solo
+defaults to change. A timeout exits with status 2.
 
 Examples:
   tfm.py --player-id p... watch --timeout 3600
@@ -1048,11 +1049,14 @@ def post_move(body, quiet=False, pre=None):
     if not wf:
         print("next: " + no_input_message(p))
     elif not quiet:
-        print("next: " + "\n".join(opt_lines(wf, p)))
+        label = "Optional input (non-actionable)" if is_optional_input(wf) else "next"
+        print(label + ": " + "\n".join(opt_lines(wf, p)))
         if wf.get("spaces"):
             print("\n".join(space_lines(p, wf["spaces"])))
         if wf.get("cards"):  # research buy etc: show rules text inline
             print("\n".join(card_text_lines(c["name"] for c in wf["cards"])))
+        if is_optional_input(wf):
+            print("next: Waiting for mandatory input.")
     return p
 
 
@@ -1503,7 +1507,7 @@ def cmd_status(p=None):
         print(f"  -> {gens_left} generation(s) left (incl. current) to finish all parameters")
     if not solo:
         print("\nPlayers (* = selected, ACTIVE = current turn, ACTIONABLE = local input):")
-        local_actionable = bool(p.get("waitingFor"))
+        local_actionable = has_actionable_input(p)
         for player in p.get("players", []):
             marker = "*" if player.get("color") == p.get("color") else " "
             flags = []
@@ -1570,7 +1574,8 @@ def cmd_status(p=None):
 
     wf = p.get("waitingFor")
     if wf:
-        print(f"\nWaiting for: {title_of(wf)}")
+        label = "Optional input (non-actionable)" if is_optional_input(wf) else "Waiting for"
+        print(f"\n{label}: {title_of(wf)}")
 
 
 def cmd_hand(p=None, rules=False, legal_names=None):
@@ -1697,9 +1702,15 @@ def state_line(p):
             f"plants {p['plants']} energy {p['energy']} heat {p['heat']}")
 
 
+def is_optional_input(waiting_for):
+    """Whether upstream says this input is informational and polling should continue."""
+    return bool(waiting_for) and waiting_for.get("optional") is True
+
+
 def has_actionable_input(p):
-    """Whether the selected player's private view offers an input."""
-    return bool(p.get("waitingFor"))
+    """Whether the selected player's private view offers required input."""
+    waiting_for = p.get("waitingFor")
+    return bool(waiting_for) and not is_optional_input(waiting_for)
 
 
 def cmd_watch(once=False, interval=10, timeout=1800, on=None):
@@ -1707,13 +1718,14 @@ def cmd_watch(once=False, interval=10, timeout=1800, on=None):
 
     Current upstream is cheapest through /api/waitingfor. Actionable mode
     polls with the selected player id; GO or REFRESH causes a private-view
-    refresh, and only that waitingFor state decides actionability. Other modes
-    use the spectator id so any game progress refreshes. Older forks fall back
-    to comparing game-log lengths.
+    refresh, and only non-optional waitingFor state decides actionability.
+    Optional input remains visible but keeps the watcher armed. Other modes use
+    the spectator id so any game progress refreshes. Older forks fall back to
+    comparing game-log lengths.
 
     Multiplayer defaults to actionable mode. It exits as soon as the selected
-    player's refreshed private view has waitingFor input, including optional
-    actions, or when the game ends. Solo retains the previous change default.
+    player's refreshed private view has required input, or when the game ends.
+    Solo retains the previous change default.
     """
     pid = current_player_id()
     deadline = time.monotonic() + timeout
