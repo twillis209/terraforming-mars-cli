@@ -1354,12 +1354,16 @@ def cmd_do(argv):
         index, _ = find_option(wf, "plants into greenery")
         submit(or_response([index], {"type": "space", "spaceId": rest[0]}))
     elif verb == "play":  # play project card: do play <name> [ti=N steel=N heat=N mc=N]
-        index, option = find_option(wf, "play project card")
+        if wf.get("type") == "projectCard":
+            option, path = wf, []
+        else:
+            index, option = find_option(wf, "play project card")
+            path = [index]
         overrides = [arg for arg in rest if "=" in arg]
         name = match_card(option["cards"], " ".join(arg for arg in rest if "=" not in arg))
         card = next(card for card in option["cards"] if card["name"] == name)
         cost = card.get("calculatedCost", 0)
-        submit(or_response([index],
+        submit(or_response(path,
                            {"type": "projectCard", "card": name,
                             "payment": pay(cost, overrides, card)}))
     elif verb == "pay":
