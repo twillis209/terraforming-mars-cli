@@ -108,9 +108,11 @@ case-insensitive and supports an unambiguous substring. No player ID is needed."
 Submit a move by stable names instead of shifting option indexes.
 
 Verbs:
-  start CORPORATION [CARD ...]       Choose a corporation and initial projects
+  start CORPORATION PRELUDE PRELUDE [PROJECT ...]
+                                    Choose startup cards for a Prelude game
+  prelude CARD                      Play a Prelude from the current prompt
   buy [card ...]                    Buy research cards; none skips
-  draft CARD [CARD ...]              Keep cards from a mandatory research draft
+  draft CARD [CARD ...]             Keep cards from a mandatory research draft
   pass                              Pass for this generation
   end                               End the current action turn
   heat                              Convert 8 heat to temperature
@@ -128,6 +130,7 @@ Verbs:
 
 Examples:
   tfm.py --player-id p... do start Ecoline 'Power Plant' Sponsors
+  tfm.py --player-id p... do prelude 'Allied Bank'
   tfm.py --player-id p... do play "Earth Catapult"
   tfm.py --player-id p... do pay steel=2 mc=7
   tfm.py --player-id p... do milestone Terraformer
@@ -870,6 +873,11 @@ def is_startup_purchase(node):
     return (node.get("type") == "card" and
             title_of(node).strip().casefold() == "select initial cards to buy")
 
+def is_prelude_play(node):
+    """Whether cards select the Prelude to play, including later card effects."""
+    return (node.get("type") == "card" and
+            title_of(node).strip().casefold() == "select prelude card to play")
+
 
 def startup_purchase_price(wf, p):
     """Return an authoritative setup card price, or None when corp-dependent."""
@@ -1264,8 +1272,8 @@ def cmd_do(argv):
     """Name-addressed moves; resolves or-option indexes at submit time so
     index churn between actions can't cause misfires. See main() for verbs."""
     verb, rest = argv[0], argv[1:]
-    verbs = ("start", "buy", "draft", "place", "pass", "end", "heat",
-             "greenery", "play", "pay", "sp", "action", "sell",
+    verbs = ("start", "prelude", "buy", "draft", "place", "pass", "end",
+             "heat", "greenery", "play", "pay", "sp", "action", "sell",
              "milestone", "award", "choose")
     if verb not in verbs:
         sys.exit("verbs: " + " ".join(verbs))
@@ -1313,6 +1321,11 @@ def cmd_do(argv):
             sys.exit(f"not an initial-card prompt: {title_of(wf)}")
         responses = initial_card_responses(wf, rest)
         submit({"type": "initialCards", "responses": responses})
+    elif verb == "prelude":
+        if not is_prelude_play(wf):
+            sys.exit(f"not a prelude-play prompt: {title_of(wf)}")
+        names = validated_card_names(wf, rest, "prelude")
+        submit({"type": "card", "cards": names})
     elif verb == "buy":  # research phase card purchase (top-level card select)
         if p.get("phase") != "research" or not is_research_purchase(wf):
             sys.exit(f"not a research-purchase prompt: {title_of(wf)}")
@@ -1435,7 +1448,10 @@ def cmd_brief():
     if wf:
         for line in opt_lines(wf, p):
             print("  " + line)
-        excluded_names = {card["name"] for card in p.get("cardsInHand", [])}
+        excluded_names = {
+            card["name"] for key in ("cardsInHand", "preludeCardsInHand")
+            for card in p.get(key, [])
+        }
         if (p.get("phase") == "drafting" and wf.get("type") == "card" and
                 wf.get("optional") is True):
             excluded_names.update(card["name"] for card in p.get("draftedCards") or [])
@@ -1589,6 +1605,23 @@ def cmd_status(p=None):
         print(f"\n{label}: {title_of(wf)}")
 
 
+def prelude_hand_lines(p, rules=False):
+    """Prelude cards still waiting to be played, with server warning details."""
+    cards = p.get("preludeCardsInHand") or []
+    if not cards:
+        return []
+    lines = [f"Preludes in hand ({len(cards)}):"]
+    for card in sorted(cards, key=lambda item: item["name"]):
+        flags = " [DISABLED]" if card.get("isDisabled") else ""
+        if not rules:
+            lines.append(f"  {card['name']}{flags}")
+            continue
+        notes = api_card_notes(card)
+        notice = f" — {'; '.join(notes)}" if notes else ""
+        lines.append(f"  {card['name']} — {card_rules(card)}{notice}")
+    return lines
+
+
 def cmd_hand(p=None, rules=False, legal_names=None):
     p = p or get_player()
     cards = p.get("cardsInHand", [])
@@ -1609,6 +1642,9 @@ def cmd_hand(p=None, rules=False, legal_names=None):
             notice = f" — {'; '.join(notes)}" if notes else ""
         print(f"  {c.get('calculatedCost', '?'):>3} MC  {c['name']}{kind} — "
               f"{card_rules(c)}{notice}")
+    prelude_lines = prelude_hand_lines(p, rules)
+    if prelude_lines:
+        print("\n" + "\n".join(prelude_lines))
 
     drafted = p.get("draftedCards") or []
     if drafted:
