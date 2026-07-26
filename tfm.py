@@ -1360,7 +1360,10 @@ def cmd_do(argv):
             index, option = find_option(wf, "play project card")
             path = [index]
         overrides = [arg for arg in rest if "=" in arg]
-        name = match_card(option["cards"], " ".join(arg for arg in rest if "=" not in arg))
+        name_query = " ".join(arg for arg in rest if "=" not in arg).strip()
+        if not name_query:
+            sys.exit("do play: missing card name (run: tfm.py help do)")
+        name = match_card(option["cards"], name_query)
         card = next(card for card in option["cards"] if card["name"] == name)
         cost = card.get("calculatedCost", 0)
         submit(or_response(path,
