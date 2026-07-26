@@ -77,8 +77,12 @@ then explain, recommend, or execute moves with clear reasoning.
 
 - In coaching mode, recommend and explain; the user executes. In autopilot mode,
   submit only after the user opts in.
-- Use `do` verbs, never raw option indexes; indexes shift after every action:
-  `do pass|heat|buy [cards]|draft <card>|greenery <sp>|play <card> [ti=N]|sp <name>|action <card>|sell <cards>|place <sp>`.
+- Use stable `do` verbs, never raw option indexes; indexes shift after every action.
+- Prelude setup: `do start CORPORATION PRELUDE PRELUDE [PROJECT ...]`; then play
+  each selected Prelude with `do prelude CARD`, resolving its prompts before the next.
+  Other common verbs include `do pass`, `do heat`, `do buy [cards]`,
+  `do draft <card>`, `do greenery <sp>`, `do play <card> [ti=N]`, `do sp <name>`,
+  `do action <card>`, `do sell <cards>`, and `do place <sp>`.
 - During a mandatory research draft, use `do draft <card>` and refresh after each
   pick. An optional repick is informational; `watch` continues until the next
   mandatory pick. Use raw `submit` only to deliberately change an accepted pick.
