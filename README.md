@@ -62,6 +62,9 @@ python3 tfm.py create --players 2           # prints a link for each seat
 Open the other seat's link in your browser and play. The bot prints a line per
 decision with a short reason, and stops at game end or at `--max-cost` dollars.
 
+To compare two bot versions, `tournament.py` plays them against each other
+over mirrored deals and reports which is stronger (see `CLAUDE.md`).
+
 ## Disclaimer
 
 This is an unofficial community tool. It is not affiliated with or endorsed by

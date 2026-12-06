@@ -136,3 +136,22 @@ the public one.
   retried for 60 s.
 - Code: `bot/resolve.py` (prompt types → questions), `bot/payment.py` (fixed
   payment rule), `bot/llm.py` (models, prompt, fallback), `bot/context.py`.
+
+## Run a tournament
+
+`tournament.py` plays two bot configurations against each other to measure
+strength. Each deal is played twice with seats swapped (game 2 clones game 1's
+start), so deal luck and first-player advantage cancel.
+
+- Configurations: named `tfmbot.py` flag lists in `tournament-configs.json`
+  (not `--player-id`, `--log` or `--max-cost`). Add one per experiment.
+- Run: `.venv/bin/python tournament.py --a sonnet --b haiku-only --deals 20`.
+  Options: `--parallel 4` games in flight, `--seat-cost 3` USD per seat,
+  `--max-cost 30` USD for the whole run directory across resumes,
+  `--game-timeout 3600`, `--out DIR` (default `tournaments/<A>-vs-<B>/`).
+- Rerun the same command to resume; raise `--max-cost` to continue past the cap.
+  `--report-only` reprints the report.
+- Read the report's interval: if it spans 0 there is no detectable difference.
+  Check failed games per side; uneven failures can bias the result.
+- The server must stay up for hours: it runs as launchd agent
+  `com.twil15.tfm-server` (log `/tmp/tfm-server.log`).
