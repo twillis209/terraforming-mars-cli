@@ -1,0 +1,156 @@
+"""Tournament plumbing: configurations, mirrored game pairs, one game's seats.
+
+A deal is an original game plus a clone of its starting state
+(`clonedGamedId`), so both games deal the same corporations and cards per seat.
+"""
+import contextlib
+import io
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import tfm
+from tfmbot import prior_spend
+
+ROOT = Path(__file__).resolve().parent.parent
+FORBIDDEN = {"--player-id", "--log", "--max-cost"}
+
+
+class MatchError(Exception):
+    pass
+
+
+def load_configs(path):
+    """{name: [tfmbot flags]} from a JSON file; the harness owns FORBIDDEN flags."""
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError) as e:
+        raise MatchError(f"cannot read configurations {path}: {e}") from e
+    if not isinstance(data, dict):
+        raise MatchError(f"{path}: expected an object of name -> flag list")
+    for name, flags in data.items():
+        if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
+            raise MatchError(f"configuration {name!r}: flags must be a list of strings")
+        bad = FORBIDDEN.intersection(f.split("=")[0] for f in flags)
+        if bad:
+            raise MatchError(f"configuration {name!r} may not set {', '.join(sorted(bad))}")
+    return data
+
+
+def _create(args):
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return tfm.cmd_create(args)
+    except SystemExit as e:
+        raise MatchError(f"game creation failed: {e}") from e
+
+
+def _player(player_id):
+    tfm._PLAYER_ID = player_id
+    try:
+        return tfm.get_player()
+    except tfm.TransportError as e:
+        raise MatchError(f"cannot read player {player_id}: {e}") from e
+
+
+def _corp_offer(player_id):
+    options = (_player(player_id).get("waitingFor") or {}).get("options") or []
+    return [c["name"] for c in (options[0].get("cards") or [])] if options else []
+
+
+def create_pair():
+    """Create an original game and its clone; check they deal the same corporations."""
+    orig = _create(["--players", "2"])
+    clone = _create(["--players", "2", "--set", f"clonedGamedId={orig['id']}"])
+    for po, pc in zip(orig["players"], clone["players"]):
+        a, b = _corp_offer(po["id"]), _corp_offer(pc["id"])
+        if a != b or not a:
+            raise MatchError(f"clone-mismatch: {po['color']} offered {a} vs {b}")
+    return orig, clone
+
+
+class Game:
+    """One game: two tfmbot.py processes, one per seat (red first, then green)."""
+
+    def __init__(self, deal, number, game, orig_id, sides, names, configs, run_dir,
+                 seat_cost, python=sys.executable):
+        self.deal, self.number, self.game, self.orig_id = deal, number, game, orig_id
+        self.sides = sides            # side per seat index, e.g. ["B", "A"]
+        self.names = names            # side -> configuration name
+        self.configs, self.run_dir = configs, Path(run_dir)
+        self.seat_cost, self.python = seat_cost, python
+        self.procs, self.started = [], None
+
+    def _path(self, seat, ext):
+        return self.run_dir / f"{self.game['id']}-{seat['color']}.{ext}"
+
+    def start(self):
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.started = time.monotonic()
+        for seat, side in zip(self.game["players"], self.sides):
+            cmd = [self.python, str(ROOT / "tfmbot.py"), "--player-id", seat["id"],
+                   "--log", str(self._path(seat, "jsonl")),
+                   "--max-cost", str(self.seat_cost), *self.configs[self.names[side]]]
+            out = self._path(seat, "out").open("w")
+            self.procs.append(subprocess.Popen(cmd, cwd=ROOT, stdout=out,
+                                               stderr=subprocess.STDOUT))
+            out.close()
+
+    def elapsed(self):
+        return time.monotonic() - self.started if self.started else 0.0
+
+    def poll(self):
+        return bool(self.procs) and all(p.poll() is not None for p in self.procs)
+
+    def kill(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+        for p in self.procs:
+            p.wait()
+
+    def spend(self):
+        return sum(prior_spend(self._path(s, "jsonl")) for s in self.game["players"])
+
+    def record(self, timed_out=False, failure=None):
+        seats, exits = [], {}
+        for seat, side, proc in zip(self.game["players"], self.sides, self.procs):
+            code = proc.returncode
+            exits[side] = code
+            seats.append({"side": side, "config": self.names[side], "color": seat["color"],
+                          "player_id": seat["id"], "exit": code, "vp": None, "tr": None,
+                          "mc": None, "cost": prior_spend(self._path(seat, "jsonl"))})
+        blame = []
+        if failure is None and timed_out:
+            blame = sorted(self.sides[i] for i, p in enumerate(self.procs)
+                           if p.returncode is None or p.returncode < 0)
+            failure = f"timeout: {', '.join(blame) or 'none'} still running"
+        if failure is None:
+            bad = [(s["side"], s["exit"]) for s in seats if s["exit"] != 0]
+            if bad:
+                blame = sorted(side for side, _ in bad)
+                failure = "; ".join(f"exit {c} ({side})" for side, c in bad)
+        if failure is None:
+            try:
+                view = _player(self.game["players"][0]["id"])
+            except MatchError as e:
+                view, failure = None, str(e)
+            if view is not None:
+                by_color = {pl.get("color"): pl for pl in view.get("players", [])}
+                for s in seats:
+                    pl = by_color.get(s["color"], {})
+                    s["vp"] = (pl.get("victoryPointsBreakdown") or {}).get("total")
+                    s["tr"], s["mc"] = pl.get("terraformRating"), pl.get("megacredits")
+                if view.get("phase") != "end":
+                    failure = "not ended"
+        winner = None
+        if failure is None:
+            a = next(s for s in seats if s["side"] == "A")
+            b = next(s for s in seats if s["side"] == "B")
+            key = lambda s: (s["vp"] or 0, s["mc"] or 0)  # noqa: E731  VP, then MC
+            winner = "A" if key(a) > key(b) else "B" if key(b) > key(a) else "tie"
+        return {"deal": self.deal, "game": self.number, "game_id": self.game["id"],
+                "orig_id": self.orig_id, "seats": seats, "winner": winner,
+                "wall_s": round(self.elapsed(), 1), "failure": failure, "blame": blame}

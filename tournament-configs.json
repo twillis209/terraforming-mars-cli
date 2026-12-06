@@ -1,0 +1,6 @@
+{
+  "sonnet": [],
+  "haiku-only": ["--strong", "claude-haiku-5-5"],
+  "random": ["--chooser", "random"],
+  "first": ["--chooser", "first"]
+}
