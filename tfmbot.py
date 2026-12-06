@@ -27,6 +27,25 @@ except ImportError:
     pass
 
 ROOT = Path(__file__).resolve().parent
+MAX_REJECTIONS = 2      # retries per pending prompt after a server rejection
+SERVER_WAIT = 60.0      # seconds to keep retrying an unreachable server
+
+
+class ServerUnreachable(Exception):
+    pass
+
+
+def fetch_player():
+    """get_player with backoff; raises ServerUnreachable after SERVER_WAIT s."""
+    start, delay = time.monotonic(), 1.0
+    while True:
+        try:
+            return tfm.get_player()
+        except tfm.TransportError as e:
+            if time.monotonic() - start >= SERVER_WAIT:
+                raise ServerUnreachable(str(e)) from e
+            time.sleep(delay)
+            delay = min(delay * 2, 10.0)
 
 
 def parse_args(argv=None):
@@ -90,7 +109,8 @@ def record(log, player, decisions, extra=None):
                    "kind": q.kind, "tier": q.tier, "model": d.model,
                    "labels": q.labels, "indices": d.indices, "reason": d.reason,
                    "input_tokens": d.input_tokens, "output_tokens": d.output_tokens,
-                   "cache_read_tokens": d.cache_read_tokens, "cost": d.cost}
+                   "cache_read_tokens": d.cache_read_tokens, "cost": d.cost,
+                   "fallback": q.kind.startswith("fallback:")}
             rec.update(extra or {})
             fh.write(json.dumps(rec) + "\n")
 
@@ -105,24 +125,39 @@ def final_report(player):
 def main(argv=None):
     args = parse_args(argv)
     tfm._PLAYER_ID = args.player_id
-    player = tfm.get_player()
+    try:
+        player = fetch_player()
+    except ServerUnreachable as e:
+        print(f"bot: STOP: server unreachable: {e}", file=sys.stderr)
+        return 1
     log = log_path(args, player)
     log.parent.mkdir(parents=True, exist_ok=True)
     chooser = make_chooser(args, prior_spend(log))
     print(f"bot: seat {player.get('color')} | chooser {args.chooser} | log {log}", flush=True)
+    try:
+        return play(args, chooser, log, player)
+    except ServerUnreachable as e:
+        print(f"bot: STOP: server unreachable: {e}", file=sys.stderr)
+        return 1
 
+
+def play(args, chooser, log, player):
+    prompt_key, rejections, note = None, 0, ""
     while True:
         if player.get("phase") == "end":
             final_report(player)
             return 0
         if not tfm.has_actionable_input(player):
             time.sleep(args.poll)
-            player = tfm.get_player()
+            player = fetch_player()
             continue
+        key = json.dumps(player["waitingFor"], sort_keys=True)
+        if key != prompt_key:
+            prompt_key, rejections, note = key, 0, ""
         try:
             if hasattr(chooser, "observe"):
                 chooser.observe(player)
-            response, decisions = resolve(player["waitingFor"], player, chooser)
+            response, decisions = resolve(player["waitingFor"], player, chooser, note)
         except CostCapReached as e:
             print(f"bot: STOP: {e}", file=sys.stderr)
             return 3
@@ -132,19 +167,32 @@ def main(argv=None):
         except ChooserError as e:
             print(f"bot: STOP: {e}", file=sys.stderr)
             return 1
-        record(log, player, decisions)
+        record(log, player, decisions, {"retry": rejections})
         if args.dry_run:
             print(json.dumps(response, indent=2))
             return 0
         result = tfm.submit_response(response, pre=player)
-        if result.status == "rejected":
-            print(f"bot: STOP: move rejected: {result.message}", file=sys.stderr)
-            return 1
         if result.status == "unknown":
-            print(f"bot: STOP: {result.message}", file=sys.stderr)
-            return 2
-        player = result.player or tfm.get_player()
-
+            # The move may or may not have landed: look before doing anything.
+            player = fetch_player()
+            if json.dumps(player.get("waitingFor"), sort_keys=True) != key:
+                continue
+            result = tfm.submit_response(response, pre=player)
+            if result.status == "unknown":
+                print(f"bot: STOP: {result.message}", file=sys.stderr)
+                return 2
+        if result.status == "rejected":
+            rejections += 1
+            if rejections > MAX_REJECTIONS:
+                print(f"bot: STOP: move rejected {rejections} times; last: {result.message}",
+                      file=sys.stderr)
+                return 1
+            print(f"bot: rejected ({result.message}); retry {rejections}/{MAX_REJECTIONS}",
+                  flush=True)
+            note = f"Previous attempt was rejected by the server: {result.message}"
+            player = fetch_player()
+            continue
+        player = result.player or fetch_player()
 
 if __name__ == "__main__":
     sys.exit(main())

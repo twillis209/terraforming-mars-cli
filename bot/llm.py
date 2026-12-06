@@ -5,6 +5,8 @@ Answers are indices into the listed choices, constrained by a JSON-schema enum
 are checked locally (the API doesn't enforce array lengths).
 """
 import json
+import re
+from pathlib import Path
 
 import anthropic
 
@@ -119,6 +121,25 @@ def check_indices(q, indices):
     return ""
 
 
+INPUT_RESPONSE_TS = (Path(__file__).resolve().parent.parent
+                     / "upstream/src/common/inputs/InputResponse.ts")
+RAW_SCHEMA = {"type": "object",
+              "properties": {"response": {"type": "string"}, "reason": {"type": "string"}},
+              "required": ["response", "reason"], "additionalProperties": False}
+
+
+def response_shape(kind):
+    """The TypeScript interface for `kind`'s response, from the upstream checkout."""
+    try:
+        source = INPUT_RESPONSE_TS.read_text()
+    except OSError:
+        return "(response type definitions unavailable)"
+    for block in re.findall(r"export interface \w+ \{.*?\n\}", source, re.S):
+        if re.search(rf"type:\s*'{re.escape(str(kind))}'", block):
+            return block
+    return f"(no response interface found for type '{kind}')"
+
+
 class LLMChooser:
     def __init__(self, strong, cheap, max_cost, prior_spend=0.0, client=None):
         self.models = {"strong": strong, "cheap": cheap}
@@ -186,3 +207,32 @@ class LLMChooser:
             return total
         raise ChooserError(f"{q.title}: no usable answer from the model "
                            f"({note.strip() or 'unknown problem'})")
+
+    def raw_response(self, node, player, note=""):
+        """Ask the strong model for the InputResponse JSON directly."""
+        summary = self.summary or game_summary(player)
+        content = "\n\n".join(p for p in (
+            summary, note,
+            "The server is waiting for this input (JSON):\n" + json.dumps(node, indent=1)[:12000],
+            "Its response must match this TypeScript type:\n" + response_shape(node.get("type")),
+            'Answer as JSON: {"response": "<the response object, as a JSON string>", '
+            '"reason": "..."}',
+        ) if p)
+        total, last = Decision([0], cost=0.0), ""
+        for _ in range(2):
+            resp, model, cost = self._call("strong", content + last, RAW_SCHEMA)
+            total.cost += cost
+            total.input_tokens += resp.usage.input_tokens
+            total.output_tokens += resp.usage.output_tokens
+            total.model = getattr(resp, "model", model) or model
+            try:
+                data = json.loads(next(b.text for b in resp.content if b.type == "text"))
+                response = json.loads(data["response"])
+                if not isinstance(response, dict) or response.get("type") != node.get("type"):
+                    raise ValueError(f"response type must be '{node.get('type')}'")
+            except (StopIteration, KeyError, TypeError, ValueError) as e:
+                last = f"\n\n(Previous answer was unusable: {e}.)"
+                continue
+            total.reason = str(data.get("reason", ""))
+            return response, total
+        raise ChooserError(f"fallback for '{node.get('type')}' failed ({last.strip()})")

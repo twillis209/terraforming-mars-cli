@@ -148,7 +148,16 @@ class Resolver:
         kind = node.get("type")
         handler = getattr(self, "h_" + str(kind), None)
         if handler is None:
-            raise Unhandled(node)
+            raw = getattr(self.chooser, "raw_response", None)
+            if raw is None:
+                raise Unhandled(node)
+            # Generic fallback: the model writes the response JSON directly.
+            response, d = raw(node, self.player, self.context)
+            title = tfm.title_of(node) or str(kind)
+            q = Question(f"fallback:{kind}", title, [json.dumps(response)], 1, 1, "strong")
+            print(f"bot: FALLBACK used for unhandled prompt type {kind!r}", flush=True)
+            self.decisions.append((q, d, path + (title,)))
+            return response
         return handler(node, path + (tfm.title_of(node) or str(kind),))
 
     def h_option(self, node, path):
