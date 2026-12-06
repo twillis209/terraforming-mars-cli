@@ -104,6 +104,11 @@ class Game:
     def poll(self):
         return bool(self.procs) and all(p.poll() is not None for p in self.procs)
 
+    def crashed(self):
+        """Sides whose seat process has exited with an error."""
+        return sorted(side for side, p in zip(self.sides, self.procs)
+                      if p.poll() not in (None, 0))
+
     def kill(self):
         for p in self.procs:
             if p.poll() is None:
@@ -114,7 +119,7 @@ class Game:
     def spend(self):
         return sum(prior_spend(self._path(s, "jsonl")) for s in self.game["players"])
 
-    def record(self, timed_out=False, failure=None):
+    def record(self, timed_out=False, failure=None, culprits=None):
         seats, exits = [], {}
         for seat, side, proc in zip(self.game["players"], self.sides, self.procs):
             code = proc.returncode
@@ -123,6 +128,9 @@ class Game:
                           "player_id": seat["id"], "exit": code, "vp": None, "tr": None,
                           "mc": None, "cost": prior_spend(self._path(seat, "jsonl"))})
         blame = []
+        if failure is None and culprits:
+            blame = sorted(culprits)
+            failure = "; ".join(f"exit {exits[side]} ({side})" for side in blame)
         if failure is None and timed_out:
             blame = sorted(self.sides[i] for i, p in enumerate(self.procs)
                            if p.returncode is None or p.returncode < 0)

@@ -66,8 +66,9 @@ class Run:
     def spent(self):
         return sum(prior_spend(p) for p in self.dir.glob("*.jsonl") if p != self.results)
 
-    def cap_ok(self):
-        worst = self.game_worst * (len(self.running) + 1)
+    def cap_ok(self, games=1):
+        """Room under the cap for `games` more games on top of those running."""
+        worst = self.game_worst * (len(self.running) + games)
         return self.spent() + worst <= self.args.max_cost
 
     def complete(self):
@@ -113,7 +114,13 @@ class Run:
 
     def reap(self):
         for g in list(self.running):
-            if g.poll():
+            crashed = g.crashed()
+            if crashed and not g.poll():
+                # One seat died; its opponent would wait for it until the timeout.
+                g.kill()
+                self.running.remove(g)
+                self.save(g.record(culprits=crashed))
+            elif g.poll():
                 self.running.remove(g)
                 self.save(g.record())
             elif g.elapsed() > self.args.game_timeout:
@@ -137,13 +144,13 @@ class Run:
             if self.failed_pairs > target:
                 return f"stopped: {self.failed_pairs} failed pairs this launch (limit {target})"
             need = target - self.complete() - len(self.pending)
-            if not self.queue and need > 0 and self.cap_ok():
+            if not self.queue and need > 0 and self.cap_ok(2):  # room for both games
                 self.new_deal()
             while self.queue and len(self.running) < self.args.parallel and self.cap_ok():
                 g = self.queue.pop(0)
                 g.start()
                 self.running.append(g)
-            if not self.running and self.complete() < target and not self.cap_ok():
+            if not self.running and not self.cap_ok(1 if self.queue else 2):
                 self.stop_all("cost cap")
                 return (f"stopped: cost cap. Spent ${self.spent():.2f} of cap "
                         f"${self.args.max_cost:.2f}; a game may cost up to "
@@ -180,8 +187,11 @@ def main(argv=None):
         try:
             stopped = run.play()
         except KeyboardInterrupt:
-            run.stop_all("interrupted")
             stopped = "stopped: interrupted"
+        finally:
+            # Never leave seat processes running (and spending) behind us.
+            run.stop_all("interrupted" if stopped is None or "interrupted" in stopped
+                         else "aborted")
     print()
     print(format_report(summarize(run.records), args.a, args.b))
     if stopped:
