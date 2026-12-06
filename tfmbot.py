@@ -16,6 +16,16 @@ import tfm
 from bot.choosers import ChooserError, FirstChooser, RandomChooser
 from bot.resolve import Unhandled, resolve
 
+
+class CostCapReached(Exception):  # replaced by bot.llm's when the SDK is present
+    pass
+
+
+try:
+    from bot.llm import CostCapReached  # noqa: F811
+except ImportError:
+    pass
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -39,7 +49,7 @@ def make_chooser(args, prior_spend=0.0):
         return FirstChooser()
     if args.chooser == "random":
         return RandomChooser(args.seed)
-    from bot.llm import LLMChooser  # imported lazily: needs the anthropic SDK
+    from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
     return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend)
 
 
@@ -110,7 +120,12 @@ def main(argv=None):
             player = tfm.get_player()
             continue
         try:
+            if hasattr(chooser, "observe"):
+                chooser.observe(player)
             response, decisions = resolve(player["waitingFor"], player, chooser)
+        except CostCapReached as e:
+            print(f"bot: STOP: {e}", file=sys.stderr)
+            return 3
         except Unhandled as e:
             print(f"bot: STOP: {e} (title: {tfm.title_of(e.node)!r})", file=sys.stderr)
             return 1
