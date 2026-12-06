@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
@@ -140,7 +141,7 @@ Examples:
     "submit": """Usage: tfm.py --player-id ID submit '<InputResponse JSON>'
        tfm.py --player-id ID submit -
 
-Submit the exact server input object; - reads stdin. runId is added when absent,
+Submit the exact server input object; - reads stdin. runId/requestId are added when absent,
 and partial payment objects are zero-filled. Prefer `do` for normal play.
 
 Common response shapes:
@@ -1014,16 +1015,27 @@ def unresolved_startup_result(body, p):
     return not p.get("corporationCards")
 
 
-def post_move(body, quiet=False, pre=None):
-    """POST an InputResponse; on success print state + new log + next options
-    (space prompts annotated). pre = already-fetched player view, saves a fetch."""
+@dataclass
+class SubmitResult:
+    """Outcome of submit_response. status: accepted | rejected | unknown.
+    player is the decoded new player view when accepted and decodable."""
+    status: str
+    message: str
+    player: dict = None
+
+
+def submit_response(body, pre=None):
+    """POST an InputResponse without printing or exiting (library use).
+    pre = already-fetched player view, used for runId/requestId."""
     body = fill_payments(body)
     pid = current_player_id()
     pre = pre or get_player()
     if "runId" not in body and pre.get("runId"):
         body["runId"] = pre["runId"]
-    gen = pre["generation"]
-    log_seen = len(fetch("/api/game/logs", id=pid, generation=gen))
+    # Current upstream rejects responses whose requestId doesn't match the
+    # pending input ("This page is out of date"); older servers ignore it.
+    if "requestId" not in body and pre.get("requestId"):
+        body["requestId"] = pre["requestId"]
     url = f"{base_url()}/player/input?id={urllib.parse.quote(pid)}"
     req = urllib.request.Request(
         url, data=json.dumps(body).encode(),
@@ -1037,17 +1049,36 @@ def post_move(body, quiet=False, pre=None):
             err = json.loads(e.read().decode())
         except Exception:
             err = {"message": str(e)}
-        print(f"REJECTED: {err.get('message', err)}")
-        sys.exit(1)
+        message = err.get("message", err) if isinstance(err, dict) else err
+        return SubmitResult("rejected", str(message))
     except (urllib.error.URLError, TimeoutError, OSError,
             http.client.HTTPException) as error:
-        print(f"UNKNOWN: submission transport failed: {transport_detail(error)}")
+        return SubmitResult("unknown",
+                            f"submission transport failed: {transport_detail(error)}")
+    try:
+        return SubmitResult("accepted", "", normalize(json.loads(response_text)))
+    except json.JSONDecodeError as error:
+        return SubmitResult("accepted", f"response could not be decoded: {error}")
+
+
+def post_move(body, quiet=False, pre=None):
+    """POST an InputResponse; on success print state + new log + next options
+    (space prompts annotated). pre = already-fetched player view, saves a fetch."""
+    pid = current_player_id()
+    pre = pre or get_player()
+    gen = pre["generation"]
+    log_seen = len(fetch("/api/game/logs", id=pid, generation=gen))
+    result = submit_response(body, pre=pre)
+    if result.status == "rejected":
+        print(f"REJECTED: {result.message}")
+        sys.exit(1)
+    if result.status == "unknown":
+        print(f"UNKNOWN: {result.message}")
         print("Refresh game state before deciding whether to retry; the move may have been accepted.")
         sys.exit(2)
-    try:
-        p = normalize(json.loads(response_text))
-    except json.JSONDecodeError as error:
-        print(f"ACCEPTED, but the response could not be decoded: {error}")
+    p = result.player
+    if p is None:
+        print(f"ACCEPTED, but the {result.message}")
         print("Refresh game state before submitting another move.")
         return pre
     try:

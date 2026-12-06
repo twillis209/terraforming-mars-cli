@@ -4,3 +4,5 @@ __pycache__/
 # optional reference clone of the upstream game source (re-create with:
 #   git clone --depth 1 https://github.com/terraforming-mars/terraforming-mars.git upstream)
 upstream/
+# bot decision logs
+logs/
