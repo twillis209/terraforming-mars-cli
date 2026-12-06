@@ -770,9 +770,31 @@ def normalize(raw):
     return p
 
 
+# Upstream BoardBuilder STANDARD_TILES_PER_ROW: spaces per row, top to bottom.
+TILES_PER_ROW = (5, 6, 7, 8, 9, 8, 7, 6, 5)
+
+
+def add_space_coordinates(spaces):
+    """Newer servers omit space x/y; rebuild them as upstream BoardBuilder does
+    (ids in row order, x offset = longest row - row length). No-op when present."""
+    board = sorted((s for s in spaces or [] if s.get("spaceType") != "colony"),
+                   key=lambda s: s["id"])
+    if not board or all("x" in s and "y" in s for s in board):
+        return
+    if len(board) != sum(TILES_PER_ROW):
+        return  # unknown board shape: leave as is
+    widest, it = max(TILES_PER_ROW), iter(board)
+    for y, n in enumerate(TILES_PER_ROW):
+        for i in range(n):
+            space = next(it)
+            space["x"], space["y"] = widest - n + i, y
+
+
 def get_player(player_id=None, request_timeout=30):
-    return normalize(fetch("/api/player", request_timeout=request_timeout,
-                           id=player_id or current_player_id()))
+    p = normalize(fetch("/api/player", request_timeout=request_timeout,
+                        id=player_id or current_player_id()))
+    add_space_coordinates(p.get("spaces"))
+    return p
 
 
 # All 13 spendable-resource keys; the server's isPayment() requires every key
