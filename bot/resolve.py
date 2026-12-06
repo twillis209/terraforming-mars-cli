@@ -49,7 +49,9 @@ def card_detail(card):
 
 def option_label(node):
     label = tfm.title_of(node) or node.get("buttonLabel") or node.get("type", "?")
-    cards = node.get("cards") or []
+    # Only selectable cards: listing greyed-out ones makes the model pick this
+    # branch for a card it then can't play.
+    cards = [c for c in node.get("cards") or [] if not c.get("isDisabled")]
     if cards:
         names = ", ".join(c["name"] for c in cards[:8])
         label += f": {names}" + (", ..." if len(cards) > 8 else "")
