@@ -56,7 +56,7 @@ evaluation aids, a per-game plan file, strength tournaments) builds on it.
 - Reuse `tfm.py` by importing it. It is import-safe (`main()` sits behind
   `__name__ == "__main__"`). Use its fetch (`get_player`, `fetch`), its
   rendering (status, hand, `render_option`, `format_log_entry`) and its
-  payment logic. Small refactors in `tfm.py` are fine where a function
+  payment-key handling (`PAYMENT_KEYS`, `pay()` in `cmd_do`). Small refactors in `tfm.py` are fine where a function
   currently prints or calls `sys.exit` and the driver needs a return value
   (`post_move` is the main case). CLI behaviour must not change.
 - Repo rule: no automated test files. Verify with focused smoke runs against
@@ -128,7 +128,7 @@ JSON:
 | `initialCards` | One strong-model call deciding corporation, preludes (if any) and which project cards to buy together, so the choices are coherent. |
 | `card` | Model picks between `min` and `max` of the listed cards (enum array with length bounds). |
 | `projectCard` | Model picks the card; payment is computed in code. |
-| `payment` | Code: the cheapest legal payment, reusing `tfm.py`'s payment logic. |
+| `payment` | Code, using the fixed payment rule below. |
 | `space` | Model picks from the listed spaces, given each space's bonus and adjacency summary. |
 | `amount` | Model picks an integer in `[min, max]`. |
 | `option` | No choice; respond directly. |
@@ -137,8 +137,25 @@ JSON:
 
 Code makes the decision, with no model call, when:
 - there is exactly one legal choice
-- the prompt is a payment
+- the prompt is a payment, or a card play needs a payment (fixed rule below)
 - `min == max` equals the number of listed cards (select all)
+
+### Payment rule (builder's call)
+
+`tfm.py` has no payment optimiser: `pay()` pays in MC unless told otherwise,
+and exits when MC alone falls short. The driver needs new code for this, with
+a fixed rule and no model call:
+
+1. Use steel (building tags) or titanium (space tags) first, at the
+   `steelValue`/`titaniumValue` the server reports, without overpaying by more
+   than one unit's rounding.
+2. Pay the rest in MC.
+3. Use the other allowed resources (heat for Helion, plants, card resources
+   such as microbes and floaters) only if MC falls short.
+
+This plays reasonably but isn't optimal: it never saves titanium for a later
+space card. A better rule, or letting the model choose when several mixes are
+legal, is follow-up work once logs show it matters.
 
 ### Model routing
 
@@ -166,6 +183,11 @@ helps.
   `cards.json` for any card named in the choices.
 - **Answer schema:** `{"choice": <enum of legal ids> | [array of them],
   "reason": <short string>}`. `reason` goes to the logs only.
+- **What the schema enforces:** structured outputs enforce the enum, so the
+  model can only name listed choices. Numeric ranges (`amount` min/max) and
+  array lengths (`card` min/max) are not reliably enforced by the API. The
+  driver checks them locally and retries once with the problem stated, before
+  falling back to the rejection path.
 
 Each decision is a fresh call. There is no conversation history across
 decisions in this version.
@@ -180,9 +202,11 @@ decisions in this version.
 - **API errors:** the SDK's built-in retries. After those, stop with a clear
   message.
 - **Model refusal or unparseable output:** one retry, then stop.
-- **Cost cap:** track estimated spend from `usage` and model prices. Exceeding
-  `--max-cost` (default $10, the builder's call; revisit after the first
-  games) stops the bot with a message.
+- **Cost cap:** track estimated spend from `usage` and model prices. The
+  cap applies per bot process (one seat). On start, the bot adds up the spend
+  already in that seat's log file, so restarting mid-game doesn't reset it.
+  Exceeding `--max-cost` stops the bot with a message. The default of $10 is
+  the builder's call; revisit it after the first games.
 
 ### Generic fallback for unhandled prompt types
 
