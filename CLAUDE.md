@@ -38,6 +38,9 @@ then explain, recommend, or execute moves with clear reasoning.
   `--set expansions.prelude=true --set board=hellas --set draftVariant=true`.
   Values are parsed as JSON when possible; strings need no quotes unless the
   shell requires them.
+- The request carries both `board` (older servers) and `boards` (newer servers,
+  which pick one at random). `--set board=X` sets both; `--set 'boards=["X","Y"]'`
+  allows a random pick, and older servers use its first entry.
 - For many options, pass a partial JSON object with `--options FILE` (or `-` for
   stdin). It is recursively merged over safe defaults; arrays replace. Repeated
   `--player` entries replace its player list, and `--set` applies last.

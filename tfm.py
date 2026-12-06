@@ -624,6 +624,16 @@ def validate_game_config(config, player_count):
         expansions.setdefault(expansion, False)
     if not isinstance(config.get("board"), str) or not config["board"]:
         sys.exit("Game config needs a board name")
+    # Servers since upstream c1f05256 (2026-10-21) read `boards` (one is picked
+    # at random); older servers read `board`. Send both so either works.
+    boards = config.get("boards")
+    if boards is None:
+        config["boards"] = [config["board"]]
+    elif (not isinstance(boards, list) or not boards
+          or not all(isinstance(name, str) and name for name in boards)):
+        sys.exit("Game config boards must be a nonempty list of board names")
+    else:
+        config["board"] = boards[0]
     config["players"] = normalized
     return config
 
