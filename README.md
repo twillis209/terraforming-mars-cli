@@ -49,6 +49,19 @@ The agent can inspect game state, cards, legal actions, the board, opponents,
 and recent logs. Be explicit about whether you want advice only or permission
 to submit moves.
 
+### Play against a bot
+
+With a local copy of the game server (see `CLAUDE.md`), create a game and hand
+one seat to the headless bot, which plays every move itself using Claude:
+
+```sh
+python3 tfm.py create --players 2           # prints a link for each seat
+.venv/bin/python tfmbot.py --player-id p... # the bot's seat (needs ANTHROPIC_API_KEY)
+```
+
+Open the other seat's link in your browser and play. The bot prints a line per
+decision with a short reason, and stops at game end or at `--max-cost` dollars.
+
 ## Disclaimer
 
 This is an unofficial community tool. It is not affiliated with or endorsed by

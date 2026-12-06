@@ -108,3 +108,31 @@ then explain, recommend, or execute moves with clear reasoning.
   milestones at -24°C and -20°C add heat production; 0°C grants a free ocean.
 - Typical generation loop: buy cards, convert heat/plants, take the cheapest useful
   parameter steps, then pass.
+
+## Run the headless bot
+
+`tfmbot.py` plays one seat on its own until the game ends, one structured Claude
+call per decision. Use it against a local server (`config.json` `base_url`), not
+the public one.
+
+- Local server: in `upstream/` (the clone above), with Node 26: `npm ci && npm run
+  build`, then `HOST=localhost npm start` (port 8080; set `HOST` explicitly because
+  conda exports a non-resolvable one). Point the CLI at it with `config.json`
+  `{"base_url": "http://localhost:8080"}`.
+- Set up once: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+  Run the bot with `.venv/bin/python` (a conda base env's old `brotli` breaks the SDK).
+- Play a seat: `.venv/bin/python tfmbot.py --player-id <p...>`. One process per seat;
+  run it in the background and keep it running until it exits.
+- Choosers: `--chooser llm` (default; strong `--strong claude-sonnet-5-5` for card
+  buys, drafts, corporation and the turn's action, cheap `--cheap claude-haiku-5-5`
+  for the rest), `random --seed N` (free baseline, coverage runs) or `first`.
+- `--dry-run` resolves the pending prompt, prints the response and submits nothing.
+- `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
+  seat's log, so a restart doesn't reset it.
+- Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`
+  (choices, reasons, tokens, cost, retries, fallback use).
+- Exit codes: 0 game over; 1 unrecoverable (message says why); 2 unknown submit
+  outcome; 3 cost cap. Rejected moves are retried twice; an unreachable server is
+  retried for 60 s.
+- Code: `bot/resolve.py` (prompt types → questions), `bot/payment.py` (fixed
+  payment rule), `bot/llm.py` (models, prompt, fallback), `bot/context.py`.
