@@ -90,6 +90,24 @@ def prior_spend(path):
     return total
 
 
+def prompt_key(player):
+    """Identity of the pending prompt. The server mints a new requestId for every
+    input it sets, so two identical-looking menus are still told apart."""
+    if player.get("requestId"):
+        return "req:" + str(player["requestId"])
+    return json.dumps(player.get("waitingFor"), sort_keys=True)
+
+
+def log_unrecorded_cost(log, player, cost):
+    """Spend from a resolve pass that produced no decisions (it failed), so
+    prior_spend still counts it after a restart."""
+    if cost > 0:
+        with log.open("a") as fh:
+            fh.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                 "gen": player.get("generation"), "kind": "unrecorded-cost",
+                                 "cost": cost}) + "\n")
+
+
 def short(text, n=60):
     text = " ".join(str(text).split())
     return text if len(text) <= n else text[: n - 1] + "…"
@@ -142,7 +160,7 @@ def main(argv=None):
 
 
 def play(args, chooser, log, player):
-    prompt_key, rejections, note = None, 0, ""
+    current, rejections, note = None, 0, ""
     while True:
         if player.get("phase") == "end":
             final_report(player)
@@ -151,22 +169,20 @@ def play(args, chooser, log, player):
             time.sleep(args.poll)
             player = fetch_player()
             continue
-        key = json.dumps(player["waitingFor"], sort_keys=True)
-        if key != prompt_key:
-            prompt_key, rejections, note = key, 0, ""
+        key = prompt_key(player)
+        if key != current:
+            current, rejections, note = key, 0, ""
+        spent_before = getattr(chooser, "spent", 0.0)
         try:
             if hasattr(chooser, "observe"):
                 chooser.observe(player)
             response, decisions = resolve(player["waitingFor"], player, chooser, note)
-        except CostCapReached as e:
-            print(f"bot: STOP: {e}", file=sys.stderr)
-            return 3
-        except Unhandled as e:
-            print(f"bot: STOP: {e} (title: {tfm.title_of(e.node)!r})", file=sys.stderr)
-            return 1
-        except ChooserError as e:
-            print(f"bot: STOP: {e}", file=sys.stderr)
-            return 1
+        except (CostCapReached, Unhandled, ChooserError) as e:
+            # A failed pass returns no decisions; log its spend so restarts count it.
+            log_unrecorded_cost(log, player, getattr(chooser, "spent", 0.0) - spent_before)
+            detail = f" (title: {tfm.title_of(e.node)!r})" if isinstance(e, Unhandled) else ""
+            print(f"bot: STOP: {e}{detail}", file=sys.stderr)
+            return 3 if isinstance(e, CostCapReached) else 1
         record(log, player, decisions, {"retry": rejections})
         if args.dry_run:
             print(json.dumps(response, indent=2))
@@ -175,7 +191,7 @@ def play(args, chooser, log, player):
         if result.status == "unknown":
             # The move may or may not have landed: look before doing anything.
             player = fetch_player()
-            if json.dumps(player.get("waitingFor"), sort_keys=True) != key:
+            if prompt_key(player) != key:
                 continue
             result = tfm.submit_response(response, pre=player)
             if result.status == "unknown":

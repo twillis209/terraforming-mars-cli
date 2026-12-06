@@ -80,7 +80,7 @@ class CostCapReached(Exception):
 
 
 def call_cost(model, usage):
-    inp, out, cread = PRICES.get(model, PRICES["claude-sonnet-5-5"])
+    inp, out, cread = PRICES[model]
     cwrite = getattr(usage, "cache_creation_input_tokens", 0) or 0
     cached = getattr(usage, "cache_read_input_tokens", 0) or 0
     return (usage.input_tokens * inp + cwrite * inp * 1.25 + cached * cread
@@ -142,6 +142,10 @@ def response_shape(kind):
 
 class LLMChooser:
     def __init__(self, strong, cheap, max_cost, prior_spend=0.0, client=None):
+        unknown = [m for m in (strong, cheap) if m not in PRICES]
+        if unknown:
+            raise ValueError(f"no price data for {', '.join(unknown)}; "
+                             f"known models: {', '.join(PRICES)}")
         self.models = {"strong": strong, "cheap": cheap}
         self.max_cost = max_cost
         self.spent = prior_spend
@@ -173,7 +177,8 @@ class LLMChooser:
                 resp = self.client.messages.create(**kwargs)
         except anthropic.APIError as e:
             raise ChooserError(f"API error from {model}: {e}") from e
-        cost = call_cost(model, resp.usage)
+        served = getattr(resp, "model", None)  # a refusal fallback may serve the call
+        cost = call_cost(served if served in PRICES else model, resp.usage)
         self.spent += cost
         return resp, model, cost
 

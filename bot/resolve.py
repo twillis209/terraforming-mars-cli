@@ -6,7 +6,7 @@ upstream/src/common/inputs/InputResponse.ts (responses).
 import json
 
 import tfm
-from bot.choosers import ChooserError, Decision, Question
+from bot.choosers import ChooserError, Decision, Infeasible, Question
 from bot.payment import PaymentError, choose_payment
 
 
@@ -93,7 +93,10 @@ def _card_can_use(node, card):
 
 
 def _viable(node):
-    """False for a branch the server lists but that can't be taken (all cards greyed out)."""
+    """False for a branch the server lists but that can't be taken (all cards greyed
+    out), or that the bot must never take (undo: it would loop on paid calls)."""
+    if tfm.title_of(node).strip().lower().startswith("undo"):
+        return False
     if node.get("type") in ("projectCard", "card") and node.get("cards"):
         live = [c for c in node["cards"] if not c.get("isDisabled")]
         return len(live) >= max(1, node.get("min", 1) if node["type"] == "card" else 1)
@@ -129,7 +132,7 @@ class Resolver:
             q.context = (q.context + "\n" + self.context).strip()
         n = len(q.labels)
         if q.min > n:
-            raise ChooserError(f"{q.title}: needs {q.min} of only {n} choices")
+            raise Infeasible(f"{q.title}: needs {q.min} of only {n} choices")
         if n == 1 and q.min == 1:
             d = Decision([0], reason="only choice")
         elif q.min == q.max == n:
@@ -179,8 +182,9 @@ class Resolver:
             i = offered[self.ask(q, path)[0]]
             try:
                 return {"type": "or", "index": i, "response": self.resolve(options[i], path)}
-            except ChooserError as e:
+            except Infeasible as e:
                 # e.g. nothing affordable down this branch: drop it and re-ask once.
+                # Other ChooserErrors (API failure, unusable output) propagate.
                 if attempt or len(offered) < 2:
                     raise
                 offered.remove(i)
@@ -228,7 +232,7 @@ class Resolver:
             except PaymentError:
                 continue
         if not affordable:
-            raise ChooserError(f"{tfm.title_of(node)}: no card is affordable")
+            raise Infeasible(f"{tfm.title_of(node)}: no card is affordable")
         q = Question("projectCard", tfm.title_of(node),
                      [card_label(c) for c, _ in affordable], 1, 1,
                      tier_for(node, self.player, path[:-1]), "",
@@ -240,7 +244,7 @@ class Resolver:
         try:
             payment = _payment_for(node.get("amount", 0), self.player, node)
         except PaymentError as e:
-            raise ChooserError(f"{tfm.title_of(node)}: {e}") from e
+            raise Infeasible(f"{tfm.title_of(node)}: {e}") from e
         self.decisions.append((Question("payment", tfm.title_of(node),
                                         [json.dumps({k: v for k, v in payment.items() if v})],
                                         1, 1, "cheap"),
@@ -307,7 +311,7 @@ class Resolver:
             units[key] = take
             left -= take
         if left > 0:
-            raise ChooserError(f"{tfm.title_of(node)}: cannot lose {pay.get('cost')} production")
+            raise Infeasible(f"{tfm.title_of(node)}: cannot lose {pay.get('cost')} production")
         self.decisions.append((Question("productionToLose", tfm.title_of(node),
                                         [json.dumps({k: v for k, v in units.items() if v})],
                                         1, 1, "cheap"),

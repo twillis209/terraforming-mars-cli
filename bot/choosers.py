@@ -32,7 +32,11 @@ class Chooser(Protocol):
 
 
 class ChooserError(Exception):
-    """Refusal, unusable output, or retries exhausted."""
+    """Refusal, unusable output, API failure, or retries exhausted."""
+
+
+class Infeasible(ChooserError):
+    """The chosen branch can't be carried out (nothing affordable, too few choices)."""
 
 
 class FirstChooser:
