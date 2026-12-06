@@ -1,7 +1,7 @@
 # Headless bot driver: design
 
 Date: 2026-12-05
-Status: draft, awaiting approval
+Status: approved 2026-12-05
 
 ## Intent
 
@@ -65,8 +65,9 @@ evaluation aids, a per-game plan file, strength tournaments) builds on it.
   `upstream/src/common/models/PlayerInputModel.ts` and
   `upstream/src/common/inputs/InputResponse.ts`. Check them there, not from
   memory.
-- Models: strong = `claude-opus-5-5`, cheap = `claude-haiku-5-5`, both
-  overridable by flags. Use structured outputs (`output_config.format` with a
+- Models: strong = `claude-sonnet-5-5` to begin with (the user's choice;
+  `claude-opus-5-5` is the obvious upgrade once logs show where it would
+  help), cheap = `claude-haiku-5-5`. Both overridable by flags. Use structured outputs (`output_config.format` with a
   JSON schema) so each answer is valid JSON drawn from an enum of the legal
   choices. Forced `tool_choice` is unavailable on these models, so don't use
   tool calls for this.
@@ -219,7 +220,7 @@ loudly. Each one shows a handler worth writing.
 ### Logging
 
 - **Console:** one line per decision, e.g.
-  `gen 3 | action menu | opus | play card: Lichen | "cheap plant engine early"`.
+  `gen 3 | action menu | sonnet | play card: Lichen | "cheap plant engine early"`.
 - **File:** one JSON line per decision, holding the prompt path and type, the
   model, the legal choices, the choice, the reason, token usage, the cost
   estimate, retries, and any fallback use. The default path is
