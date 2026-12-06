@@ -22,7 +22,7 @@ PRICES = {
 EFFORT = {"strong": "medium", "cheap": "low"}
 MAX_TOKENS = {"strong": 8000, "cheap": 2000}
 # Server-side refusal fallback (opt-in beta); not available for Haiku.
-FALLBACK_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5"}
+FALLBACK_MODELS = {m for m in PRICES if not m.startswith("claude-haiku")}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 SYSTEM_PROMPT = """\
@@ -123,6 +123,7 @@ def check_indices(q, indices):
 
 INPUT_RESPONSE_TS = (Path(__file__).resolve().parent.parent
                      / "upstream/src/common/inputs/InputResponse.ts")
+RAW_NODE_LIMIT = 12000  # characters of prompt JSON shown to the fallback
 RAW_SCHEMA = {"type": "object",
               "properties": {"response": {"type": "string"}, "reason": {"type": "string"}},
               "required": ["response", "reason"], "additionalProperties": False}
@@ -216,9 +217,13 @@ class LLMChooser:
     def raw_response(self, node, player, note=""):
         """Ask the strong model for the InputResponse JSON directly."""
         summary = self.summary or game_summary(player)
+        node_json = json.dumps(node, indent=1)
+        if len(node_json) > RAW_NODE_LIMIT:
+            node_json = (node_json[:RAW_NODE_LIMIT]
+                         + f"\n... (truncated: {len(node_json) - RAW_NODE_LIMIT} more characters)")
         content = "\n\n".join(p for p in (
             summary, note,
-            "The server is waiting for this input (JSON):\n" + json.dumps(node, indent=1)[:12000],
+            "The server is waiting for this input (JSON):\n" + node_json,
             "Its response must match this TypeScript type:\n" + response_shape(node.get("type")),
             'Answer as JSON: {"response": "<the response object, as a JSON string>", '
             '"reason": "..."}',
@@ -229,7 +234,11 @@ class LLMChooser:
             total.cost += cost
             total.input_tokens += resp.usage.input_tokens
             total.output_tokens += resp.usage.output_tokens
+            total.cache_read_tokens += getattr(resp.usage, "cache_read_input_tokens", 0) or 0
             total.model = getattr(resp, "model", model) or model
+            if resp.stop_reason in ("refusal", "max_tokens"):
+                last = f"\n\n(Previous answer ended with {resp.stop_reason}; answer briefly.)"
+                continue
             try:
                 data = json.loads(next(b.text for b in resp.content if b.type == "text"))
                 response = json.loads(data["response"])

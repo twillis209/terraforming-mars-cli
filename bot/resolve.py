@@ -7,6 +7,7 @@ import json
 
 import tfm
 from bot.choosers import ChooserError, Decision, Infeasible, Question
+from bot.corps import max_affordable
 from bot.payment import PaymentError, choose_payment
 
 
@@ -191,10 +192,13 @@ class Resolver:
                 self.context = (self.context + f"\nNote: '{option_label(options[i])}'"
                                 f" is not possible right now ({e}).").strip()
 
-    def h_card(self, node, path, kind="card", tier=None, context=""):
+    def h_card(self, node, path, kind="card", tier=None, context="", max_cap=None):
         cards = [c for c in node.get("cards", []) if not c.get("isDisabled")]
+        most = min(node.get("max", 1), len(cards))
+        if max_cap is not None:
+            most = max(node.get("min", 1), min(most, max_cap))
         q = Question(kind, tfm.title_of(node), [card_label(c) for c in cards],
-                     node.get("min", 1), min(node.get("max", 1), len(cards)),
+                     node.get("min", 1), most,
                      tier or tier_for(node, self.player, path[:-1]), context,
                      [card_detail(c) for c in cards])
         chosen = self.ask(q, path)
@@ -205,14 +209,22 @@ class Resolver:
         offer = "\n".join(
             f"- {tfm.title_of(g)} (choose {g.get('min')}-{g.get('max')}): "
             + ", ".join(c["name"] for c in g.get("cards", [])) for g in groups)
-        responses, decided = [], []
+        responses, decided, corporation = [], [], None
         for g in groups:
             title = tfm.title_of(g)
             part = title.lower().replace("select ", "").replace(" ", "_")
             context = "Startup choices on offer:\n" + offer
             if decided:
                 context += "\nDecided so far: " + "; ".join(decided)
-            r = self.h_card(g, path + (title,), "initialCards:" + part, "strong", context)
+            cap = None
+            if corporation and "buy" in title.lower():
+                # The server rejects buys costing more than the corporation's starting MC.
+                cap = max_affordable(corporation, self.player.get("cardCost", 3))
+                if cap is not None:
+                    context += f"\n{corporation} can afford at most {cap} cards."
+            r = self.h_card(g, path + (title,), "initialCards:" + part, "strong", context, cap)
+            if "corporation" in title.lower() and r["cards"]:
+                corporation = r["cards"][0]
             decided.append(f"{title}: {', '.join(r['cards']) or 'none'}")
             responses.append(r)
         return {"type": "initialCards", "responses": responses}

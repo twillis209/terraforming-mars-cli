@@ -183,14 +183,19 @@ def play(args, chooser, log, player):
             detail = f" (title: {tfm.title_of(e.node)!r})" if isinstance(e, Unhandled) else ""
             print(f"bot: STOP: {e}{detail}", file=sys.stderr)
             return 3 if isinstance(e, CostCapReached) else 1
-        record(log, player, decisions, {"retry": rejections})
+        record(log, player, decisions, {"retry": rejections, "dry_run": args.dry_run})
         if args.dry_run:
             print(json.dumps(response, indent=2))
             return 0
         result = tfm.submit_response(response, pre=player)
         if result.status == "unknown":
             # The move may or may not have landed: look before doing anything.
-            player = fetch_player()
+            try:
+                player = fetch_player()
+            except ServerUnreachable as e:
+                print(f"bot: STOP: {result.message}; then server unreachable: {e}",
+                      file=sys.stderr)
+                return 2  # outcome of the last move is unknown
             if prompt_key(player) != key:
                 continue
             result = tfm.submit_response(response, pre=player)
