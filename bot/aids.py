@@ -141,3 +141,70 @@ def hand_note(card, player, playable):
     if playable is None:
         return "; ".join(facts)
     return "not playable now" + (": " + "; ".join(facts) if facts else " (reason not known)")
+
+
+AWARD_COSTS = (8, 14, 20)
+CITY_TILE_TYPES = (2, 3)  # city, capital
+
+
+def award_lines(player):
+    """Per award, this seat's standing against the opponent (2-player games only)."""
+    players = player.get("players", [])
+    if len(players) != 2:
+        return []
+    me = player.get("color")
+    awards = player.get("awards") or []
+    funded = sum(1 for a in awards if a.get("playerName"))
+    lines = []
+    for a in awards:
+        scores = {s["color"]: s["score"] for s in a.get("scores") or []}
+        if me not in scores or len(scores) != 2:
+            continue
+        mine = scores[me]
+        theirs = next(v for c, v in scores.items() if c != me)
+        verdict = ("winning (5 VP)" if mine > theirs else "losing (0 VP)" if mine < theirs
+                   else "tied (5 VP each)")
+        if a.get("playerName"):
+            state = "funded"
+        elif funded < len(AWARD_COSTS):
+            state = f"unfunded, fund for {AWARD_COSTS[funded]} MC"
+        else:
+            continue
+        lines.append(f"Award {a['name']} ({state}): you {mine}, opponent {theirs} — "
+                     + ("you are " if verdict != "tied (5 VP each)" else "") + verdict)
+    return lines
+
+
+def best_city_spaces(player, n=3):
+    """Legal city spaces (Tharsis only) as (id, adjacent greeneries of any owner,
+    adjacent empty land spaces), best first."""
+    if (player.get("gameOptions") or {}).get("boardName") != "tharsis":
+        return []
+    board = [s for s in player.get("spaces", []) if s.get("y", -1) >= 0]
+    by_coord = {(s["x"], s["y"]): s for s in board}
+    me = player.get("color")
+
+    def open_land(s):
+        return (s.get("spaceType") == "land" and s.get("tileType") is None
+                and s.get("id") != "31" and s.get("highlight") != "noctis")
+
+    out = []
+    for s in board:
+        if not open_land(s) or s.get("color") not in (None, me):
+            continue
+        adj = tfm.neighbors(s, by_coord)
+        if any(a.get("tileType") in CITY_TILE_TYPES for a in adj):
+            continue
+        out.append((s["id"], sum(1 for a in adj if a.get("tileType") == 0),
+                    sum(1 for a in adj if open_land(a))))
+    out.sort(key=lambda t: (t[1], t[2]), reverse=True)
+    return out[:n]
+
+
+def city_line(player):
+    """One summary line naming the best open city spaces, or ""."""
+    best = best_city_spaces(player)
+    if not best:
+        return ""
+    return ("Best open city spaces (adjacent greeneries / empty land): "
+            + ", ".join(f"{sid} ({g}/{e})" for sid, g, e in best))

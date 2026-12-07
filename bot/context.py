@@ -77,6 +77,9 @@ def game_summary(player, aids=frozenset()):
     """Everything this seat can see that matters for a decision, as text.
 
     `aids`: names from bot.aids.AIDS adding decision-time facts; empty = baseline."""
-    parts = [_status_text(player), _hand(player, aids), _opponents(player),
-             _milestones_awards(player), _recent_log(player)]
+    standings = _milestones_awards(player)
+    if "awards" in aids:
+        standings = "\n".join(x for x in [standings, *aidmod.award_lines(player)] if x)
+    parts = [_status_text(player), _hand(player, aids), _opponents(player), standings,
+             aidmod.city_line(player) if "cities" in aids else "", _recent_log(player)]
     return "\n\n".join(p for p in parts if p)
