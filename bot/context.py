@@ -3,6 +3,7 @@ import contextlib
 import io
 
 import tfm
+from bot import aids as aidmod
 
 
 def _status_text(player):
@@ -12,15 +13,17 @@ def _status_text(player):
     return buf.getvalue().strip()
 
 
-def _hand(player):
+def _hand(player, aids=frozenset()):
     cards = player.get("cardsInHand") or []
     if not cards:
         return "Hand: (empty)"
     lines = [f"Hand ({len(cards)}):"]
+    playable = aidmod.playable_names(player.get("waitingFor")) if "playable" in aids else None
     for c in cards:
         cost = c.get("calculatedCost")
+        note = aidmod.hand_note(c, player, playable) if "playable" in aids else ""
         lines.append(f"  - {c['name']}" + (f" (cost {cost})" if cost is not None else "")
-                     + f": {tfm.card_rules(c)}")
+                     + (f" [{note}]" if note else "") + f": {tfm.card_rules(c)}")
     return "\n".join(lines)
 
 
@@ -70,8 +73,10 @@ def _recent_log(player, n=8):
     return "Recent log:\n" + "\n".join("  " + tfm.format_log_entry(e) for e in entries[-n:])
 
 
-def game_summary(player):
-    """Everything this seat can see that matters for a decision, as text."""
-    parts = [_status_text(player), _hand(player), _opponents(player),
+def game_summary(player, aids=frozenset()):
+    """Everything this seat can see that matters for a decision, as text.
+
+    `aids`: names from bot.aids.AIDS adding decision-time facts; empty = baseline."""
+    parts = [_status_text(player), _hand(player, aids), _opponents(player),
              _milestones_awards(player), _recent_log(player)]
     return "\n\n".join(p for p in parts if p)

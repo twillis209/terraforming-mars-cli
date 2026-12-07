@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import tfm
+from bot.aids import AIDS
 from bot.choosers import ChooserError, FirstChooser, RandomChooser
 from bot.resolve import Unhandled, resolve
 
@@ -62,7 +63,18 @@ def parse_args(argv=None):
                     help="resolve the pending prompt, print the response, don't submit")
     ap.add_argument("--log", help="JSONL log path (default logs/<spectatorId>-<color>.jsonl)")
     ap.add_argument("--poll", type=float, default=2.0, help="seconds between polls")
+    ap.add_argument("--aids", type=_aids, default=frozenset(),
+                    help=f"comma list of decision-time facts: {','.join(AIDS)}")
     return ap.parse_args(argv)
+
+
+def _aids(text):
+    names = frozenset(n.strip() for n in text.split(",") if n.strip())
+    unknown = names - set(AIDS)
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown aid(s) {', '.join(sorted(unknown))}; "
+                                         f"known: {', '.join(AIDS)}")
+    return names
 
 
 def make_chooser(args, prior_spend=0.0):
@@ -72,7 +84,7 @@ def make_chooser(args, prior_spend=0.0):
         return RandomChooser(args.seed)
     from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
     return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend,
-                      prompt=args.prompt)
+                      prompt=args.prompt, aids=args.aids)
 
 
 def log_path(args, player):
@@ -179,7 +191,7 @@ def play(args, chooser, log, player):
         try:
             if hasattr(chooser, "observe"):
                 chooser.observe(player)
-            response, decisions = resolve(player["waitingFor"], player, chooser, note)
+            response, decisions = resolve(player["waitingFor"], player, chooser, note, args.aids)
         except (CostCapReached, Unhandled, ChooserError) as e:
             # A failed pass returns no decisions; log its spend so restarts count it.
             log_unrecorded_cost(log, player, getattr(chooser, "spent", 0.0) - spent_before)
@@ -187,7 +199,7 @@ def play(args, chooser, log, player):
             print(f"bot: STOP: {e}{detail}", file=sys.stderr)
             return 3 if isinstance(e, CostCapReached) else 1
         record(log, player, decisions, {"retry": rejections, "dry_run": args.dry_run,
-                                        "prompt": args.prompt})
+                                        "prompt": args.prompt, "aids": sorted(args.aids)})
         if args.dry_run:
             print(json.dumps(response, indent=2))
             return 0

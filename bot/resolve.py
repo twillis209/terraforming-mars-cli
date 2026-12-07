@@ -6,6 +6,7 @@ upstream/src/common/inputs/InputResponse.ts (responses).
 import json
 
 import tfm
+from bot.aids import requirement_facts
 from bot.choosers import ChooserError, Decision, Infeasible, Question
 from bot.corps import max_affordable
 from bot.payment import PaymentError, choose_payment
@@ -126,9 +127,10 @@ def _player_label(player, color):
 class Resolver:
     """One resolve pass over a prompt tree; collects the decisions made."""
 
-    def __init__(self, player, chooser):
+    def __init__(self, player, chooser, aids=frozenset()):
         self.player = player
         self.chooser = chooser
+        self.aids = frozenset(aids)
         self.decisions: list[tuple[Question, Decision, tuple]] = []
         self.context = ""  # appended to every question (e.g. rejection notes)
 
@@ -202,10 +204,15 @@ class Resolver:
         most = min(node.get("max", 1), len(cards))
         if max_cap is not None:
             most = max(node.get("min", 1), min(most, max_cap))
+        tier = tier or tier_for(node, self.player, path[:-1])
+        details = [card_detail(c) for c in cards]
+        if "playable" in self.aids and tier == "strong":  # card offers: buys, drafts
+            for i, c in enumerate(cards):
+                facts = requirement_facts(c["name"], self.player)
+                if facts:
+                    details[i] += " [now: " + "; ".join(facts) + "]"
         q = Question(kind, tfm.title_of(node), [card_label(c) for c in cards],
-                     node.get("min", 1), most,
-                     tier or tier_for(node, self.player, path[:-1]), context,
-                     [card_detail(c) for c in cards])
+                     node.get("min", 1), most, tier, context, details)
         chosen = self.ask(q, path)
         return {"type": "card", "cards": [cards[i]["name"] for i in chosen]}
 
@@ -336,8 +343,8 @@ class Resolver:
         return {"type": "productionToLose", "units": units}
 
 
-def resolve(node, player, chooser, context=""):
+def resolve(node, player, chooser, context="", aids=frozenset()):
     """Return (InputResponse dict, decisions) for the pending prompt `node`."""
-    r = Resolver(player, chooser)
+    r = Resolver(player, chooser, aids)
     r.context = context
     return r.resolve(node), r.decisions

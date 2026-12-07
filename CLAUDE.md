@@ -129,6 +129,9 @@ the public one.
 - `--dry-run` resolves the pending prompt, prints the response and submits nothing.
 - `--prompt economy` swaps the strategy section of the system prompt (an experiment;
   `default` is unchanged). Compare variants with `tournament.py`.
+- `--aids playable,awards,cities` adds decision-time facts to what the model sees
+  (card playability/requirements; award standings; best city spaces). Experiments;
+  none by default. Code: `bot/aids.py`.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`

@@ -168,7 +168,7 @@ def response_shape(kind):
 
 class LLMChooser:
     def __init__(self, strong, cheap, max_cost, prior_spend=0.0, client=None,
-                 prompt="default"):
+                 prompt="default", aids=frozenset()):
         if prompt not in SYSTEM_PROMPTS:
             raise ValueError(f"unknown prompt {prompt!r}; known: {', '.join(SYSTEM_PROMPTS)}")
         self.system = SYSTEM_PROMPTS[prompt]
@@ -181,10 +181,11 @@ class LLMChooser:
         self.spent = prior_spend
         self.client = client or anthropic.Anthropic()
         self.summary = ""
+        self.aids = frozenset(aids)
 
     def observe(self, player):
         """Called once per pending prompt; the summary is shared by its questions."""
-        self.summary = game_summary(player)
+        self.summary = game_summary(player, self.aids)
 
     def _call(self, tier, content, schema):
         if self.spent >= self.max_cost:
@@ -245,7 +246,7 @@ class LLMChooser:
 
     def raw_response(self, node, player, note=""):
         """Ask the strong model for the InputResponse JSON directly."""
-        summary = self.summary or game_summary(player)
+        summary = self.summary or game_summary(player, self.aids)
         node_json = json.dumps(node, indent=1)
         if len(node_json) > RAW_NODE_LIMIT:
             node_json = (node_json[:RAW_NODE_LIMIT]
