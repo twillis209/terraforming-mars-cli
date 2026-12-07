@@ -179,7 +179,9 @@ class LLMChooser:
         self.models = {"strong": strong, "cheap": cheap}
         self.max_cost = max_cost
         self.spent = prior_spend
-        self.client = client or anthropic.Anthropic()
+        # A call cut off by sleep or a network change hangs until the read timeout;
+        # fail fast and let the SDK retry instead of waiting 10 min.
+        self.client = client or anthropic.Anthropic(timeout=120.0, max_retries=3)
         self.summary = ""
         self.aids = frozenset(aids)
 

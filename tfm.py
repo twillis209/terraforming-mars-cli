@@ -790,11 +790,16 @@ def add_space_coordinates(spaces):
             space["x"], space["y"] = widest - n + i, y
 
 
-def get_player(player_id=None, request_timeout=30):
-    p = normalize(fetch("/api/player", request_timeout=request_timeout,
-                        id=player_id or current_player_id()))
+def player_view(raw):
+    """A raw /api/player (or accepted-submit) body in the shape the CLI and bot use."""
+    p = normalize(raw)
     add_space_coordinates(p.get("spaces"))
     return p
+
+
+def get_player(player_id=None, request_timeout=30):
+    return player_view(fetch("/api/player", request_timeout=request_timeout,
+                             id=player_id or current_player_id()))
 
 
 # All 13 spendable-resource keys; the server's isPayment() requires every key
@@ -1078,7 +1083,7 @@ def submit_response(body, pre=None):
         return SubmitResult("unknown",
                             f"submission transport failed: {transport_detail(error)}")
     try:
-        return SubmitResult("accepted", "", normalize(json.loads(response_text)))
+        return SubmitResult("accepted", "", player_view(json.loads(response_text)))
     except json.JSONDecodeError as error:
         return SubmitResult("accepted", f"response could not be decoded: {error}")
 
