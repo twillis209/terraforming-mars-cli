@@ -25,6 +25,15 @@ GLOBALS = {  # requirement key -> (view key, requirement text, current-value uni
 }
 CHECKED = set(GLOBALS) | {"tag", "greeneries", "cities", "production", "tr"}
 FLAGS = {"count", "max", "all", "nextTo", "text"}
+# Expansions that change tag, tile or city rules the checks below don't model
+# (Earth Embassy, Habitat Marte, Wetlands, Ocean City, ...): without them only.
+SAFE_EXPANSIONS = {"corpera", "prelude"}
+BOARD_FACTS = {"tag", "greeneries", "cities"}
+
+
+def _base_rules(player):
+    exp = (player.get("gameOptions") or {}).get("expansions") or {}
+    return not any(on for name, on in exp.items() if name not in SAFE_EXPANSIONS)
 
 
 @lru_cache(maxsize=1)
@@ -57,6 +66,8 @@ def _fact(req, player):
     kind = next((k for k in req if k not in FLAGS), None)
     if kind not in CHECKED or req.get("nextTo"):
         return None
+    if kind in BOARD_FACTS and not _base_rules(player):
+        return None
     need, is_max = req.get("count", 1), bool(req.get("max"))
     others = [pl for pl in player.get("players", []) if pl.get("color") != player.get("color")]
     if kind in GLOBALS:
@@ -80,9 +91,10 @@ def _fact(req, player):
         who = "in play" if req.get("all") else "you have"
         word = f"{need} {tag} tag" + ("s" if need != 1 else "")
     elif kind == "greeneries":
-        have = sum(1 for s in player.get("spaces", [])
-                   if s.get("tileType") == 0 and s.get("color") == player.get("color"))
-        who, word = "you have", f"{need} greener" + ("ies" if need != 1 else "y")
+        have = sum(1 for s in player.get("spaces", []) if s.get("tileType") == 0
+                   and (req.get("all") or s.get("color") == player.get("color")))
+        who = "in play" if req.get("all") else "you have"
+        word = f"{need} greener" + ("ies" if need != 1 else "y")
     elif kind == "cities":
         have = (_me(player) or player).get("citiesCount") or 0
         if req.get("all"):
@@ -178,7 +190,8 @@ def award_lines(player):
 def best_city_spaces(player, n=3):
     """Legal city spaces (Tharsis only) as (id, adjacent greeneries of any owner,
     adjacent empty land spaces), best first."""
-    if (player.get("gameOptions") or {}).get("boardName") != "tharsis":
+    if (player.get("gameOptions") or {}).get("boardName") != "tharsis" \
+            or not _base_rules(player):
         return []
     board = [s for s in player.get("spaces", []) if s.get("y", -1) >= 0]
     by_coord = {(s["x"], s["y"]): s for s in board}
