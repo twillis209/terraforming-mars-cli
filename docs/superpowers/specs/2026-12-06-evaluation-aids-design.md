@@ -148,3 +148,30 @@ No automated test files (repo rule); smoke scripts in `/tmp/tfmbot/`.
 
 - Counter extraction details and table layout.
 - Exact wording of the economy variant within the three points above.
+
+## Results
+
+### Economy prompt, Haiku screen (2026-12-06)
+
+`haiku-economy` vs `haiku-only`, 14 mirrored pairs (28 games, no failures),
+$2.36 total ($0.08 per game). Stopped one pair short of 15 by the run's $3 cap.
+
+- VP difference (economy − default) per game: **+1.1, 95% interval −2.8 to
+  +5.0** — no detectable difference. (At 10 pairs it read +3.0, −0.7 to +6.6;
+  it regressed as pairs were added.)
+- Games won 16–12; pairs won 8–5 (1 tied).
+- Behaviour did change in the intended direction (means per game, economy vs
+  default): standard projects 4.6 vs 7.5 (asteroid 1.9 vs 3.2, power plant
+  0.6 vs 1.6), cards played 20.4 vs 17.8, cards bought 22.5 vs 20.8, awards
+  funded 1.8 vs 1.1. Cities (1.2 vs 1.3) and milestones (1.3 vs 1.6) did not.
+
+Decision: per the plan, no Sonnet confirmation (the Haiku interval was not
+above 0). `default` stays the default; `economy` remains available as a flag.
+
+Reading: a strategy nudge in the prompt moves *what* the bot does but not how
+well it scores; the gap is more likely in individual decision quality (what to
+buy, where to place, when to claim) than in general strategy. That points to
+the part-2 aids (facts at decision time) as the next experiment.
+
+Pairing works well: with 14 pairs the 95% interval is about ±4 VP per game, so
+a 5 VP/game effect is detectable at ~10–15 pairs.
