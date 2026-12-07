@@ -1,0 +1,150 @@
+# Bot strength programme: design
+
+Date: 2026-12-06
+Status: approved 2026-12-06 (revised after review by Fable)
+
+## Intent
+
+Make the bot play better, one measured change at a time. Each change is a
+switchable `tfmbot.py` flag compared in a tournament (`tournament.py`) against
+the current default, so we keep only what helps.
+
+## Evidence (what actually goes wrong)
+
+From the four post-fix Sonnet-vs-Sonnet games (`tournaments/sonnet-vs-sonnet/`,
+8 seats), checked by hand and by Fable's review:
+
+- **Thin economy, standard-project heavy** (every seat). Buys 0–3 of 10
+  starting cards and about one card per generation, then spends MC on standard
+  projects: up to 8 asteroids or 6 power plants in one seat.
+- **Few cities** (one seat in eight built any).
+- **Milestones declined:** "Claim a milestone" appears in the menu without
+  naming which one, and was declined four times when claimable.
+- **Award rule wrong in the system prompt:** it says second place scores 2 VP;
+  in a 2-player game second place scores nothing and a tie for first gives
+  both players 5 (upstream `calculateVictoryPoints.ts`, `giveAwards`).
+- **Tile placement was blind** until 9db4e12 (space x/y missing). Fixed.
+
+Not supported by the evidence any more: "never funds awards" (in the
+Claude-vs-random game the opponent had funded all three by generation 4; post-
+fix seats do fund) and the "Heather isn't offered" loop (a menu-label bug fixed
+in ab2cbe6).
+
+## Goals and order
+
+1. **Award rule fix** in the system prompt. A bug fix, not a flag.
+2. **Measurement upgrade:** tournament records per-seat play counters
+   (cities, greeneries, cards played, cards bought, standard projects used by
+   type, milestones claimed, awards funded) and the report shows means per side.
+   Then extend the Sonnet-vs-Sonnet null run to about 10 pairs to size later
+   comparisons.
+3. **Economy prompt experiment** (`--prompt economy`): system-prompt strategy
+   text that corrects the under-buying and standard-project habit. Tournament
+   against the default.
+4. **Playability aid** (`--aids playable`), honest version, on the hand and on
+   card offers (research buy, draft, starting buy); plus naming claimable
+   milestones in the "Claim a milestone" menu label (bug-fix grade: no flag).
+5. **Award standings and city value** (`--aids awards,cities`), shown at action
+   time. Tournament.
+
+Steps 1–3 are the first implementation plan; 4–5 the second, after step 3's
+result.
+
+## Non-goals
+
+- Card value / ROI formula, per-game plan file, lookahead.
+- A game-clock estimate (status already shows steps left; in 2-player games the
+  bot itself sets the pace, so a pace estimate is the shakiest "fact").
+- Hard-coded milestone thresholds (the server's `claimable` flag and scores,
+  plus thresholds already in the system prompt, suffice).
+- Expansions.
+
+## Anti-goals
+
+- **Wrong facts.** Where the server doesn't say why something is so, say less.
+- **Bundled experiments.** One change per tournament; a tier change is its own
+  flag.
+- **Shipping on hope.** A flag becomes default only after its tournament shows
+  a gain (interval above 0) or the user decides otherwise with the numbers.
+
+## Design
+
+### 1. Award rule fix
+
+`bot/llm.py` `SYSTEM_PROMPT` awards line becomes: at game end the leader of
+each funded award gets 5 VP; in a 2-player game second place gets nothing, and
+a tie for first gives both 5. Funding costs 8/14/20 MC; at most 3 funded.
+
+### 2. Counters and null extension
+
+`bot/match.Game.record` adds `counters` per seat, from the final game state
+where possible (tiles by color from `spaces`; `tableau` length minus the
+corporation for cards played; milestones/awards by owner color) and from the
+seat's JSONL log otherwise (cards bought = chosen indices on buy questions;
+standard projects = chosen labels in the standard-projects question, by
+project). `bot/stats.summarize` adds `counters` = mean per side over complete
+games; `format_report` prints them as a compact table.
+
+Then `tournament.py --a sonnet --b sonnet --deals 10` (resumes the existing
+2 pairs; about $10 more). Its pair-difference spread sizes later runs:
+pairs needed ≈ (2 × 2.1 × sd / target)², target 10 VP per pair (5 per game).
+
+### 3. Economy prompt (`--prompt economy`)
+
+`tfmbot.py --prompt {default,economy}`; `LLMChooser` takes the variant. The
+economy variant replaces the "General strategy" paragraph's early-game lines:
+
+- Generations 1–4: cards are the main engine. Buy every card you can
+  realistically play within about three generations, as long as you keep
+  enough MC to play the best of them; a hand of 6–10 cards is normal early.
+- Standard projects are the least efficient way to spend MC (asteroid 14 MC
+  per TR; power plant rarely pays back). Use them when no card in hand is
+  playable and worth its cost, or late in the game to finish parameters or
+  convert spare MC to VP.
+- Cities: a city next to your greeneries scores 1 VP per adjacent greenery at
+  game end and gives +1 MC production; plan city spots next to greenery space.
+
+Everything else in the prompt is unchanged. The new text is the variant's only
+difference, so a tournament compares exactly this.
+
+Tournament: `sonnet-economy` vs `sonnet`, pairs sized from step 2 (expected
+10–15; at about $1.20 per pair, ~$12–18).
+
+### 4. Playability (second plan; outline)
+
+- Requirements come from upstream card source (`requirements: {temperature:
+  -14}`, `{oceans: 3, max}`, `{tag: Tag.SCIENCE, count: 3}`,
+  `{greeneries: 1}`, `{production: Resource.ENERGY}`, ...), parsed like
+  `bot/corps.py` parses corporations, not from `cards.json`'s scraped text.
+  Tag counts include wild tags; event cards' tags don't count.
+- Tags, per card: `playable now` only when listed in the pending play option;
+  `can't afford: costs X, you can pay at most Y` only when cost exceeds the
+  maximum payable; `needs <req> (now <value>)` / `window closed` for unmet or
+  passed global requirements; otherwise `not playable now (reason not
+  known)`. Shown on the hand and on card offers being bought or drafted.
+- "Claim a milestone" option label names the claimable milestones.
+
+### 5. Awards and cities (second plan; outline)
+
+- Funded awards: current standings (you vs opponent) with "you are winning /
+  losing / tied (5 VP each)". Unfunded: standings plus funding cost.
+- City value at action time: in the summary, "best open city spot: N adjacent
+  greeneries (space id)"; Capital also counts oceans. A space prompt counts as
+  a city placement only by the tile type in its title ("city tile"), not any
+  title containing "city" (Industrial Center's "adjacent to a city tile").
+
+## Verification
+
+No automated test files (repo rule); smoke scripts in `/tmp/tfmbot/`.
+
+- Award line: read the prompt; one random-chooser game unaffected.
+- Counters: a free random-vs-first tournament run shows the counter table;
+  numbers checked by hand against one game's final board.
+- Economy flag: `--dry-run` with `--prompt economy` shows the variant text in
+  the request (log the system prompt hash per decision); default unchanged.
+- Each tournament result is reported whatever it is, with the counters.
+
+## Left to the builder
+
+- Counter extraction details and table layout.
+- Exact wording of the economy variant within the three points above.
