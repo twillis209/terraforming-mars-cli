@@ -127,6 +127,8 @@ the public one.
   buys, drafts, corporation and the turn's action, cheap `--cheap claude-haiku-5-5`
   for the rest), `random --seed N` (free baseline, coverage runs) or `first`.
 - `--dry-run` resolves the pending prompt, prints the response and submits nothing.
+- `--prompt economy` swaps the strategy section of the system prompt (an experiment;
+  `default` is unchanged). Compare variants with `tournament.py`.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`

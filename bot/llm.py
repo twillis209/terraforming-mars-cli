@@ -25,7 +25,7 @@ MAX_TOKENS = {"strong": 8000, "cheap": 2000}
 FALLBACK_MODELS = {m for m in PRICES if not m.startswith("claude-haiku")}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
-SYSTEM_PROMPT = """\
+DEFAULT_PROMPT = """\
 You are playing the board game Terraforming Mars as one seat in a 2-player game \
 (Tharsis board, base game), against another player. Your goal is to finish with \
 more victory points (VP) than your opponent.
@@ -50,9 +50,10 @@ or cards. Cities cannot be placed next to other cities.
 - Milestones (claim for 8 MC, 5 VP; at most 3 claimed per game, first come first \
 served): Terraformer (35 TR), Mayor (3 cities), Gardener (3 greeneries), Builder \
 (8 building tags), Planner (16 cards in hand).
-- Awards (fund for 8/14/20 MC; at game end 5 VP to first place, 2 VP to second): \
-Landlord (tiles), Banker (MC production), Scientist (science tags), Thermalist \
-(heat resources), Miner (steel + titanium resources).
+- Awards (fund for 8/14/20 MC; at most 3 funded): Landlord (tiles), Banker (MC \
+production), Scientist (science tags), Thermalist (heat resources), Miner (steel + \
+titanium resources). At game end the leader of each funded award gets 5 VP; in a \
+2-player game second place gets nothing, and a tie for first gives both players 5 VP.
 - Steel pays 2 MC per unit for building-tag cards; titanium pays 3 MC per unit for \
 space-tag cards. Card requirements (oxygen, temperature, oceans, tags) must be met \
 to play a card.
@@ -73,6 +74,30 @@ How to answer: you will get the game state, one decision, and a numbered list of
 legal choices. Reply only in the requested JSON format, using the choice numbers. \
 `reason` is one short sentence explaining the choice.
 """
+
+
+_EARLY_DEFAULT = """- Early game (generations 1-4): build your economy. MC production, card draw and \
+cheap production cards pay back many times over. Don't hoard cards you cannot afford \
+to play soon; each card costs 3 MC to buy.
+"""
+_EARLY_ECONOMY = """- Early game (generations 1-4): cards are your main engine. Buy every card you can \
+realistically play within about three generations, as long as you keep enough MC to \
+play the best of them; a hand of 6-10 cards is normal early. MC production, card draw \
+and cheap production cards pay back many times over.
+- Standard projects are the least efficient way to spend MC (asteroid: 14 MC per TR; \
+a power plant rarely pays back). Use them when no card in hand is playable and worth \
+its cost, or late in the game to finish the global parameters or turn spare MC into VP.
+- Cities: a city next to your greeneries scores 1 VP per adjacent greenery at game \
+end and gives +1 MC production; plan city spots next to space for greeneries.
+"""
+
+# Strategy variants for tournaments (--prompt). Only "General strategy" differs.
+SYSTEM_PROMPTS = {
+    "default": DEFAULT_PROMPT,
+    "economy": DEFAULT_PROMPT.replace(_EARLY_DEFAULT, _EARLY_ECONOMY),
+}
+assert SYSTEM_PROMPTS["economy"] != DEFAULT_PROMPT
+SYSTEM_PROMPT = DEFAULT_PROMPT  # back-compat name
 
 
 class CostCapReached(Exception):
@@ -142,7 +167,11 @@ def response_shape(kind):
 
 
 class LLMChooser:
-    def __init__(self, strong, cheap, max_cost, prior_spend=0.0, client=None):
+    def __init__(self, strong, cheap, max_cost, prior_spend=0.0, client=None,
+                 prompt="default"):
+        if prompt not in SYSTEM_PROMPTS:
+            raise ValueError(f"unknown prompt {prompt!r}; known: {', '.join(SYSTEM_PROMPTS)}")
+        self.system = SYSTEM_PROMPTS[prompt]
         unknown = [m for m in (strong, cheap) if m not in PRICES]
         if unknown:
             raise ValueError(f"no price data for {', '.join(unknown)}; "
@@ -164,7 +193,7 @@ class LLMChooser:
         model = self.models[tier]
         kwargs = dict(
             model=model, max_tokens=MAX_TOKENS[tier],
-            system=[{"type": "text", "text": SYSTEM_PROMPT,
+            system=[{"type": "text", "text": self.system,
                      "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": content}],
             output_config={"effort": EFFORT[tier],

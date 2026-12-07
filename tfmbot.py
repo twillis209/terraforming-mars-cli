@@ -56,6 +56,8 @@ def parse_args(argv=None):
     ap.add_argument("--strong", default="claude-sonnet-5-5")
     ap.add_argument("--cheap", default="claude-haiku-5-5")
     ap.add_argument("--max-cost", type=float, default=10.0, help="USD, per seat")
+    ap.add_argument("--prompt", choices=("default", "economy"), default="default",
+                    help="system-prompt strategy variant (llm chooser only)")
     ap.add_argument("--dry-run", action="store_true",
                     help="resolve the pending prompt, print the response, don't submit")
     ap.add_argument("--log", help="JSONL log path (default logs/<spectatorId>-<color>.jsonl)")
@@ -69,7 +71,8 @@ def make_chooser(args, prior_spend=0.0):
     if args.chooser == "random":
         return RandomChooser(args.seed)
     from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
-    return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend)
+    return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend,
+                      prompt=args.prompt)
 
 
 def log_path(args, player):
@@ -183,7 +186,8 @@ def play(args, chooser, log, player):
             detail = f" (title: {tfm.title_of(e.node)!r})" if isinstance(e, Unhandled) else ""
             print(f"bot: STOP: {e}{detail}", file=sys.stderr)
             return 3 if isinstance(e, CostCapReached) else 1
-        record(log, player, decisions, {"retry": rejections, "dry_run": args.dry_run})
+        record(log, player, decisions, {"retry": rejections, "dry_run": args.dry_run,
+                                        "prompt": args.prompt})
         if args.dry_run:
             print(json.dumps(response, indent=2))
             return 0

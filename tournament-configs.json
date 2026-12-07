@@ -1,6 +1,25 @@
 {
   "sonnet": [],
-  "haiku-only": ["--strong", "claude-haiku-5-5"],
-  "random": ["--chooser", "random"],
-  "first": ["--chooser", "first"]
+  "haiku-only": [
+    "--strong",
+    "claude-haiku-5-5"
+  ],
+  "random": [
+    "--chooser",
+    "random"
+  ],
+  "first": [
+    "--chooser",
+    "first"
+  ],
+  "sonnet-economy": [
+    "--prompt",
+    "economy"
+  ],
+  "haiku-economy": [
+    "--strong",
+    "claude-haiku-5-5",
+    "--prompt",
+    "economy"
+  ]
 }
