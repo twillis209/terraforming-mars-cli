@@ -160,18 +160,29 @@ $2.36 total ($0.08 per game). Stopped one pair short of 15 by the run's $3 cap.
   +5.0** — no detectable difference. (At 10 pairs it read +3.0, −0.7 to +6.6;
   it regressed as pairs were added.)
 - Games won 16–12; pairs won 8–5 (1 tied).
-- Behaviour did change in the intended direction (means per game, economy vs
-  default): standard projects 4.6 vs 7.5 (asteroid 1.9 vs 3.2, power plant
-  0.6 vs 1.6), cards played 20.4 vs 17.8, cards bought 22.5 vs 20.8, awards
-  funded 1.8 vs 1.1. Cities (1.2 vs 1.3) and milestones (1.3 vs 1.6) did not.
+- Behaviour changed (means per game, economy vs default): standard projects
+  4.6 vs 7.5 (asteroid 1.9 vs 3.2, power plant 0.6 vs 1.6), cards played 20.4
+  vs 17.8, cards bought 22.5 vs 20.8 — the intended direction. Awards funded
+  also rose (1.8 vs 1.1), which the prompt text does not mention. Cities
+  (1.2 vs 1.3) and milestones (1.3 vs 1.6) did not move.
 
 Decision: per the plan, no Sonnet confirmation (the Haiku interval was not
 above 0). `default` stays the default; `economy` remains available as a flag.
+The separate Sonnet null-run extension was dropped (user ruling, to cut spend).
 
-Reading: a strategy nudge in the prompt moves *what* the bot does but not how
-well it scores; the gap is more likely in individual decision quality (what to
-buy, where to place, when to claim) than in general strategy. That points to
-the part-2 aids (facts at decision time) as the next experiment.
+Caveat (from the final review): the Haiku screen is a weak proxy here. The
+habits the prompt targets were observed on Sonnet and are much milder on Haiku:
+
+| per seat | starting cards bought (of 10) | research offers bought | standard projects per generation |
+|---|---|---|---|
+| Sonnet default (8 seats) | 1.9 | 21% | 0.94 |
+| Haiku default (28 seats) | 4.25 | 44% | 0.73 |
+
+So the result shows the prompt does not help Haiku detectably; whether it
+helps Sonnet is open (a Sonnet run, ~10 pairs at ~$1.20 each, would settle
+it). The interval also does not rule out a 5 VP/game gain even for Haiku.
+Screening on Haiku is sound for changes whose target behaviour Haiku shares;
+check that before relying on it.
 
 Pairing works well: with 14 pairs the 95% interval is about ±4 VP per game, so
 a 5 VP/game effect is detectable at ~10–15 pairs.
