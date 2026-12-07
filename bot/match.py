@@ -113,12 +113,12 @@ class Game:
     """One game: two tfmbot.py processes, one per seat (red first, then green)."""
 
     def __init__(self, deal, number, game, orig_id, sides, names, configs, run_dir,
-                 seat_cost, python=sys.executable):
+                 seat_cost, python=sys.executable, poll=2.0):
         self.deal, self.number, self.game, self.orig_id = deal, number, game, orig_id
         self.sides = sides            # side per seat index, e.g. ["B", "A"]
         self.names = names            # side -> configuration name
         self.configs, self.run_dir = configs, Path(run_dir)
-        self.seat_cost, self.python = seat_cost, python
+        self.seat_cost, self.python, self.poll_s = seat_cost, python, poll
         self.procs, self.started = [], None
 
     def _path(self, seat, ext):
@@ -130,7 +130,8 @@ class Game:
         for seat, side in zip(self.game["players"], self.sides):
             cmd = [self.python, str(ROOT / "tfmbot.py"), "--player-id", seat["id"],
                    "--log", str(self._path(seat, "jsonl")),
-                   "--max-cost", str(self.seat_cost), *self.configs[self.names[side]]]
+                   "--max-cost", str(self.seat_cost), "--poll", str(self.poll_s),
+                   *self.configs[self.names[side]]]  # config flags last: they may override
             out = self._path(seat, "out").open("w")
             self.procs.append(subprocess.Popen(cmd, cwd=ROOT, stdout=out,
                                                stderr=subprocess.STDOUT))

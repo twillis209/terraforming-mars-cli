@@ -27,7 +27,9 @@ def parse_args(argv=None):
     ap.add_argument("--a", required=True, help="configuration name (side A)")
     ap.add_argument("--b", required=True, help="configuration name (side B)")
     ap.add_argument("--deals", type=int, required=True, help="target complete pairs")
-    ap.add_argument("--parallel", type=int, default=4, help="games in flight")
+    ap.add_argument("--parallel", type=int, default=8, help="games in flight")
+    ap.add_argument("--poll", type=float, default=0.5,
+                    help="seconds between a waiting seat's server polls")
     ap.add_argument("--max-cost", type=float, default=30.0,
                     help="USD cap for the whole run directory, across resumes")
     ap.add_argument("--seat-cost", type=float, default=3.0, help="USD cap per seat")
@@ -110,7 +112,7 @@ class Run:
         a = self.args
         for n, game, sides in ((1, orig, ["A", "B"]), (2, clone, ["B", "A"])):
             self.queue.append(Game(deal, n, game, orig["id"], sides, self.names,
-                                   self.configs, self.dir, a.seat_cost))
+                                   self.configs, self.dir, a.seat_cost, poll=a.poll))
 
     def reap(self):
         for g in list(self.running):

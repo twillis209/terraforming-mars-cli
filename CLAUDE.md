@@ -148,8 +148,8 @@ start), so deal luck and first-player advantage cancel.
 - Configurations: named `tfmbot.py` flag lists in `tournament-configs.json`
   (not `--player-id`, `--log` or `--max-cost`). Add one per experiment.
 - Run: `.venv/bin/python tournament.py --a sonnet --b haiku-only --deals 20`.
-  Options: `--parallel 4` games in flight, `--seat-cost 3` USD per seat,
-  `--max-cost 30` USD for the whole run directory across resumes,
+  Options: `--parallel 8` games in flight, `--poll 0.5` s seat polling,
+  `--seat-cost 3` USD per seat, `--max-cost 30` USD for the whole run directory across resumes,
   `--game-timeout 3600`, `--out DIR` (default `tournaments/<A>-vs-<B>/`).
 - Rerun the same command to resume; raise `--max-cost` to continue past the cap.
   `--report-only` reprints the report.
