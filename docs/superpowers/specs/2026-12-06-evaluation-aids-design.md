@@ -237,3 +237,12 @@ are with mostly blind placement. Fixed afterwards; rescreen if needed.
 Decision: per the plan, neither flag becomes default. Both stay available.
 Milestones claimed: 1.5 vs 1.3 and 1.4 vs 1.4. The label fix is on both
 sides, so its effect is not measured here.
+
+### Awards and cities rescreen, Haiku, board coordinates fixed (2026-12-07)
+
+`haiku-awards-cities` vs `haiku-only`, 15 pairs, no failed games, $2.40:
+−0.9 VP/game, 95% interval −4.6 to +2.9; games won 15–15, pairs 8–7. No
+detectable difference. Behaviour (aid vs baseline): cities 2.3 vs 1.5 (City
+standard project 1.0 vs 0.1), awards funded 1.7 vs 1.0, greeneries 7.0 vs 7.6.
+The aid changes play but not score on Haiku. Next: the same screen on Sonnet
+(`sonnet-awards-cities` vs `sonnet`).
