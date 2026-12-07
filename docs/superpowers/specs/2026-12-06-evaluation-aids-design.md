@@ -205,3 +205,35 @@ check that before relying on it.
 
 Pairing works well: with 14 pairs the 95% interval is about ±4 VP per game, so
 a 5 VP/game effect is detectable at ~10–15 pairs.
+
+### Part 2 aids, Haiku screens (2026-12-07)
+
+Both against `haiku-only`, with the milestone-label fix on both sides. Each run
+was capped at $3.30, raised from $3 after the Mac slept mid-run and the cut-off
+games' spend counted against the cap. Interrupted games were replayed.
+
+| run | pairs | VP diff per game (95% interval) | games won | spend |
+|---|---|---|---|---|
+| `--aids playable` | 15 | −0.1 (−3.6 to +3.4) | 14–16 | $2.46 |
+| `--aids awards,cities` | 14 | +0.1 (−5.3 to +5.6) | 14–14 | $2.57 |
+
+No detectable difference in either run. The awards-and-cities run had one
+failed game, blamed on A; it was a DNS failure at the start of the sleep, not
+the aid.
+
+Behaviour (means per game, aid vs baseline):
+- `playable`: cards played 17.7 vs 16.6, bought 19.7 vs 19.0; the rest flat.
+  Haiku already sees which cards are playable in the action-menu label, so the
+  aid adds only reasons and requirement facts on offers.
+- `awards,cities`: cities 1.6 vs 1.2 (City standard project 0.5 vs 0.0),
+  awards funded 1.5 vs 1.1; VP unchanged.
+
+Confound found during these runs: after each accepted move the bot used the
+server's response view, which has no board coordinates. So about 77–80% of
+tile-placement prompts showed bare space ids, in these runs and in part 1. The
+city aid partly stood in for the missing board information. All results so far
+are with mostly blind placement. Fixed afterwards; rescreen if needed.
+
+Decision: per the plan, neither flag becomes default. Both stay available.
+Milestones claimed: 1.5 vs 1.3 and 1.4 vs 1.4. The label fix is on both
+sides, so its effect is not measured here.
