@@ -73,6 +73,7 @@ def summarize(records):
             cost[s["side"]] += s.get("cost") or 0.0
     total = cost["A"] + cost["B"]
     ci = _interval(diffs)
+    counts = _counter_means(complete)
     return {
         "pairs_complete": len(complete), "pairs_incomplete": len(incomplete),
         "games": games, "pair_wins": pair_wins,
@@ -84,7 +85,37 @@ def summarize(records):
         "uneven_failures": _uneven(failures["A"], failures["B"]),
         "cost": {"total": total, "A": cost["A"], "B": cost["B"],
                  "per_game": total / len(records) if records else 0.0},
+        "counters": counts,
     }
+
+
+def _flat(c):
+    out = {k: v for k, v in c.items() if k != "sp"}
+    for name, n in (c.get("sp") or {}).items():
+        out[f"sp:{name}"] = n
+    return out
+
+
+def _counter_means(complete):
+    """Mean of each play counter per side, over complete-pair games that recorded them."""
+    rows = {"A": [], "B": []}
+    games = 0
+    for gs in complete.values():
+        for g in gs:
+            if all(s.get("counters") for s in g["seats"]):
+                games += 1
+                for s in g["seats"]:
+                    rows[s["side"]].append(_flat(s["counters"]))
+    keys = sorted({k for side in rows.values() for r in side for k in r},
+                  key=lambda k: (k.startswith("sp:"), k))
+    means = {}
+    for side, rs in rows.items():
+        means[side] = {}
+        for k in keys:
+            vals = [r.get(k, 0 if k.startswith("sp:") else None) for r in rs]
+            vals = [v for v in vals if v is not None]
+            means[side][k] = statistics.mean(vals) if vals else None
+    return {"A": means["A"], "B": means["B"], "games": games}
 
 
 def format_report(s, a_name, b_name):
@@ -115,6 +146,12 @@ def format_report(s, a_name, b_name):
                      "may bias the result")
     for r in s["failure_reasons"]:
         lines.append(f"  {r}")
+    cn = s.get("counters") or {}
+    if cn.get("games"):
+        lines.append(f"Play counters (means over {cn['games']} games):")
+        fmt = lambda v: "-" if v is None else f"{v:.1f}"  # noqa: E731
+        for k in cn["A"]:
+            lines.append(f"  {k:<22} A {fmt(cn['A'][k]):>6}   B {fmt(cn['B'].get(k)):>6}")
     c = s["cost"]
     lines.append(f"Spend: ${c['total']:.2f} total (A ${c['A']:.2f}, B ${c['B']:.2f}), "
                  f"${c['per_game']:.2f} per game")

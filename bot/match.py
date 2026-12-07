@@ -71,6 +71,44 @@ def create_pair():
     return orig, clone
 
 
+CITY_TILES, GREENERY_TILE = (2, 3), 0   # TileType: city, capital; greenery
+
+
+def _log_counts(log_path):
+    """(cards bought, standard projects by name) from a seat's JSONL log, or (None, None)."""
+    try:
+        lines = [json.loads(x) for x in Path(log_path).read_text().splitlines() if x.strip()]
+    except (OSError, json.JSONDecodeError):
+        return None, None
+    bought, sp = 0, {}
+    for x in lines:
+        path, kind = x.get("path") or [], x.get("kind", "")
+        chosen = [x["labels"][i] for i in x.get("indices", []) if i < len(x.get("labels", []))]
+        if path and "to buy" in path[-1] and kind in ("card", "initialCards:initial_cards_to_buy"):
+            bought += len(chosen)
+        elif kind == "projectCard" and path and path[-1].startswith("Standard projects"):
+            for label in chosen:
+                name = label.split(" (cost")[0].replace(":SP", "")
+                sp[name] = sp.get(name, 0) + 1
+    return bought, sp
+
+
+def counters(view, color, log_path):
+    """What one seat did over the game, from the final state and its log."""
+    tiles = [s.get("tileType") for s in view.get("spaces", []) if s.get("color") == color]
+    pl = next((p for p in view.get("players", []) if p.get("color") == color), {})
+    bought, sp = _log_counts(log_path)
+    return {
+        "cities": sum(1 for t in tiles if t in CITY_TILES),
+        "greeneries": sum(1 for t in tiles if t == GREENERY_TILE),
+        "cards_played": max(0, len(pl.get("tableau") or []) - 1),  # minus the corporation
+        "milestones": sum(1 for m in view.get("milestones") or [] if m.get("color") == color),
+        "awards_funded": sum(1 for a in view.get("awards") or [] if a.get("color") == color),
+        "cards_bought": bought,
+        "sp": sp,
+    }
+
+
 class Game:
     """One game: two tfmbot.py processes, one per seat (red first, then green)."""
 
@@ -151,6 +189,8 @@ class Game:
                     pl = by_color.get(s["color"], {})
                     s["vp"] = (pl.get("victoryPointsBreakdown") or {}).get("total")
                     s["tr"], s["mc"] = pl.get("terraformRating"), pl.get("megacredits")
+                    s["counters"] = counters(view, s["color"],
+                                             self.run_dir / f"{self.game['id']}-{s['color']}.jsonl")
                 if view.get("phase") != "end":
                     failure = "not ended"
         winner = None
