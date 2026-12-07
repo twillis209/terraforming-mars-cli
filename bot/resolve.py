@@ -50,6 +50,11 @@ def card_detail(card):
 
 def option_label(node):
     label = tfm.title_of(node) or node.get("buttonLabel") or node.get("type", "?")
+    if node.get("type") == "or" and label.startswith("Claim a milestone"):
+        # The server offers only claimable milestones; name them so the choice is informed.
+        names = [tfm.title_of(o) for o in node.get("options") or []]
+        if names:
+            label += ": " + ", ".join(names)
     # Only selectable cards: listing greyed-out ones makes the model pick this
     # branch for a card it then can't play.
     cards = [c for c in node.get("cards") or [] if not c.get("isDisabled")]

@@ -124,6 +124,19 @@ Tournament: `sonnet-economy` vs `sonnet`, pairs sized from step 2 (expected
   known)`. Shown on the hand and on card offers being bought or drafted.
 - "Claim a milestone" option label names the claimable milestones.
 
+Amended 2026-12-07 (planning part 2, from reading upstream):
+
+- Requirements come from `upstream/src/genfiles/cards.json` (build output,
+  structured `requirements`), not parsed TypeScript. Missing file: no facts.
+- Requirement bonuses exist (Adaptation Technology, Inventrix, Special Design,
+  ...), so computed requirements are stated as facts, `requires X (now Y)`,
+  never as "not playable" or "window closed". `playable now` / `not playable
+  now` only in the top-level action menu, from the server's Play project card
+  list. Unchecked requirement kinds: `has other requirements (not checked)`.
+- "Can pay at most Y" dropped: payment options exist only inside the play node.
+- The milestone label lists the child options of "Claim a milestone" (the
+  server offers only claimable ones). Awards are not named this way.
+
 ### 5. Awards and cities (second plan; outline)
 
 - Funded awards: current standings (you vs opponent) with "you are winning /
@@ -132,6 +145,12 @@ Tournament: `sonnet-economy` vs `sonnet`, pairs sized from step 2 (expected
   greeneries (space id)"; Capital also counts oceans. A space prompt counts as
   a city placement only by the tile type in its title ("city tile"), not any
   title containing "city" (Industrial Center's "adjacent to a city tile").
+
+Amended 2026-12-07: a city scores 1 VP per adjacent greenery of any owner
+(`calculateVictoryPoints.ts`). Legal city spaces are computed (land, no tile,
+no other player's marker, not adjacent to a city, not Noctis `31`) only on
+Tharsis; other boards get no city line. Award lines need 2 players and
+non-empty scores (scores are empty for unfunded awards once 3 are funded).
 
 ## Verification
 
