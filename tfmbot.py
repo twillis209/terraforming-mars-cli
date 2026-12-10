@@ -203,6 +203,14 @@ def main(argv=None):
     except ServerUnreachable as e:
         print(f"bot: STOP: server unreachable: {e}", file=sys.stderr)
         return 1
+    options = player.get("gameOptions") or (player.get("game") or {}).get("gameOptions") or {}
+    undo = options.get("undoOption")
+    if args.search and undo is not True:
+        # Without undo saves the snapshot is stale after a turn's first action, so
+        # search would quietly degrade to ranking only.
+        print(f"bot: STOP: --search needs a game created with --set undoOption=true "
+              f"(this game's undoOption is {undo})", file=sys.stderr)
+        return 1
     log = log_path(args, player)
     log.parent.mkdir(parents=True, exist_ok=True)
     chooser = make_search_chooser(args, prior_spend(log))

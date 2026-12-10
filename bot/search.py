@@ -155,7 +155,7 @@ class SearchChooser:
         t0 = time.monotonic()
         spent0 = self.spent
         cands = [c for c, _ in expanded]
-        log = self.last_search = {"candidates": [c[0] for c in cands], "order": [],
+        log = self.last_search = {"candidates": [c[0] for c in cands], "ranked": [], "order": [],
                                   "means": [], "ses": [], "counts": [], "failed": [],
                                   "pick": None, "overrode": False, "playouts": self.playouts,
                                   "seconds": 0.0, "error": None}
@@ -168,6 +168,7 @@ class SearchChooser:
             log["seconds"] = round(time.monotonic() - t0, 1)
             return None
         order = [cands[i] for i in rank.indices]
+        log["ranked"] = [cands[i][0] for i in rank.indices]  # the model's full ranking
         log["reason"] = rank.reason
 
         built = []  # (candidate, response, decisions)

@@ -136,7 +136,8 @@ the public one.
   (default 4) the strong model ranks up to 3 candidate actions, `--playouts N`
   (default 16; 0 = rank only, no simulation) rule playouts each judge them on the
   playout server, and search overrides the model's first choice only on a 2-SE gap.
-  Needs the playout server up and the game created with `--set undoOption=true`.
+  Needs the playout server up and the game created with `--set undoOption=true`
+  (it exits 1 otherwise). Log `ranked` is the model's order, `order` what was built.
   Failures fall back to the model's pick. Log field `search`. Code: `bot/search.py`.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
