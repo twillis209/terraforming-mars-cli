@@ -99,10 +99,14 @@ def _card_can_use(node, card):
     return can_use
 
 
+def _is_undo(node):
+    return tfm.title_of(node).strip().lower().startswith("undo")
+
+
 def _viable(node):
     """False for a branch the server lists but that can't be taken (all cards greyed
     out), or that the bot must never take (undo: it would loop on paid calls)."""
-    if tfm.title_of(node).strip().lower().startswith("undo"):
+    if _is_undo(node):
         return False
     if node.get("type") in ("projectCard", "card") and node.get("cards"):
         live = [c for c in node["cards"] if not c.get("isDisabled")]
@@ -182,7 +186,10 @@ class Resolver:
 
     def h_or(self, node, path):
         options = node["options"]
-        offered = [i for i, o in enumerate(options) if _viable(o)] or list(range(len(options)))
+        # Undo is hidden from every chooser, even when nothing else is viable.
+        undo = {i for i, o in enumerate(options) if _is_undo(o)}
+        offered = ([i for i, o in enumerate(options) if _viable(o)]
+                   or [i for i in range(len(options)) if i not in undo])
         for attempt in range(2):
             q = Question("or", tfm.title_of(node),
                          [option_label(options[i]) for i in offered], 1, 1,

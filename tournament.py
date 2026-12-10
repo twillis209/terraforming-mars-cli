@@ -37,6 +37,9 @@ def parse_args(argv=None):
     ap.add_argument("--game-timeout", type=float, default=3600.0, help="seconds")
     ap.add_argument("--configs", default=str(ROOT / "tournament-configs.json"))
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="tfm.py create option for both games of every deal (repeatable), "
+                         "e.g. undoOption=true for search seats")
     return ap.parse_args(argv)
 
 
@@ -102,7 +105,7 @@ class Run:
         deal = self.next_deal()
         self.pending[deal] = {1, 2}
         try:
-            orig, clone = create_pair()
+            orig, clone = create_pair(self.args.set) if self.args.set else create_pair()
         except MatchError as e:
             for n in (1, 2):
                 self.save({"deal": deal, "game": n, "game_id": None, "orig_id": None,

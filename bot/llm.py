@@ -120,7 +120,11 @@ def answer_schema(n, multi):
 
 
 def question_text(q):
-    if q.min == q.max == 1:
+    if q.kind == "rank":  # order-significant multi-select (bot/search.py)
+        ask = (f"Rank the best {q.min} to {q.max} of these, best first: list the choice "
+               f"you would take first, then the next best. Order matters.")
+        fmt = '{"choices": [<best>, <second>, ...], "reason": "..."}'
+    elif q.min == q.max == 1:
         ask = "Choose exactly one."
         fmt = '{"choice": <number>, "reason": "..."}'
     else:
@@ -216,7 +220,7 @@ class LLMChooser:
         return resp, model, cost
 
     def choose(self, q: Question) -> Decision:
-        multi = not (q.min == q.max == 1)
+        multi = q.kind == "rank" or not (q.min == q.max == 1)  # rank: list, best first
         schema = answer_schema(len(q.labels), multi)
         base = "\n\n".join(p for p in (self.summary, q.context, question_text(q)) if p)
         note, total = "", Decision([], cost=0.0)

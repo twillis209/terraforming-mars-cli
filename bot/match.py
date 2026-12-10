@@ -60,10 +60,12 @@ def _corp_offer(player_id):
     return [c["name"] for c in (options[0].get("cards") or [])] if options else []
 
 
-def create_pair():
-    """Create an original game and its clone; check they deal the same corporations."""
-    orig = _create(["--players", "2"])
-    clone = _create(["--players", "2", "--set", f"clonedGamedId={orig['id']}"])
+def create_pair(sets=()):
+    """Create an original game and its clone; check they deal the same corporations.
+    `sets` are tfm.py create `--set KEY=VALUE` strings, applied to both games."""
+    extra = [a for s in sets for a in ("--set", s)]
+    orig = _create(["--players", "2", *extra])
+    clone = _create(["--players", "2", *extra, "--set", f"clonedGamedId={orig['id']}"])
     for po, pc in zip(orig["players"], clone["players"]):
         a, b = _corp_offer(po["id"]), _corp_offer(pc["id"])
         if a != b or not a:

@@ -41,5 +41,17 @@
   "sonnet-awards-cities": [
     "--aids",
     "awards,cities"
+  ],
+  "haiku-search": [
+    "--strong",
+    "claude-haiku-5-5",
+    "--search"
+  ],
+  "haiku-rank": [
+    "--strong",
+    "claude-haiku-5-5",
+    "--search",
+    "--playouts",
+    "0"
   ]
 }

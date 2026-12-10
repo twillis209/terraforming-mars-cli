@@ -132,6 +132,12 @@ the public one.
 - `--aids playable,awards,cities` adds decision-time facts to what the model sees
   (card playability/requirements; award standings; best city spaces). Experiments;
   none by default. Code: `bot/aids.py`.
+- `--search` (localhost only): at the action menu from `--search-from-gen G`
+  (default 4) the strong model ranks up to 3 candidate actions, `--playouts N`
+  (default 16; 0 = rank only, no simulation) rule playouts each judge them on the
+  playout server, and search overrides the model's first choice only on a 2-SE gap.
+  Needs the playout server up and the game created with `--set undoOption=true`.
+  Failures fall back to the model's pick. Log field `search`. Code: `bot/search.py`.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`
@@ -158,7 +164,9 @@ start), so deal luck and first-player advantage cancel.
 - Run: `.venv/bin/python tournament.py --a sonnet --b haiku-only --deals 20`.
   Options: `--parallel 8` games in flight, `--poll 0.5` s seat polling,
   `--seat-cost 3` USD per seat, `--max-cost 30` USD for the whole run directory across resumes,
-  `--game-timeout 3600`, `--out DIR` (default `tournaments/<A>-vs-<B>/`).
+  `--game-timeout 3600`, `--out DIR` (default `tournaments/<A>-vs-<B>/`),
+  `--set KEY=VALUE` (repeatable) create options for both games of every deal;
+  search configs (`haiku-search`, `haiku-rank`) need `--set undoOption=true`.
 - Rerun the same command to resume; raise `--max-cost` to continue past the cap.
   `--report-only` reprints the report.
 - Read the report's interval: if it spans 0 there is no detectable difference.

@@ -9,6 +9,7 @@ import argparse
 import json
 import sys
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -65,6 +66,13 @@ def parse_args(argv=None):
     ap.add_argument("--poll", type=float, default=2.0, help="seconds between polls")
     ap.add_argument("--aids", type=_aids, default=frozenset(),
                     help=f"comma list of decision-time facts: {','.join(AIDS)}")
+    ap.add_argument("--search", action="store_true",
+                    help="playout search at the action menu (local server only; "
+                         "game needs undoOption=true)")
+    ap.add_argument("--playouts", type=int, default=16,
+                    help="playouts per candidate with --search (0: rank only)")
+    ap.add_argument("--search-from-gen", type=int, default=4,
+                    help="first generation searched with --search")
     return ap.parse_args(argv)
 
 
@@ -88,6 +96,21 @@ def make_chooser(args, prior_spend=0.0):
     from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
     return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend,
                       prompt=args.prompt, aids=args.aids)
+
+
+def make_search_chooser(args, prior_spend=0.0):
+    chooser = make_chooser(args, prior_spend)
+    if not args.search:
+        return chooser
+    from bot.search import SearchChooser
+    return SearchChooser(chooser, args.playouts, args.search_from_gen)
+
+
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def is_local(url):
+    return urllib.parse.urlparse(url).hostname in LOCAL_HOSTS
 
 
 def log_path(args, player):
@@ -151,6 +174,15 @@ def record(log, player, decisions, extra=None):
             fh.write(json.dumps(rec) + "\n")
 
 
+def log_search(log, player, search, cost=0.0):
+    """A search with no submitted decision of its own (it deferred, or the server
+    rejected its move): its log fields and any spend it left unrecorded."""
+    with log.open("a") as fh:
+        fh.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                             "gen": player.get("generation"), "kind": "search",
+                             "cost": cost, "search": search}) + "\n")
+
+
 def final_report(player):
     print("\n=== Game over ===")
     for pl in player.get("players", []):
@@ -160,6 +192,11 @@ def final_report(player):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.search and not is_local(tfm.base_url()):
+        # Search reads the server's SQLite file: only a local server will do.
+        print(f"bot: STOP: --search needs a localhost server, not {tfm.base_url()}",
+              file=sys.stderr)
+        return 1
     tfm._PLAYER_ID = args.player_id
     try:
         player = fetch_player()
@@ -168,8 +205,9 @@ def main(argv=None):
         return 1
     log = log_path(args, player)
     log.parent.mkdir(parents=True, exist_ok=True)
-    chooser = make_chooser(args, prior_spend(log))
-    print(f"bot: seat {player.get('color')} | chooser {args.chooser} | log {log}", flush=True)
+    chooser = make_search_chooser(args, prior_spend(log))
+    print(f"bot: seat {player.get('color')} | chooser {args.chooser}"
+          f"{' + search' if args.search else ''} | log {log}", flush=True)
     try:
         return play(args, chooser, log, player)
     except ServerUnreachable as e:
@@ -191,18 +229,34 @@ def play(args, chooser, log, player):
         if key != current:
             current, rejections, note = key, 0, ""
         spent_before = getattr(chooser, "spent", 0.0)
+        searched = None
         try:
             if hasattr(chooser, "observe"):
                 chooser.observe(player)
-            response, decisions = resolve(player["waitingFor"], player, chooser, note, args.aids)
+            if hasattr(chooser, "decide") and rejections == 0:
+                found = chooser.decide(player, note, args.aids)
+                if found is not None:
+                    (response, decisions), searched = found, chooser.last_search
+                elif chooser.last_search:  # search ran but deferred: keep its record
+                    log_search(log, player, chooser.last_search,
+                               chooser.spent - spent_before)
+                    spent_before = chooser.spent
+            if searched is None:
+                response, decisions = resolve(player["waitingFor"], player, chooser, note,
+                                              args.aids)
         except (CostCapReached, Unhandled, ChooserError) as e:
             # A failed pass returns no decisions; log its spend so restarts count it.
             log_unrecorded_cost(log, player, getattr(chooser, "spent", 0.0) - spent_before)
             detail = f" (title: {tfm.title_of(e.node)!r})" if isinstance(e, Unhandled) else ""
             print(f"bot: STOP: {e}{detail}", file=sys.stderr)
             return 3 if isinstance(e, CostCapReached) else 1
-        record(log, player, decisions, {"retry": rejections, "dry_run": args.dry_run,
-                                        "prompt": args.prompt, "aids": sorted(args.aids)})
+        extra = {"retry": rejections, "dry_run": args.dry_run,
+                 "prompt": args.prompt, "aids": sorted(args.aids)}
+        if searched is not None:  # the search's fields ride on its rank row only
+            record(log, player, decisions[:1], {**extra, "search": searched})
+            record(log, player, decisions[1:], extra)
+        else:
+            record(log, player, decisions, extra)
         if args.dry_run:
             print(json.dumps(response, indent=2))
             return 0
@@ -222,6 +276,9 @@ def play(args, chooser, log, player):
                 print(f"bot: STOP: {result.message}", file=sys.stderr)
                 return 2
         if result.status == "rejected":
+            if searched is not None:
+                log_search(log, player, {**searched, "error": "rejected",
+                                         "message": result.message})
             rejections += 1
             if rejections > MAX_REJECTIONS:
                 print(f"bot: STOP: move rejected {rejections} times; last: {result.message}",
