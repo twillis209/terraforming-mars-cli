@@ -12,6 +12,10 @@
     "--chooser",
     "first"
   ],
+  "rule": [
+    "--chooser",
+    "rule"
+  ],
   "sonnet-economy": [
     "--prompt",
     "economy"

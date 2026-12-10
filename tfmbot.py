@@ -52,7 +52,7 @@ def fetch_player():
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Play one seat of a game headlessly.")
     ap.add_argument("--player-id", required=True)
-    ap.add_argument("--chooser", choices=("llm", "first", "random"), default="llm")
+    ap.add_argument("--chooser", choices=("llm", "first", "random", "rule"), default="llm")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--strong", default="claude-sonnet-5-5")
     ap.add_argument("--cheap", default="claude-haiku-5-5")
@@ -82,6 +82,9 @@ def make_chooser(args, prior_spend=0.0):
         return FirstChooser()
     if args.chooser == "random":
         return RandomChooser(args.seed)
+    if args.chooser == "rule":
+        from bot.rules import RuleChooser
+        return RuleChooser(args.seed)
     from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
     return LLMChooser(args.strong, args.cheap, args.max_cost, prior_spend,
                       prompt=args.prompt, aids=args.aids)
