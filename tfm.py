@@ -3,6 +3,7 @@
 
 import http.client
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -454,7 +455,10 @@ def fetch_from(base_url, path, request_timeout=30, **params):
 
 
 def base_url():
-    """Configured server URL, with the public Heroku app as the default."""
+    """Server URL: TFM_BASE_URL, else config.json, else the public Heroku app."""
+    override = os.environ.get("TFM_BASE_URL")
+    if override:
+        return override.rstrip("/")
     if not CONFIG_PATH.exists():
         return DEFAULT_BASE_URL
     config = json.loads(CONFIG_PATH.read_text())

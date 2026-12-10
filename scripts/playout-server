@@ -1,0 +1,61 @@
+#!/bin/bash
+# Throwaway TFM server on a RAM disk (port 8081) for playout search.
+# Usage: scripts/playout-server start|stop|status|wipe
+set -u
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+UP="$REPO/upstream"
+VOL=/Volumes/TFMPlayout
+WORK=$VOL/work
+PID=$VOL/server.pid
+LOG=$VOL/server.log
+PORT=8081
+NODE_BIN=/Users/twil15/.nvm/versions/node/v26.14.0/bin
+
+up() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/" 2>/dev/null | grep -q 200; }
+
+start() {
+  if up; then echo "playout server already up on $PORT"; return 0; fi
+  if [ ! -d "$VOL" ]; then
+    dev=$(hdiutil attach -nomount ram://2097152 | awk '{print $1}') || return 1
+    [ -n "$dev" ] || return 1
+    diskutil erasevolume HFS+ TFMPlayout "$dev" >/dev/null || return 1
+  fi
+  mkdir -p "$WORK/db"
+  for d in build assets node_modules; do
+    if [ -e "$UP/$d" ] && [ ! -e "$WORK/$d" ]; then ln -s "$UP/$d" "$WORK/$d"; fi
+  done
+  (
+    cd "$WORK" || exit 1
+    PATH="$NODE_BIN:/usr/bin:/bin" HOST=localhost PORT=$PORT \
+      nohup node "$UP/build/src/server/server.js" >"$LOG" 2>&1 </dev/null &
+    echo $! >"$PID"
+  )
+  for _ in $(seq 60); do
+    up && { echo "playout server up on $PORT"; return 0; }
+    sleep 1
+  done
+  echo "playout server failed to start; see $LOG" >&2
+  return 1
+}
+
+stop() {
+  if [ -f "$PID" ]; then kill "$(cat "$PID")" 2>/dev/null; fi
+  for _ in $(seq 20); do up || break; sleep 0.5; done
+  if [ -d "$VOL" ]; then
+    dev=$(diskutil info "$VOL" 2>/dev/null | awk '/Part of Whole/ {print "/dev/"$NF}')
+    [ -n "$dev" ] && hdiutil detach "$dev" -force >/dev/null
+  fi
+  echo "playout server stopped"
+}
+
+status() {
+  if up; then echo "up on $PORT (pid $(cat "$PID" 2>/dev/null))"; else echo "down"; return 1; fi
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  status) status ;;
+  wipe) stop; start ;;
+  *) echo "usage: $0 start|stop|status|wipe" >&2; exit 2 ;;
+esac

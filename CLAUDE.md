@@ -141,6 +141,11 @@ the public one.
   retried for 60 s.
 - Code: `bot/resolve.py` (prompt types → questions), `bot/payment.py` (fixed
   payment rule), `bot/llm.py` (models, prompt, fallback), `bot/context.py`.
+- Playout server: a second, throwaway server on a RAM disk for search playouts,
+  `http://localhost:8081`, database `/Volumes/TFMPlayout/work/db/game.db`. Manage
+  it with `scripts/playout-server start|stop|status|wipe` (`start` is idempotent;
+  `stop` kills node and detaches the disk; `wipe` is stop then start). Point the
+  CLI at it with `TFM_BASE_URL=http://localhost:8081` (overrides `config.json`).
 
 ## Run a tournament
 
