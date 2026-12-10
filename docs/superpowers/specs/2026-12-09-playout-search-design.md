@@ -238,3 +238,30 @@ In order; each step gates the next.
   strength.
 - Cheating inflates the result against what an honest version would get.
 - Tournament wall time may be several hours.
+
+## Results
+
+### Calibration (2026-12-10)
+
+`.venv/bin/python -m bot.calibrate --games 60 --per-game 4` (seed 0): 60 of
+the 180 finished two-seat tournament games, 4 action-menu saves each spread
+over generations 4–10, 16 unforced rule playouts per save. Predicted: mean
+playout margin for the saved active player. Actual: that seat's final VP
+minus the opponent's. Error = predicted − actual. 240 positions, none
+skipped, 571 s.
+
+```
+gens      n       r  mean err     MAE  mean pred  mean act
+4-5      57    0.60      +1.9    10.1       +1.2      -0.7
+6-7      74    0.69      -0.2     8.4       -1.0      -0.8
+8-10    109    0.86      +0.5     6.4       +1.9      +1.4
+6-10    183    0.80      +0.2     7.2       +0.7      +0.5
+all     240    0.75      +0.6     7.9       +0.8      +0.2
+```
+
+For scale, the TR difference at the same saves correlates with the actual
+margin at 0.41 / 0.34 / 0.26 (bands 4–5 / 6–7 / 8–10), 0.29 from generation
+6 on. Positions from one game share their actual margin, so the effective
+sample is nearer 60 games than 240 positions. One large late miss checked by
+hand (generation 10, predicted +4, actual −6) was the real opponent funding
+two awards after the save, which rule players never do.
