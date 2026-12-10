@@ -39,6 +39,11 @@ clear gap. Then measure it in gated steps.
 - Override rule: keep the model's first choice unless another candidate's mean
   margin beats it by at least 2 × sqrt(se_first² + se_other²).
 - Any search failure falls back to the model's first choice and is logged.
+- API spend ceilings, enforced by flags, not estimates: Task 4 smoke
+  `--max-cost 0.5` on the seat; Task 6 audit `--max-cost 1` (the audit stops
+  when its chooser reaches it); rule vs Haiku `--max-cost 3`; tournament
+  `--max-cost 8` (16 if extended to 30 pairs, which needs the user's word).
+  Total ceiling without the extension: $12.50.
 - Version 1 cheats: playouts use the real deck order and the opponent's hand.
 - Use the existing commit style. Commits end with the attribution line from
   the session.
@@ -254,7 +259,7 @@ clear gap. Then measure it in gated steps.
 - [ ] **Step 1: Write the smoke** `/tmp/tfmbot/search_smoke.sh`.
   1. Start the playout server.
   2. Create a 2-player main-server game with `--set undoOption=true`. Seat A
-     runs `tfmbot.py --search --playouts 8 --search-from-gen 1 --strong claude-haiku-5-5`
+     runs `tfmbot.py --search --playouts 8 --search-from-gen 1 --strong claude-haiku-5-5 --max-cost 0.5`
      and seat B `--chooser rule`.
   3. Let it play until generation 5, then stop both.
   4. Expected:
@@ -306,7 +311,7 @@ clear gap. Then measure it in gated steps.
 ### Task 6: Override audit (gate 2) and rule-player matches
 
 **Files:**
-- Create: `bot/audit.py` (`python -m bot.audit --positions 50`)
+- Create: `bot/audit.py` (`python -m bot.audit --positions 50 --max-cost 1`)
 - Modify: the spec's Results section
 
 **Interfaces:**
@@ -322,7 +327,7 @@ clear gap. Then measure it in gated steps.
   - Summary: the override rate, and the mean claimed gain when overriding.
   - Cost is about $0.01 a position.
 
-- [ ] **Step 1: Run** `.venv/bin/python -m bot.audit --positions 50 > /tmp/tfmbot/audit.txt`.
+- [ ] **Step 1: Run** `.venv/bin/python -m bot.audit --positions 50 --max-cost 1 > /tmp/tfmbot/audit.txt`.
   Expected: 50 entries and a summary.
 - [ ] **Step 2: Read every override.** Classify each as plausible, noise or
   rule-player blind spot (for example, never funding awards). Record the
@@ -349,7 +354,8 @@ clear gap. Then measure it in gated steps.
   every 30 minutes. If games time out, ledger it, raise `--game-timeout`, and
   resume.
 - [ ] **Step 3: Apply the spec's rule.** If the interval spans 0 and the mean
-  is above 0, extend with `--deals 30` (resume). If the mean is below 0, stop
+  is above 0, ask the user before extending with `--deals 30 --max-cost 16`
+  (resume). If the mean is below 0, stop
   and summarise the override log.
 - [ ] **Step 4: Record** the report in the spec, with:
   - the override rate from the seat logs;
