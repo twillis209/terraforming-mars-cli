@@ -16,8 +16,11 @@ import random
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from collections.abc import Iterable
 from pathlib import Path
@@ -40,6 +43,8 @@ MAX_IDLE = 200   # consecutive polls with no seat to move before it counts as st
 
 # Ids of every clone this process (and its workers) created; hand them to cleanup().
 CLONES: set[str] = set()
+# Diagnostics of the last evaluate(): attempted, failed, errors, stderr log path.
+LAST_EVAL: dict = {}
 
 
 class SimError(Exception):
@@ -261,54 +266,131 @@ def _summary(margins: list[float]) -> tuple[float, float, int]:
     return (mean(margins), stdev(margins) / math.sqrt(n), n)
 
 
+def _server_up() -> bool:
+    try:
+        with urllib.request.urlopen(PLAYOUT_URL + "/", timeout=5) as resp:
+            return resp.status == 200
+    except (urllib.error.URLError, OSError):
+        return False
+
+
 def evaluate(snap_id: str, mover: int, responses: list[dict | None], n: int,
              workers: int = 8, time_limit: float = 120.0) -> list[tuple[float, float, int]]:
     """(mean, standard error, count) of `n` playouts per response, spread over
     `workers` subprocesses. After `time_limit` seconds the workers are killed and
-    whatever has returned is used. Clone ids land in CLONES."""
-    # Round-robin order, striped over workers: a cut-off leaves balanced counts.
+    whatever has returned is used. Clone ids land in CLONES; attempted and failed
+    counts, errors and the workers' stderr log land in LAST_EVAL.
+
+    Workers pull jobs one at a time from a single round-robin list (response
+    inner), so a cut-off, a slow worker or a crashed one costs every response
+    about equally. Raises SimError if the playout server is down, no worker
+    returns anything, or every playout failed with an error."""
+    if not _server_up():
+        raise SimError(f"playout server not reachable at {PLAYOUT_URL}")
     jobs = [(i, random.randrange(1 << 30)) for _ in range(n) for i in range(len(responses))]
-    workers = max(1, min(workers, len(jobs)))
-    env = {**os.environ, "TFM_BASE_URL": PLAYOUT_URL}
-    lines: queue.Queue = queue.Queue()
-    procs, readers = [], []
-    for w in range(workers):
-        p = subprocess.Popen([sys.executable, str(WORKER)], cwd=ROOT, env=env, text=True,
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL)
-        p.stdin.write(json.dumps({"snap_id": snap_id, "mover": mover, "responses": responses,
-                                  "jobs": jobs[w::workers]}))
-        p.stdin.close()
-        reader = threading.Thread(target=lambda f=p.stdout: [lines.put(x) for x in f],
-                                  daemon=True)
-        reader.start()
-        procs.append(p)
-        readers.append(reader)
-    deadline = time.monotonic() + time_limit
-    for p in procs:
-        try:
-            p.wait(timeout=max(0.0, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            pass
-    for p in procs:
-        if p.poll() is None:
-            p.kill()
-        p.wait()
-    for reader in readers:  # pipes are closed now; let the readers drain them
-        reader.join(timeout=5)
+    attempted = [0] * len(responses)
+    failed = [0] * len(responses)
+    errors: list[str] = []
     margins: list[list[float]] = [[] for _ in responses]
-    while True:
+    log = tempfile.NamedTemporaryFile("w+", prefix="tfm-playout-", suffix=".log", delete=False)
+    LAST_EVAL.clear()
+    LAST_EVAL.update(attempted=attempted, failed=failed, errors=errors, stderr=log.name)
+    if not jobs:
+        return []
+    env = {**os.environ, "TFM_BASE_URL": PLAYOUT_URL}
+    events: queue.Queue = queue.Queue()  # (worker, line), line None at EOF
+    procs, in_flight = [], {}
+    header = json.dumps({"snap_id": snap_id, "mover": mover, "responses": responses})
+
+    def send(w: int) -> None:
+        """Give worker w the next job, or close its stdin when none are left."""
+        p = procs[w]
         try:
-            msg = json.loads(lines.get_nowait())
+            if jobs:
+                job = jobs.pop(0)
+                p.stdin.write(json.dumps(job) + "\n")
+                p.stdin.flush()
+                in_flight[w] = job
+            else:
+                p.stdin.close()
+        except (BrokenPipeError, OSError, ValueError):
+            if w in in_flight:
+                jobs.insert(0, in_flight.pop(w))  # hand it to another worker
+
+    for w in range(max(1, min(workers, len(jobs)))):
+        p = subprocess.Popen([sys.executable, str(WORKER)], cwd=ROOT, env=env, text=True,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+        procs.append(p)
+        threading.Thread(target=lambda f=p.stdout, w=w: ([events.put((w, x)) for x in f],
+                                                         events.put((w, None))),
+                         daemon=True).start()
+        try:
+            p.stdin.write(header + "\n")
+        except (BrokenPipeError, OSError):
+            pass
+        send(w)
+    deadline = time.monotonic() + time_limit
+    live, results = len(procs), 0
+    while live:
+        try:
+            w, line = events.get(timeout=max(0.0, deadline - time.monotonic()))
         except queue.Empty:
-            break
+            break  # time limit
+        if line is None:  # worker exited; its in-flight playout is lost
+            live -= 1
+            job = in_flight.pop(w, None)
+            if job is not None:
+                attempted[job[0]] += 1
+                failed[job[0]] += 1
+                errors.append(f"worker {w} exited mid-playout")
+            continue  # the others keep pulling
+        try:
+            msg = json.loads(line)
         except json.JSONDecodeError:
             continue
         if "clone" in msg:
             CLONES.add(msg["clone"])
-        elif msg.get("margin") is not None:
-            margins[msg["i"]].append(msg["margin"])
+            continue
+        results += 1
+        i = msg["i"]
+        in_flight.pop(w, None)
+        attempted[i] += 1
+        if msg.get("margin") is None:
+            failed[i] += 1
+            if msg.get("error"):
+                errors.append(msg["error"])
+        else:
+            margins[i].append(msg["margin"])
+        send(w)
+    for p in procs:
+        if p.poll() is None:
+            p.kill()
+        p.wait()
+    while True:  # clone ids from workers killed at the time limit
+        try:
+            _, line = events.get(timeout=0.2)
+        except queue.Empty:
+            break
+        if line and '"clone"' in line:
+            with contextlib.suppress(json.JSONDecodeError):
+                CLONES.add(json.loads(line)["clone"])
+    log.close()
+    LAST_EVAL["returncodes"] = [p.returncode for p in procs]
+    if results == 0:
+        raise SimError(f"no playout results; worker stderr: {_tail(log.name)}")
+    if errors and not any(margins):
+        raise SimError(f"every playout failed: {errors[0]}; worker stderr: {log.name}")
+    if not errors and not Path(log.name).stat().st_size:
+        os.unlink(log.name)  # nothing to keep
+        LAST_EVAL["stderr"] = None
     return [_summary(m) for m in margins]
+
+
+def _tail(path: str, lines: int = 5) -> str:
+    try:
+        return " | ".join(Path(path).read_text().strip().splitlines()[-lines:]) or "(empty)"
+    except OSError:
+        return "(unreadable)"
 
 
 def cleanup(game_ids: Iterable[str]) -> None:

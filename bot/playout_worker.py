@@ -1,9 +1,11 @@
 """Playout worker: run a share of bot.sim.evaluate's playouts in its own process.
 
-stdin: one JSON object {snap_id, mover, responses, jobs: [[response index, seed], ...]}.
-stdout: JSON lines, {"clone": id} as each clone is made, then {"i": index, "margin": m}
-(margin null when the playout gave no result). Each finished clone is deleted from the
-playout db straight away; the caller cleans up clones of killed workers.
+stdin: a header line {snap_id, mover, responses}, then one job per line,
+[response index, seed]; the worker plays each as it arrives and exits at EOF.
+stdout: JSON lines, {"clone": id} as each clone is made, then
+{"i": index, "margin": m} (margin null when the playout gave no result, with
+"error" when it raised). Each finished clone is deleted from the playout db
+straight away; the caller cleans up clones of killed workers.
 """
 import json
 import os
@@ -19,21 +21,26 @@ from bot import sim  # noqa: E402
 def main():
     out = sys.stdout
     sys.stdout = sys.stderr  # keep stray prints off the result channel
-    args = json.load(sys.stdin)
+    args = json.loads(sys.stdin.readline())
 
     def emit(msg):
         out.write(json.dumps(msg) + "\n")
         out.flush()
 
-    for i, seed in args["jobs"]:
+    for line in sys.stdin:
+        i, seed = json.loads(line)
+        msg = {"i": i, "margin": None}
         try:
-            margin = sim.playout(args["snap_id"], args["mover"], args["responses"][i], seed,
-                                 on_clone=lambda gid: emit({"clone": gid}))
-            sim.cleanup(list(sim.CLONES))  # ~3 MB a playout: keep the RAM disk from filling
+            msg["margin"] = sim.playout(args["snap_id"], args["mover"], args["responses"][i],
+                                        seed, on_clone=lambda gid: emit({"clone": gid}))
         except (Exception, SystemExit) as e:  # one bad playout must not end the worker
-            print(f"playout failed: {e!r}", file=sys.stderr)
-            margin = None
-        emit({"i": i, "margin": margin})
+            msg["error"] = repr(e)
+            print(f"playout failed: {e!r}", file=sys.stderr, flush=True)
+        emit(msg)
+        try:  # ~3 MB a playout: keep the RAM disk from filling
+            sim.cleanup(list(sim.CLONES))
+        except Exception as e:  # the margin stands; the caller can clean up later
+            print(f"cleanup failed: {e!r}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
