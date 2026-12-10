@@ -10,6 +10,8 @@ PID=$VOL/server.pid
 LOG=$VOL/server.log
 PORT=8081
 NODE_BIN=/Users/twil15/.nvm/versions/node/v26.14.0/bin
+# Evict finished playouts from memory soon after they end (the default never evicts).
+CACHE="sweep=auto;eviction_age=30s;sweep_freq=30s"
 
 up() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/" 2>/dev/null | grep -q 200; }
 
@@ -26,7 +28,7 @@ start() {
   done
   (
     cd "$WORK" || exit 1
-    PATH="$NODE_BIN:/usr/bin:/bin" HOST=localhost PORT=$PORT \
+    PATH="$NODE_BIN:/usr/bin:/bin" HOST=localhost PORT=$PORT GAME_CACHE="$CACHE" \
       nohup node "$UP/build/src/server/server.js" >"$LOG" 2>&1 </dev/null &
     echo $! >"$PID"
   )
