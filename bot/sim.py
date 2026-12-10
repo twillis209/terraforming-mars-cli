@@ -33,6 +33,7 @@ MAIN_DB = ROOT / "upstream/db/game.db"
 PLAYOUT_DB = Path("/Volumes/TFMPlayout/work/db/game.db")
 PLAYOUT_URL = "http://localhost:8081"
 WORKER = Path(__file__).resolve().parent / "playout_worker.py"
+RECENT_SAVES = 20000  # how far back game_id_of searches the saves of a cloned game
 CLEANUP_TABLES = ("games", "participants", "game_results", "completed_game")
 MAX_FAILS = 200  # consecutive failed submits before a playout counts as stuck
 MAX_IDLE = 200   # consecutive polls with no seat to move before it counts as stuck
@@ -50,15 +51,25 @@ def _read(db: Path) -> sqlite3.Connection:
 
 
 def game_id_of(player: dict, db: Path = MAIN_DB) -> str:
-    """Game id for a live seat view (views carry the player id, not the game id)."""
+    """Game id for a live seat view (views carry the player id, not the game id).
+
+    The participants table covers games created fresh; the server never writes it
+    for clones, so fall back to the newest saves that mention the player and take
+    the game id stored inside the save (snapshot copies keep their source's id)."""
+    pid = player["id"]
     con = _read(db)
     try:
         row = con.execute("SELECT game_id FROM participants WHERE participant = ?",
-                          (player["id"],)).fetchone()
+                          (pid,)).fetchone()
+        if row is None:
+            row = con.execute(
+                "SELECT json_extract(game, '$.id') FROM games "
+                "WHERE rowid > (SELECT max(rowid) FROM games) - ? AND instr(game, ?) > 0 "
+                "ORDER BY rowid DESC LIMIT 1", (RECENT_SAVES, f'"id":"{pid}"')).fetchone()
     finally:
         con.close()
-    if row is None:
-        raise SimError(f"no game found for player {player.get('id')}")
+    if row is None or row[0] is None:
+        raise SimError(f"no game found for player {pid}")
     return row[0]
 
 
