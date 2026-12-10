@@ -177,7 +177,8 @@ class SearchChooser:
                 built.append((cand, *forced_response(wf, player, self.inner, cand, context, aids)))
             except (ChooserError, Unhandled, ValueError) as e:
                 skipped.append(f"{cand[0]}: {e}")
-            if not built:  # the model's first choice must be buildable
+            # The model's first choice must be buildable; rank-only builds no others.
+            if not built or self.playouts <= 0:
                 break
         if skipped:
             log["skipped"] = skipped
