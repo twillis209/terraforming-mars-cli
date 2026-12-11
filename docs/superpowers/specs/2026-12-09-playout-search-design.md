@@ -274,7 +274,11 @@ tournament games, cloned on the playout server; `SearchChooser.decide` with
 Haiku ranking and 16 playouts per candidate, nothing submitted. Every
 position was a "Take your first action" menu; "next action" menus were not
 sampled. The model ranked 2.2 candidates on average; no candidate failed
-to build in either run; no search errors. 453 s, $0.03.
+to build in either run; no search errors. Run 1: 453 s, $0.032; replicate:
+432 s, $0.029. The audit's path differs from a live seat: the snapshot is
+taken from a clone in the playout database (not the main one), only
+first-action menus were sampled, and playout seeds are unseeded, so
+`--seed` fixes the positions only.
 
 Run 1 (headline): 4 overrides out of 50 (8%), mean claimed gain +6.2 VP,
 median gap 4.9 SE. A same-seed rerun (same 50 positions; the model's first
@@ -286,14 +290,25 @@ predicts about 1 override at generations 4–8 and 0.4 at 9–10 per run. In
 run 2 the model ranked a single candidate at 2 positions, so nothing was
 evaluated there.
 
-Classification (10 overrides over both runs):
+Classification by distinct position: the 10 overrides fall on 8 positions
+(Lichen over Mining Expedition overrode in both runs; Lava Flows was
+overridden in both runs, by Trees and then by Import of Advanced GHG). Of
+the 8:
 
-| | plausible | noise: sampling | noise: SE collapse | rule-player blind spot |
-|---|---|---|---|---|
-| run 1 (4) | 1 | 1 | 2 | 0 |
-| run 2 (6) | 0 | 2 | 4 | 0 |
+| plausible | deterministic playouts (game-length artefacts) | marginal sampling gap | rule-player blind spot |
+|---|---|---|---|
+| 1 | 5 (2 replay-checked) | 2 | 0 |
 
-- SE collapse: from generation 9 the rule player buys no cards, so the 16
+These labels are judgments. Only two of the deterministic-playout
+overrides were replayed to see why the lines differed; the other three
+rest on SE alone. SE 0 means nothing in the playouts was random, not that
+the difference carries no signal; for example, Pass over a Greenery
+standard project with all parameters maxed is not obviously wrong. What the
+evidence supports is that the 2-SE rule is unreliable when playouts are
+near-deterministic, not that these overrides are wrong. The replays and
+checks are in `/tmp/tfmbot/diag/` (untracked).
+
+- Deterministic playouts: from generation 9 the rule player buys no cards, so the 16
   playouts of a move are nearly or exactly identical (SE 0.0–0.3 at 13 of
   16 positions in generations 9–10). Any butterfly difference, typically
   one line ending a generation earlier or later, then passes the 2-SE test.
@@ -302,11 +317,13 @@ Classification (10 overrides over both runs):
   +4.2 VP at 6.7 SE. Replaying it, Lichen's line ended at generation 11 in
   two of three playouts and Mining Expedition's at 12; the deterministic
   playouts made it recur in run 2.
-- Sampling noise: a 2–3 SE gap that does not replicate. Example: generation
+- Marginal sampling gap: a 2–3 SE gap that does not replicate. Example: generation
   4, Equatorial Magnetizer action vs Dust Seals. Run 1 had Dust Seals +5.4 VP
   better (1.6 SE, no override); run 2 had the Magnetizer +6.5 VP better
   (2.6 SE, override). With 32 playouts each, the two candidates came out
   equal, while the same move evaluated in both slots differed by 3.3–3.5 VP.
+  That same-move gap leaves a possible slot bias in `evaluate` unresolved,
+  so this and the Lava Flows position are sampling noise or slot bias.
 - Plausible: generation 5, 15 MC: Industrial Microbes (+1 energy and +1
   steel production, 12 MC) over the model's Asteroid standard project
   (14 MC, +1 TR), +8.8 VP at 3.0 SE. Production over an overpriced standard
@@ -327,10 +344,13 @@ Other findings:
   the order of two moves the model meant to make both; in 5 of the 10
   overrides the model's first choice was still affordable after the pick.
 
-Gate: most overrides are noise (9 of 10 over both runs), not plausible
-improvements and not blind spots. The early band (generations 4–8, 2/34
-and 2/33 against about 1 expected by chance) is close to chance; the late
-band's (2 and 4 against 0.4) are mostly SE collapse.
+Gate: of 8 distinct override positions, 1 is a plausible improvement, 5 are
+deterministic-playout overrides judged to be game-length artefacts (2
+replay-checked), 2 are marginal sampling gaps (possibly slot bias), and
+none is a blind spot. The early band (generations 4–8, 2/34 and 2/33
+against about 1 expected by chance) is close to chance. The late band's
+overrides (2 and 4 against 0.4) are mostly deterministic playouts, where
+the 2-SE rule is unreliable.
 
 ### Rule-player matches (2026-12-10)
 
