@@ -273,15 +273,18 @@ random action-menu save (generations 4–10) from each of 50 finished two-seat
 tournament games, cloned on the playout server; `SearchChooser.decide` with
 Haiku ranking and 16 playouts per candidate, nothing submitted. Every
 position was a "Take your first action" menu; "next action" menus were not
-sampled. The model ranked 2.2 candidates on average; no first choice failed
-to build; no search errors. 453 s, $0.03.
+sampled. The model ranked 2.2 candidates on average; no candidate failed
+to build in either run; no search errors. 453 s, $0.03.
 
 Run 1 (headline): 4 overrides out of 50 (8%), mean claimed gain +6.2 VP,
 median gap 4.9 SE. A same-seed rerun (same 50 positions; the model's first
 choice matched in only 39) gave 6 out of 48 (12%), mean +3.3 VP; only two
 override positions recurred. By band, run 1: 2/34 at generations 4–8 and
-2/16 at 9–10; run 2: 2/33 and 4/15. With two alternatives each tested at
-2 SE, chance alone gives about 5%.
+2/16 at 9–10; run 2: 2/33 and 4/15. Each position built 1.2 alternatives
+on average; at about 2.5% per alternative (one-sided 2 SE), chance alone
+predicts about 1 override at generations 4–8 and 0.4 at 9–10 per run. In
+run 2 the model ranked a single candidate at 2 positions, so nothing was
+evaluated there.
 
 Classification (10 overrides over both runs):
 
@@ -326,8 +329,8 @@ Other findings:
 
 Gate: most overrides are noise (9 of 10 over both runs), not plausible
 improvements and not blind spots. The early band (generations 4–8, 2/34
-and 2/33) is close to chance; the late band's overrides are mostly SE
-collapse.
+and 2/33 against about 1 expected by chance) is close to chance; the late
+band's (2 and 4 against 0.4) are mostly SE collapse.
 
 ### Rule-player matches (2026-12-10)
 
