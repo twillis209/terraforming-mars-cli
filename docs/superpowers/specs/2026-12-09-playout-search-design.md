@@ -362,10 +362,12 @@ top-level action 15% of the time, and `evaluate` uses common random numbers.
 `--exclude` flag is new. The rule-player tournaments were added after the
 first audit, and leaving their games out restores its game pool. Both runs
 drew exactly the first audit's 50 positions. Run 1 took 543 s and cost
-$0.033; the replicate took 536 s and cost $0.030. Each run skipped 3
-positions because the model ranked a single candidate, leaving 49
-evaluated. There were no errors and no unbuildable candidates, and every
-menu was "Take your first action".
+$0.033; the replicate took 536 s and cost $0.030. As in the first audit, a further 3
+positions were skipped because search did not run (the model ranked a
+single candidate), and these are not among the 50. Of the 50, 49 were
+evaluated in each run. The exception is g97accb240bcc#65, where the
+model ranked only Pass both times. There were no errors and no skipped
+candidates, and every menu was "Take your first action".
 
 | | first audit, run 1 | first audit, replicate | after fixes, run 1 | after fixes, replicate |
 |---|---|---|---|---|
@@ -375,8 +377,11 @@ menu was "Take your first action".
 | positions with every SE < 1, gens 4–8 / 9–10 | 6/34, 15/16 | 5/33, 13/15 | 0/34, 6/15 | 0/34, 4/15 |
 
 Overrides, run 1. All six had a candidate with SE below 1, so all six were
-replayed: 16 rule playouts per candidate, fresh seeds shared across
-candidates (`/tmp/tfmbot/task9/`).
+replayed with fresh seeds shared across candidates
+(`/tmp/tfmbot/task9/`). Each candidate got 16 rule playouts, except
+Pass/Greenery, which got 8. The replays use the rule player's own
+sub-choices, such as tile placement, where the audit used the model's.
+The award was the exception: Miner was forced to match the audit.
 
 1. g34cde27c6a42#52, gen 9: Fund Miner award over Convert 8 plants, +3.8 VP.
    **Plausible.** The player leads Miner 22 to 13 and the last award slot
@@ -386,23 +391,26 @@ candidates (`/tmp/tfmbot/task9/`).
 2. gc69ce243c50b#53, gen 10: Pass over Greenery standard project, all
    parameters maxed, +3.0 VP. **Rule-player blind spot.** In the greenery
    line, the mover's rule player then spends 8 heat (13 to 5), which lets
-   the opponent tie Thermalist for 5 VP. Greenery and then pass is better
-   by about 2 VP. Replay: +2.5 VP. This position also overrode in the first
+   the opponent tie Thermalist for 5 VP. The game log shows the mover's own
+   "Convert Heat" action right after the greenery; the server allows it at
+   maximum temperature. Greenery and then pass is better by about 2 VP. Replay: +2.5 VP. This position also overrode in the first
    audit's replicate, which labelled it a deterministic-playout artefact.
-3. gc32a780a6e68#54, gen 8: Trees over Lava Flows, +6.7 VP. **Plausible
-   but weak.** It changes only the order: both are affordable (42 MC) and
-   neither has a closing requirement, and in every replay both cards get
-   played. Trees has scored above Lava Flows in all four audit runs and the
-   replay (+7.5 VP), but a 7 VP difference from move order alone is not
-   credible. These playouts ended at generation 15.5; the real game ended
+3. gc32a780a6e68#54, gen 8: Trees over Lava Flows, +6.7 VP. **Order only, size unexplained; this is the swing position for the gate.**
+   Both are affordable (42 MC), and both cards get played in every replay.
+   Trees also gives 1 plant, which takes the player from 7 to 8 plants, so
+   a greenery could follow this generation. That is a reason a player
+   might give for Trees first, but it was not traced in the playouts.
+   Trees scored above Lava Flows in all four audit runs and the replay
+   (+7.5 VP, paired SE 3.9). A difference that large from move order alone
+   is not credible. These playouts ended at generation 15.5; the real game ended
    at 10.
 4. g91e0b9380b03#50, gen 8: Greenery standard project over Strip Mine,
    +4.4 VP. **Marginal sampling gap.** The mover can't afford both now, but
    Strip Mine gets played later in every Greenery replay. Replay: +1.3 VP;
    first audit: +0.6 VP.
 5. gd047149bfa93#31, gen 7: Cupola City over Convert 8 heat, +5.5 VP.
-   **Plausible.** Cupola City needs oxygen ≤ 9% (it is 7%), while the heat
-   keeps. In the heat line the rule player never plays Cupola City (0 of
+   **Plausible.** Cupola City needs oxygen of 9% or less (`tfm.py card`;
+   it is now 7%). The heat can wait. In the heat line the rule player never plays Cupola City (0 of
    16). The other runs agree: the replicate had +4.8 VP (not an override),
    the first audit's replicate +2.9, and the replay +3.3.
 6. g29ff69b53750#61, gen 9: City standard project over Greenery standard
@@ -411,16 +419,22 @@ candidates (`/tmp/tfmbot/task9/`).
    builds the city in the greenery line, so city VP was 11 vs 5. Replay:
    +3.0 VP.
 
-By distinct position: 6 positions. 4 plausible (one weak), 0
-deterministic-playout artefacts, 1 marginal sampling gap, 1 rule-player
-blind spot. All four plausible ones only change the order of two moves the
-model ranked as a plan. Their gains come from the rule player failing to
-make the model's second move afterwards (award, city, Cupola City), or
-have no clear cause (Trees). Only Cupola City changes what happens in the
-game for a reason a player would give. The replicate had no overrides at
+By distinct position, the 6 overrides are:
+
+| plausible | order only, size unexplained | marginal sampling gap | rule-player blind spot | deterministic artefact |
+|---|---|---|---|---|
+| 3 | 1 | 1 | 1 | 0 |
+
+The plausible count is 3 or 4, depending on whether Trees counts. All four
+change only the order of two moves the model ranked as a plan. In three of
+them (award, city, Cupola City), the gain comes from the rule player not
+making the model's second move. Cupola City is the only one where a player
+would give the reason: a requirement window closing. The replicate had no overrides at
 all. None of the first audit's 8 override positions overrode again except
 Trees and Pass. Lichen/Mining Expedition, UNMI/plants, Magnetizer/Dust
 Seals and Aquifer/Greenery now come out within 1–2 VP with SE 0.9–4.5.
+Industrial Microbes still beats Asteroid by 8–12 VP, but the model no
+longer ranks Asteroid first.
 
 Gaps where search did not override. For each evaluated position, the best
 alternative's mean minus the first choice's mean:
@@ -437,10 +451,12 @@ test does the work: SEs are now 1–4.5 at generations 4–8, so an override
 there needs about 4–11 VP. In the replicate, six gaps of 3–8 VP were
 blocked by 2 SE. Examples are Cupola City +4.8 (needed 5.2), Industrial
 Microbes over the Magnetizer +7.8 (needed 11.4), and Pass over Convert 8
-plants at generation 5 +5.4 (needed 7.1; +4.7 in run 1). SE_diff is the
-unpaired `sqrt(se0² + se1²)`, which ignores the correlation from common
-random numbers, so it overstates the noise. At 16 playouts, search is
-nearly a no-op: 6 and 0 overrides out of 49.
+plants at generation 5 +5.4 (needed 7.1; +4.7 in run 1). On the replays' shared seeds, the paired SE of per-seed differences was
+about the same as the unpaired `sqrt(se0² + se1²)`: 3.9 vs 3.7, 2.5 vs
+2.4, 2.0 vs 1.8 and 0.8 vs 0.9. Playouts diverge enough that common
+random numbers add little correlation. The limit is 16 playouts, not the
+formula. With 16 playouts, search is nearly a no-op: 6 and 0 overrides
+out of 49.
 
 Playouts still run long. In the replays, gen-7 and gen-8 positions ended
 at generations 13.3–15.6; the real games ended at 9–10.
