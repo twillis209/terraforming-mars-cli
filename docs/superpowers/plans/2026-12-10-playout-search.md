@@ -362,3 +362,76 @@ clear gap. Then measure it in gated steps.
   - the mean claimed gain;
   - search seconds per game.
 - [ ] **Step 5: Commit.** `git commit -m "Record playout search tournament results"`
+
+---
+
+## Addendum (2026-12-10): fixes after gate 2
+
+Gate 2 stopped the plan before Task 7. The override audit found the 2-SE rule
+fires on near-deterministic late-game playouts (standard error about 0), plus
+two marginal gaps and an unresolved possible slot bias in `evaluate`. The user
+chose to fix these and repeat the audit before any tournament. Tasks 8–9 run
+before Task 7; Task 7 runs only if Task 9's gate passes.
+
+### Task 8: Override rule floor, common random numbers, slot-bias check
+
+**Files:**
+- Modify: `bot/sim.py` (`evaluate`)
+- Modify: `bot/search.py` (override rule)
+- Modify: `tfmbot.py` (`--min-gap`)
+- Modify: `bot/audit.py` (`--min-gap` is passed through)
+- Modify: `CLAUDE.md` (one line)
+
+**Interfaces:**
+- `evaluate(...)` uses common random numbers: replicate k of every response
+  uses the same seed, so the rule players make the same random choices and
+  differences between responses are not inflated by independent noise. The
+  signature is unchanged.
+- Override rule: an override needs a gap of at least
+  `max(2 × sqrt(se_first² + se_other²), min_gap)`. `min_gap` defaults to 3.0 VP
+  (`--min-gap`). `SearchChooser(inner, playouts, from_gen, k=3, min_gap=3.0)`.
+  NaN and count-0 handling are unchanged.
+- The log records `min_gap`.
+
+- [ ] **Step 1: Slot-bias smoke** `/tmp/tfmbot/slot_smoke.py` (free).
+  - For 5 saved positions (generations 5–9), evaluate the same response in two
+    slots, `[r, r]`, with n=60.
+  - Report the per-position gap and the pooled mean gap with its standard
+    error.
+  - Run it before changing `evaluate` (expected: it shows whether the earlier
+    3.3–3.5 VP gap recurs), and again after common random numbers (expected:
+    the gap is exactly 0 for identical responses with identical seeds, or the
+    smoke explains why not).
+  - If before-CRN shows a pooled gap more than 3 standard errors from 0,
+    find and fix the cause; record it in the report.
+- [ ] **Step 2: Implement** common random numbers in `evaluate`, and the
+  override floor in `search.py`, `tfmbot.py` and `audit.py`.
+- [ ] **Step 3: Override smoke.** Feed `SearchChooser`'s override function
+  synthetic results:
+  - (mean, se) pairs with se = 0 and a gap of 1 VP: expected no override;
+  - a gap of 4 VP: expected override;
+  - se = 2 with a gap of 4: expected no override (2 × sqrt(8) ≈ 5.7).
+- [ ] **Step 4: Run** `/tmp/tfmbot/sim_smoke.py` and
+  `/tmp/tfmbot/all_smoke.sh`. Expected: `SIM OK` and `ALL OK`.
+- [ ] **Step 5: Commit.**
+  `git commit -m "Search: override floor, common random numbers in evaluate"`
+
+### Task 9: Repeat the override audit (gate 2 again)
+
+**Files:**
+- Modify: the spec's Results section (a new "Override audit, after fixes"
+  subsection; earlier results stay)
+
+- [ ] **Step 1: Run** `.venv/bin/python -m bot.audit --positions 50 --max-cost 1`
+  with the same seed as the first audit, and record the output to
+  `/tmp/tfmbot/audit2.txt`. Run the replicate the same way the first audit did.
+- [ ] **Step 2: Classify** every override by distinct position, as the
+  corrected first audit did. Replay-check every override whose standard error
+  is below 1, not just a sample.
+- [ ] **Step 3: Record** the counts, override rate, mean claimed gain and every
+  override (one line each) in the spec, beside the first audit's numbers.
+- [ ] **Step 4: Gate.** If most distinct override positions are plausible, or
+  there are no overrides, continue to Task 7. Otherwise stop and report. If
+  there are no overrides at all, also stop and report: search would be a
+  no-op, and the tournament would measure nothing.
+- [ ] **Step 5: Commit.** `git commit -m "Record override audit after fixes"`
