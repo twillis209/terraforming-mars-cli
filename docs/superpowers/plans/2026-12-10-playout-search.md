@@ -376,7 +376,8 @@ before Task 7; Task 7 runs only if Task 9's gate passes.
 ### Task 8: Override rule floor, common random numbers, slot-bias check
 
 **Files:**
-- Modify: `bot/sim.py` (`evaluate`)
+- Modify: `bot/sim.py` (`evaluate`, playout rule-player epsilon)
+- Modify: `bot/rules.py` (`epsilon`)
 - Modify: `bot/search.py` (override rule)
 - Modify: `tfmbot.py` (`--min-gap`)
 - Modify: `bot/audit.py` (`--min-gap` is passed through)
@@ -392,6 +393,13 @@ before Task 7; Task 7 runs only if Task 9's gate passes.
   (`--min-gap`). `SearchChooser(inner, playouts, from_gen, k=3, min_gap=3.0)`.
   NaN and count-0 handling are unchanged.
 - The log records `min_gap`.
+- Stochastic playouts: `RuleChooser(seed, epsilon=0.0)`. With probability
+  `epsilon`, at the top-level action menu, it picks uniformly among the legal
+  options other than Undo and Sell patents instead of its rule. Playouts
+  (`bot/sim.py`) use `epsilon=0.15`. `--chooser rule` seats keep 0. This
+  gives late-game playouts a real spread, so a deterministic game-length
+  artefact no longer looks certain. The audit's deterministic overrides had
+  gaps of 1.2–6.6 VP, so the 3 VP floor alone would not remove them all.
 
 - [ ] **Step 1: Slot-bias smoke** `/tmp/tfmbot/slot_smoke.py` (free).
   - For 5 saved positions (generations 5–9), evaluate the same response in two
@@ -404,17 +412,24 @@ before Task 7; Task 7 runs only if Task 9's gate passes.
     smoke explains why not).
   - If before-CRN shows a pooled gap more than 3 standard errors from 0,
     find and fix the cause; record it in the report.
-- [ ] **Step 2: Implement** common random numbers in `evaluate`, and the
-  override floor in `search.py`, `tfmbot.py` and `audit.py`.
+- [ ] **Step 2: Implement** common random numbers in `evaluate`, playout
+  epsilon, and the override floor in `search.py`, `tfmbot.py` and `audit.py`.
+  Check with the Task 6 deterministic position `g4ebe48e09c95` save 59
+  (generation 9): with epsilon 0.15 the playout standard error at n=16 is
+  above 0.5 for both of its candidates.
 - [ ] **Step 3: Override smoke.** Feed `SearchChooser`'s override function
   synthetic results:
   - (mean, se) pairs with se = 0 and a gap of 1 VP: expected no override;
   - a gap of 4 VP: expected override;
   - se = 2 with a gap of 4: expected no override (2 × sqrt(8) ≈ 5.7).
-- [ ] **Step 4: Run** `/tmp/tfmbot/sim_smoke.py` and
+- [ ] **Step 4: Rerun calibration** briefly to confirm epsilon did not break
+  prediction: `python -m bot.calibrate --games 20 --per-game 4`. Expected:
+  the correlation from generation 6 on stays at or above 0.6. Record it in the
+  report, not the spec.
+- [ ] **Step 5: Run** `/tmp/tfmbot/sim_smoke.py` and
   `/tmp/tfmbot/all_smoke.sh`. Expected: `SIM OK` and `ALL OK`.
-- [ ] **Step 5: Commit.**
-  `git commit -m "Search: override floor, common random numbers in evaluate"`
+- [ ] **Step 6: Commit.**
+  `git commit -m "Search: override floor, stochastic playouts, common random numbers"`
 
 ### Task 9: Repeat the override audit (gate 2 again)
 
