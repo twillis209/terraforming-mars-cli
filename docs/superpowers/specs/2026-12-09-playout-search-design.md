@@ -384,10 +384,15 @@ sub-choices, such as tile placement, where the audit used the model's.
 The award was the exception: Miner was forced to match the audit.
 
 1. g34cde27c6a42#52, gen 9: Fund Miner award over Convert 8 plants, +3.8 VP.
-   **Plausible.** The player leads Miner 22 to 13 and the last award slot
-   is open. The plants stay usable, so funding first is a fine order for
-   two moves the model planned. Replay: +1.8 VP. The gain is mostly the
-   rule player not funding the award afterwards.
+   **Reasonable move; the gain comes from the rule player's omission.** The
+   player leads Miner 22 to 13 and the last award slot is open. The plants
+   stay usable, so funding first is a fine order for two moves the model
+   planned. Replay: +1.8 VP, below the floor. The gain is mostly the rule
+   player not funding the award afterwards. A second rule-player blind
+   spot sits underneath: left to choose the award itself, the rule player
+   funds Banker, which it trails 3 to 14. That line replays 8.2 VP below
+   converting plants. The search did not hit this, because the model picks
+   the award there.
 2. gc69ce243c50b#53, gen 10: Pass over Greenery standard project, all
    parameters maxed, +3.0 VP. **Rule-player blind spot.** In the greenery
    line, the mover's rule player then spends 8 heat (13 to 5), which lets
@@ -409,28 +414,38 @@ The award was the exception: Miner was forced to match the audit.
    Strip Mine gets played later in every Greenery replay. Replay: +1.3 VP;
    first audit: +0.6 VP.
 5. gd047149bfa93#31, gen 7: Cupola City over Convert 8 heat, +5.5 VP.
-   **Plausible.** Cupola City needs oxygen of 9% or less (`tfm.py card`;
+   **Reasonable move; the gain is real.** Cupola City needs oxygen of 9% or less (`tfm.py card`;
    it is now 7%). The heat can wait. In the heat line the rule player never plays Cupola City (0 of
    16). The other runs agree: the replicate had +4.8 VP (not an override),
-   the first audit's replicate +2.9, and the replay +3.3.
+   the first audit's replicate +2.9, and the replay +3.3. Part of the
+   gain is still the rule player's omission: Cupola City stays playable
+   next turn. But the closing window makes playing it first a real
+   improvement.
 6. g29ff69b53750#61, gen 9: City standard project over Greenery standard
-   project, +3.9 VP. **Plausible.** Both are affordable (54 MC), and a city
+   project, +3.9 VP. **Reasonable move; the gain comes from the rule
+   player's omission.** Both are affordable (54 MC), and a city
    first lets the planned greenery go next to it. The rule player never
    builds the city in the greenery line, so city VP was 11 vs 5. Replay:
    +3.0 VP.
 
 By distinct position, the 6 overrides are:
 
-| plausible | order only, size unexplained | marginal sampling gap | rule-player blind spot | deterministic artefact |
-|---|---|---|---|---|
-| 3 | 1 | 1 | 1 | 0 |
+| reasonable move, gain real | reasonable move, gain from the rule player's omission | order only, size unexplained | marginal sampling gap | rule-player blind spot | deterministic artefact |
+|---|---|---|---|---|---|
+| 1 (Cupola City) | 2 (Miner award, City) | 1 (Trees) | 1 (Strip Mine) | 1 (Pass) | 0 |
 
-The plausible count is 3 or 4, depending on whether Trees counts. All four
-change only the order of two moves the model ranked as a plan. In three of
-them (award, city, Cupola City), the gain comes from the rule player not
-making the model's second move. Cupola City is the only one where a player
-would give the reason: a requirement window closing. The replicate had no overrides at
-all. None of the first audit's 8 override positions overrode again except
+All four of the reasonable or order-only overrides only change the order
+of two moves the model ranked as a plan.
+
+Gate arithmetic, by distinct position:
+- Counting only overrides whose gain is real, 1 of 6 is plausible.
+- Counting every move a reasonable player would accept, 3 of 6 are
+  plausible. That is not a majority.
+- A majority (4 of 6) needs Trees/Lava Flows, whose size this section
+  calls not credible.
+
+The replicate had no overrides at all (0 of 49). The brief's "no
+overrides: stop" condition is met for that run. None of the first audit's 8 override positions overrode again except
 Trees and Pass. Lichen/Mining Expedition, UNMI/plants, Magnetizer/Dust
 Seals and Aquifer/Greenery now come out within 1–2 VP with SE 0.9–4.5.
 Industrial Microbes still beats Asteroid by 8–12 VP, but the model no
