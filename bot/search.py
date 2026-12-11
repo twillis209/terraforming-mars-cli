@@ -5,7 +5,8 @@ At "Take your first/next action" (from --search-from-gen on), the model ranks up
 to K candidate actions; each is built into a complete server response, played
 out N times on the playout server (bot/sim.py), and the model's first choice is
 replaced only when another candidate beats it by two standard errors of the
-difference. Any search failure falls back to the model's first choice.
+difference and by at least min_gap VP (default 3). Any search failure falls
+back to the model's first choice.
 """
 import math
 import time
@@ -99,9 +100,14 @@ def _num(x):
     return None if x is None or not math.isfinite(x) else round(x, 3)
 
 
-def override(results: list[tuple[float, float, int]]) -> int:
+MIN_GAP = 3.0  # VP; near-deterministic playouts make tiny gaps pass the SE test
+
+
+def override(results: list[tuple[float, float, int]], min_gap: float = MIN_GAP) -> int:
     """Index to submit: 0 (the model's first choice) unless another candidate's mean
-    beats it by at least 2 * sqrt(se_first^2 + se_other^2); then the best such."""
+    beats it by at least max(2 * sqrt(se_first^2 + se_other^2), min_gap); then the
+    best such. Under common random numbers the SE term ignores the positive
+    correlation between candidates, so it overstates the difference's SE."""
     m0, s0, c0 = results[0]
     if not c0 or math.isnan(m0):
         return 0
@@ -110,7 +116,8 @@ def override(results: list[tuple[float, float, int]]) -> int:
         if not c or math.isnan(m):
             continue
         gap = m - m0
-        if gap > 0 and gap >= 2 * math.sqrt(s0 ** 2 + s ** 2) and m > results[best][0]:
+        if gap > 0 and gap >= max(2 * math.sqrt(s0 ** 2 + s ** 2), min_gap) \
+                and m > results[best][0]:
             best = j
     return best
 
@@ -118,8 +125,10 @@ def override(results: list[tuple[float, float, int]]) -> int:
 class SearchChooser:
     """Wraps the model chooser; `decide` handles the action menu, `choose` the rest."""
 
-    def __init__(self, inner, playouts: int, from_gen: int, k: int = 3):
+    def __init__(self, inner, playouts: int, from_gen: int, k: int = 3,
+                 min_gap: float = MIN_GAP):
         self.inner, self.playouts, self.from_gen, self.k = inner, playouts, from_gen, k
+        self.min_gap = min_gap
         self.player: dict = {}
         self.last_search: dict = {}
 
@@ -158,6 +167,7 @@ class SearchChooser:
         log = self.last_search = {"candidates": [c[0] for c in cands], "ranked": [], "order": [],
                                   "means": [], "ses": [], "counts": [], "failed": [],
                                   "pick": None, "overrode": False, "playouts": self.playouts,
+                                  "min_gap": self.min_gap,
                                   "seconds": 0.0, "error": None}
         q = Question("rank", tfm.title_of(wf), [c[0] for c in cands], 1, min(self.k, len(cands)),
                      "strong", context, [d for _, d in expanded])
@@ -199,7 +209,7 @@ class SearchChooser:
                 log["ses"] = [_num(s) for _, s, _ in results]
                 log["counts"] = [c for _, _, c in results]
                 log["failed"] = list(sim.LAST_EVAL.get("failed") or [])
-                pick = override(results)
+                pick = override(results, self.min_gap)
             except Exception as e:  # any sim failure: keep the model's first choice
                 log["error"] = f"{type(e).__name__}: {e}"
             finally:

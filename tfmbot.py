@@ -73,6 +73,9 @@ def parse_args(argv=None):
                     help="playouts per candidate with --search (0: rank only)")
     ap.add_argument("--search-from-gen", type=int, default=4,
                     help="first generation searched with --search")
+    ap.add_argument("--min-gap", type=float, default=3.0,
+                    help="VP a candidate must beat the model's pick by, besides 2 SE, "
+                         "for --search to override it")
     return ap.parse_args(argv)
 
 
@@ -103,7 +106,8 @@ def make_search_chooser(args, prior_spend=0.0):
     if not args.search:
         return chooser
     from bot.search import SearchChooser
-    return SearchChooser(chooser, args.playouts, args.search_from_gen)
+    return SearchChooser(chooser, args.playouts, args.search_from_gen,
+                         min_gap=args.min_gap)
 
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}

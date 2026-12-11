@@ -82,6 +82,8 @@ def main(argv=None) -> int:
     ap.add_argument("--playouts", type=int, default=16)
     ap.add_argument("--max-cost", type=float, default=1.0, help="USD; stop when reached")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--min-gap", type=float, default=3.0,
+                    help="VP floor for an override, besides 2 SE (SearchChooser min_gap)")
     ap.add_argument("--out", help="also write one JSON line per position here")
     args = ap.parse_args(argv)
 
@@ -95,7 +97,7 @@ def main(argv=None) -> int:
     sim.snapshot = partial(sim.snapshot, db=sim.PLAYOUT_DB)
 
     llm = LLMChooser(HAIKU, HAIKU, args.max_cost)
-    search = SearchChooser(llm, args.playouts, from_gen=4)
+    search = SearchChooser(llm, args.playouts, from_gen=4, min_gap=args.min_gap)
     rng = random.Random(args.seed)
     games = finished_games()
     rng.shuffle(games)
@@ -166,7 +168,8 @@ def main(argv=None) -> int:
           + (f", median gap {median(gap_se(s) for s in overrides):.1f} SE" if overrides else ""))
     menus = sorted({r["menu"] for r in rows})
     print(f"menus: {', '.join(menus)}")
-    print(f"spend ${llm.spent:.3f}, {time.monotonic() - t0:.0f} s, playouts {args.playouts}")
+    print(f"spend ${llm.spent:.3f}, {time.monotonic() - t0:.0f} s, playouts {args.playouts}, "
+          f"min gap {args.min_gap} VP")
     return 0
 
 

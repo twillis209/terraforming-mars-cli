@@ -26,8 +26,14 @@ def card_cost(label: str) -> int:
 
 
 class RuleChooser:
-    def __init__(self, seed: int | None = None):
+    """`epsilon`: chance, at the top-level action menu ("Take your ... action"), of
+    a uniform pick among the options other than Undo and Sell patents instead of
+    the rule. Playouts use it so late-game lines keep a real spread; 0 (the
+    default, and `--chooser rule`) draws no extra random numbers."""
+
+    def __init__(self, seed: int | None = None, epsilon: float = 0.0):
         self.rng = random.Random(seed)
+        self.epsilon = epsilon
         self.gen: int = 1
         self.color: str | None = None
 
@@ -82,6 +88,12 @@ class RuleChooser:
             return next((i for i, l in enumerate(labels) if l.startswith(prefix)), None)
 
         if q.kind == "or" and title.startswith(TOP_TITLES):
+            if self.epsilon and title.startswith("Take your") \
+                    and self.rng.random() < self.epsilon:
+                legal = [i for i, l in enumerate(labels)
+                         if not l.startswith(("Undo", "Sell patents"))]
+                if legal:
+                    return self._pick(self.rng.choice(legal))
             return self._top_menu(labels, find)
         if q.kind == "projectCard" and title.startswith("Standard projects"):
             for s in SP_ORDER:

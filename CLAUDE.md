@@ -135,7 +135,9 @@ the public one.
 - `--search` (localhost only): at the action menu from `--search-from-gen G`
   (default 4) the strong model ranks up to 3 candidate actions, `--playouts N`
   (default 16; 0 = rank only, no simulation) rule playouts each judge them on the
-  playout server, and search overrides the model's first choice only on a 2-SE gap.
+  playout server, and search overrides the model's first choice only on a gap of
+  2 SE and at least `--min-gap` VP (default 3). Playout rule players take a random
+  action 15% of the time; replicate k of every candidate shares one seed.
   Needs the playout server up and the game created with `--set undoOption=true`
   (it exits 1 otherwise). Log `ranked` is the model's order, `order` what was built.
   Failures fall back to the model's pick. Log field `search`. Code: `bot/search.py`.

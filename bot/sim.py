@@ -40,6 +40,7 @@ RECENT_SAVES = 20000  # how far back game_id_of searches the saves of a cloned g
 CLEANUP_TABLES = ("games", "participants", "game_results", "completed_game")
 MAX_FAILS = 200  # consecutive failed submits before a playout counts as stuck
 MAX_IDLE = 200   # consecutive polls with no seat to move before it counts as stuck
+EPSILON = 0.15   # rule players' chance of a random top-level action (RuleChooser)
 
 # Ids of every clone this process (and its workers) created; hand them to cleanup().
 CLONES: set[str] = set()
@@ -191,7 +192,7 @@ def _view(pid: str) -> dict:
 def _play(seats: list[str], mover: int, response: dict | None, seed: int,
           max_steps: int) -> int | None:
     rng = random.Random(seed)
-    choosers = {pid: RuleChooser(rng.randrange(1 << 30)) for pid in seats}
+    choosers = {pid: RuleChooser(rng.randrange(1 << 30), EPSILON) for pid in seats}
     views = {pid: _view(pid) for pid in seats}
     if response is not None:
         pid = seats[mover]
@@ -283,11 +284,16 @@ def evaluate(snap_id: str, mover: int, responses: list[dict | None], n: int,
 
     Workers pull jobs one at a time from a single round-robin list (response
     inner), so a cut-off, a slow worker or a crashed one costs every response
-    about equally. Raises SimError if the playout server is down, no worker
+    about equally. Common random numbers: replicate k of every response uses the
+    same seed, so the rule players make the same random choices (the clone keeps
+    the save's server rng) until the lines diverge, and response differences
+    carry less independent noise.
+    Raises SimError if the playout server is down, no worker
     returns anything, or every playout failed with an error."""
     if not _server_up():
         raise SimError(f"playout server not reachable at {PLAYOUT_URL}")
-    jobs = [(i, random.randrange(1 << 30)) for _ in range(n) for i in range(len(responses))]
+    seeds = [random.randrange(1 << 30) for _ in range(n)]
+    jobs = [(i, seed) for seed in seeds for i in range(len(responses))]
     attempted = [0] * len(responses)
     failed = [0] * len(responses)
     errors: list[str] = []
