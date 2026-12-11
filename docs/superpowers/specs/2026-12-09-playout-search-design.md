@@ -265,3 +265,79 @@ margin at 0.41 / 0.34 / 0.26 (bands 4–5 / 6–7 / 8–10), 0.29 from generatio
 sample is nearer 60 games than 240 positions. One large late miss checked by
 hand (generation 10, predicted +4, actual −6) was the real opponent funding
 two awards after the save, which rule players never do.
+
+### Override audit (2026-12-10)
+
+`.venv/bin/python -m bot.audit --positions 50 --max-cost 1` (seed 0): one
+random action-menu save (generations 4–10) from each of 50 finished two-seat
+tournament games, cloned on the playout server; `SearchChooser.decide` with
+Haiku ranking and 16 playouts per candidate, nothing submitted. Every
+position was a "Take your first action" menu; "next action" menus were not
+sampled. The model ranked 2.2 candidates on average; no first choice failed
+to build; no search errors. 453 s, $0.03.
+
+Run 1 (headline): 4 overrides out of 50 (8%), mean claimed gain +6.2 VP,
+median gap 4.9 SE. A same-seed rerun (same 50 positions; the model's first
+choice matched in only 39) gave 6 out of 48 (12%), mean +3.3 VP; only two
+override positions recurred. By band, run 1: 2/34 at generations 4–8 and
+2/16 at 9–10; run 2: 2/33 and 4/15. With two alternatives each tested at
+2 SE, chance alone gives about 5%.
+
+Classification (10 overrides over both runs):
+
+| | plausible | noise: sampling | noise: SE collapse | rule-player blind spot |
+|---|---|---|---|---|
+| run 1 (4) | 1 | 1 | 2 | 0 |
+| run 2 (6) | 0 | 2 | 4 | 0 |
+
+- SE collapse: from generation 9 the rule player buys no cards, so the 16
+  playouts of a move are nearly or exactly identical (SE 0.0–0.3 at 13 of
+  16 positions in generations 9–10). Any butterfly difference, typically
+  one line ending a generation earlier or later, then passes the 2-SE test.
+  Example: generation 9, Helion, 12 MC: Adapted Lichen (+1 plant production)
+  over the model's Mining Expedition (+1 TR, 2 steel, −2 opponent plants),
+  +4.2 VP at 6.7 SE. Replaying it, Lichen's line ended at generation 11 in
+  two of three playouts and Mining Expedition's at 12; the deterministic
+  playouts made it recur in run 2.
+- Sampling noise: a 2–3 SE gap that does not replicate. Example: generation
+  4, Equatorial Magnetizer action vs Dust Seals. Run 1 had Dust Seals +5.4 VP
+  better (1.6 SE, no override); run 2 had the Magnetizer +6.5 VP better
+  (2.6 SE, override). With 32 playouts each, the two candidates came out
+  equal, while the same move evaluated in both slots differed by 3.3–3.5 VP.
+- Plausible: generation 5, 15 MC: Industrial Microbes (+1 energy and +1
+  steel production, 12 MC) over the model's Asteroid standard project
+  (14 MC, +1 TR), +8.8 VP at 3.0 SE. Production over an overpriced standard
+  project at generation 5 is sound, though the claimed size is not.
+
+No blind-spot overrides: awards were ranked first at 4 positions (3 in run
+2) and never overridden, and the award line scored at least as well as the
+alternatives each time, unlike the prediction under Risks (a forced award
+is funded in the playout, and the rule-playing opponent never contests it).
+
+Other findings:
+- Playouts run long. At 17 audited positions, unforced rule playouts ended
+  at generation 12.5 on average; the real games ended at 10.1. Hypothesis
+  (not tested): production is overvalued against immediate TR. Five of the
+  ten overrides (three positions) picked a production card over a TR move.
+- The model ranks a plan, not alternatives. In 9 of 50 reasons (7 in run 2)
+  the second candidate is a "follow-up" to the first. Search then compares
+  the order of two moves the model meant to make both; in 5 of the 10
+  overrides the model's first choice was still affordable after the pick.
+
+Gate: most overrides are noise (9 of 10 over both runs), not plausible
+improvements and not blind spots. The early band (generations 4–8, 2/34
+and 2/33) is close to chance; the late band's overrides are mostly SE
+collapse.
+
+### Rule-player matches (2026-12-10)
+
+`tournament.py --a rule --b random --deals 5 --parallel 8 --max-cost 0.1
+--seat-cost 0.01`: rule won all 10 games, VP difference +56.4 per game
+(95% interval +36.9 to +75.9), no failed games, $0.
+
+`tournament.py --a rule --b haiku-only --deals 15 --seat-cost 0.2
+--max-cost 3 --parallel 8`: Haiku won 22 of 30 games and 11 of 15 pairs;
+VP difference (rule − Haiku) −5.1 per game (95% interval −9.7 to −0.4),
+no failed games, $1.16. The free rule player is close to Haiku: Haiku
+funds 1.7 awards a game and the rule player none; the rule player places
+more greeneries (9.5 vs 7.0).
