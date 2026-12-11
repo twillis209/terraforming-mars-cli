@@ -84,6 +84,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--min-gap", type=float, default=3.0,
                     help="VP floor for an override, besides 2 SE (SearchChooser min_gap)")
+    ap.add_argument("--exclude", action="append", default=[], metavar="TOURNAMENT",
+                    help="leave out games from tournaments/TOURNAMENT (repeatable); "
+                         "use to sample the same positions as an audit run before it existed")
     ap.add_argument("--out", help="also write one JSON line per position here")
     args = ap.parse_args(argv)
 
@@ -100,6 +103,10 @@ def main(argv=None) -> int:
     search = SearchChooser(llm, args.playouts, from_gen=4, min_gap=args.min_gap)
     rng = random.Random(args.seed)
     games = finished_games()
+    for name in args.exclude:
+        with open(sim.ROOT / "tournaments" / name / "results.jsonl") as f:
+            drop = {json.loads(line)["game_id"] for line in f if line.strip()}
+        games = [g for g in games if g["game_id"] not in drop]
     rng.shuffle(games)
     con = sim._read(sim.MAIN_DB)
     out = open(args.out, "w") if args.out else None
