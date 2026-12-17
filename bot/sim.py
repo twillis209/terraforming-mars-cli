@@ -190,9 +190,9 @@ def _view(pid: str) -> dict:
 
 
 def _play(seats: list[str], mover: int, response: dict | None, seed: int,
-          max_steps: int) -> int | None:
+          max_steps: int, epsilon: float = EPSILON) -> int | None:
     rng = random.Random(seed)
-    choosers = {pid: RuleChooser(rng.randrange(1 << 30), EPSILON) for pid in seats}
+    choosers = {pid: RuleChooser(rng.randrange(1 << 30), epsilon) for pid in seats}
     views = {pid: _view(pid) for pid in seats}
     if response is not None:
         pid = seats[mover]
@@ -243,17 +243,18 @@ def _play(seats: list[str], mover: int, response: dict | None, seed: int,
 
 
 def playout(snap_id: str, mover: int, response: dict | None, seed: int,
-            max_steps: int = 4000, on_clone=None) -> int | None:
+            max_steps: int = 4000, on_clone=None, epsilon: float = EPSILON) -> int | None:
     """Clone the snapshot, submit `response` as seat `mover` (None: no forced move),
     let rule players finish, and return the mover's VP minus the opponent's.
     None on a rejected first response, a stuck game or the step limit.
-    `on_clone(id)` is called as soon as the clone exists."""
+    `on_clone(id)` is called as soon as the clone exists. `epsilon`: the rule
+    players' chance of a random top-level action."""
     game_id, seats = clone(snap_id)
     if on_clone:
         on_clone(game_id)
     with _on_playout_server():
         try:
-            return _play(seats, mover, response, seed, max_steps)
+            return _play(seats, mover, response, seed, max_steps, epsilon)
         except SystemExit:  # tfm helpers exit on unreachable server or bad replies
             return None
 
@@ -276,7 +277,8 @@ def _server_up() -> bool:
 
 
 def evaluate(snap_id: str, mover: int, responses: list[dict | None], n: int,
-             workers: int = 8, time_limit: float = 120.0) -> list[tuple[float, float, int]]:
+             workers: int = 8, time_limit: float = 120.0,
+             epsilon: float = EPSILON) -> list[tuple[float, float, int]]:
     """(mean, standard error, count) of `n` playouts per response, spread over
     `workers` subprocesses. After `time_limit` seconds the workers are killed and
     whatever has returned is used. Clone ids land in CLONES; attempted and failed
@@ -298,15 +300,18 @@ def evaluate(snap_id: str, mover: int, responses: list[dict | None], n: int,
     failed = [0] * len(responses)
     errors: list[str] = []
     margins: list[list[float]] = [[] for _ in responses]
+    by_seed: list[dict[int, float]] = [{} for _ in responses]  # for paired comparisons
     log = tempfile.NamedTemporaryFile("w+", prefix="tfm-playout-", suffix=".log", delete=False)
     LAST_EVAL.clear()
-    LAST_EVAL.update(attempted=attempted, failed=failed, errors=errors, stderr=log.name)
+    LAST_EVAL.update(attempted=attempted, failed=failed, errors=errors, stderr=log.name,
+                     by_seed=by_seed)
     if not jobs:
         return []
     env = {**os.environ, "TFM_BASE_URL": PLAYOUT_URL}
     events: queue.Queue = queue.Queue()  # (worker, line), line None at EOF
     procs, in_flight = [], {}
-    header = json.dumps({"snap_id": snap_id, "mover": mover, "responses": responses})
+    header = json.dumps({"snap_id": snap_id, "mover": mover, "responses": responses,
+                         "epsilon": epsilon})
 
     def send(w: int) -> None:
         """Give worker w the next job, or close its stdin when none are left."""
@@ -367,6 +372,8 @@ def evaluate(snap_id: str, mover: int, responses: list[dict | None], n: int,
                 errors.append(msg["error"])
         else:
             margins[i].append(msg["margin"])
+            if msg.get("seed") is not None:
+                by_seed[i][msg["seed"]] = msg["margin"]
         send(w)
     for p in procs:
         if p.poll() is None:

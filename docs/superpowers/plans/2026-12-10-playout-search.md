@@ -450,3 +450,46 @@ before Task 7; Task 7 runs only if Task 9's gate passes.
   there are no overrides at all, also stop and report: search would be a
   no-op, and the tournament would measure nothing.
 - [ ] **Step 5: Commit.** `git commit -m "Record override audit after fixes"`
+
+## Addendum 2 (2026-12-10): rule+search
+
+**Spec:** `docs/superpowers/specs/2026-12-10-rule-search-design.md`. The
+Global Constraints above still bind (no test files; smokes in `/tmp/tfmbot/`;
+nothing writes the main DB from playouts; main server untouched).
+
+### Task 10: `propose="all"` and `select="best"`
+
+**Files:** modify `bot/search.py`, `tfmbot.py`, `tournament-configs.json`, `CLAUDE.md`.
+
+**Interfaces:**
+- Produces: `SearchChooser(inner, playouts, from_gen, k=3, min_gap=3.0,
+  propose="rank", select="override", max_candidates=0)`;
+  `best(results: list[tuple[float, float, int]]) -> int`.
+- Consumes: `candidates`, `forced_response`, `override`, `sim.evaluate` (unchanged).
+
+- [ ] Smoke first (`/tmp/tfmbot/best_smoke.py`): `best([(1,1,4),(3,1,4),(3,1,4)]) == 1`;
+  `best([(2,0,4),(2,0,4)]) == 0`; `best([(nan,nan,0),(-5,1,4)]) == 1`;
+  `best([(nan,nan,0)]) == 0`. Run it; expect ImportError.
+- [ ] Add `best` and the three constructor parameters. In `decide`, with
+  `propose="all"`: resolve the menu with the inner chooser, map the response
+  to its candidate (same option index and card name), put it first, append
+  the rest in menu order, apply `max_candidates`. Skip the ranking question.
+  Log `propose` and `select`; the rank row has model `search`, cost 0.
+- [ ] `tfmbot.py`: `--search-propose`, `--search-select`, `--max-candidates`;
+  defaults depend on `--chooser` as the spec says.
+- [ ] Configs `rule-search`, `rule-search-override`; one `CLAUDE.md` bullet.
+- [ ] Run the smoke (expect all pass) and `/tmp/tfmbot/all_smoke.sh` (existing
+  LLM-path smokes still pass).
+
+### Task 11: Timing game
+
+- [ ] `tournament.py --a rule-search --b rule --deals 1 --set undoOption=true` with the
+  playout server up. Record: wall time per game, searched decisions, candidates
+  per decision, seconds per search, how often the pick differs from the rule
+  player's own. Choose `--playouts` and `--max-candidates`; write them into
+  the config and the spec's Results section.
+
+### Task 12: `rule-search` vs `rule`, 20 pairs (needs the user's word to launch)
+
+- [ ] Run under `nohup caffeinate -i`. Record VP difference per game with its
+  95% interval in the spec. Stop here; the Haiku match is a separate decision.

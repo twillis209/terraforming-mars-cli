@@ -141,6 +141,11 @@ the public one.
   Needs the playout server up and the game created with `--set undoOption=true`
   (it exits 1 otherwise). Log `ranked` is the model's order, `order` what was built.
   Failures fall back to the model's pick. Log field `search`. Code: `bot/search.py`.
+- `--chooser rule --search` is rollout search with no model: `--search-propose all`
+  plays out every menu move (the rule player's own pick first; `--max-candidates N`
+  caps the list) and `--search-select best` takes the highest mean. Those are the
+  defaults for non-LLM choosers; the LLM path defaults to `rank` and `override`.
+  `--playout-epsilon` (default 0 for rule, 0.15 for LLM) sets the stand-ins' random rate.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`
@@ -169,7 +174,7 @@ start), so deal luck and first-player advantage cancel.
   `--seat-cost 3` USD per seat, `--max-cost 30` USD for the whole run directory across resumes,
   `--game-timeout 3600`, `--out DIR` (default `tournaments/<A>-vs-<B>/`),
   `--set KEY=VALUE` (repeatable) create options for both games of every deal;
-  search configs (`haiku-search`, `haiku-rank`) need `--set undoOption=true`.
+  search configs (`haiku-search`, `haiku-rank`, `rule-search*`) need `--set undoOption=true`.
 - Rerun the same command to resume; raise `--max-cost` to continue past the cap.
   `--report-only` reprints the report.
 - Read the report's interval: if it spans 0 there is no detectable difference.

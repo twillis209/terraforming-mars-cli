@@ -122,13 +122,43 @@ def override(results: list[tuple[float, float, int]], min_gap: float = MIN_GAP) 
     return best
 
 
+def best(results: list[tuple[float, float, int]]) -> int:
+    """Index of the highest mean among candidates with a finished playout; ties go
+    to the earlier candidate. 0 when none finished."""
+    pick, top = 0, -math.inf
+    for j, (m, _, c) in enumerate(results):
+        if c and not math.isnan(m) and m > top:
+            pick, top = j, m
+    return pick
+
+
+def _own_candidate(response: dict, cands: list[Candidate]) -> Candidate | None:
+    """The candidate a normally resolved menu response corresponds to."""
+    index = response.get("index")
+    card = (response.get("response") or {}).get("card")
+    for c in cands:
+        if c[1] == index and c[2] in (None, card):
+            return c
+    return None
+
+
 class SearchChooser:
-    """Wraps the model chooser; `decide` handles the action menu, `choose` the rest."""
+    """Wraps a chooser; `decide` handles the action menu, `choose` the rest.
+
+    propose "rank": the inner chooser (a model) ranks up to k candidates.
+    propose "all": the inner chooser's own menu answer goes first, then every
+    other candidate in menu order (at most max_candidates in all; 0 = no cap).
+    select "override": the first candidate stands unless `override` says otherwise.
+    select "best": the highest playout mean wins (`best`)."""
 
     def __init__(self, inner, playouts: int, from_gen: int, k: int = 3,
-                 min_gap: float = MIN_GAP):
+                 min_gap: float = MIN_GAP, propose: str = "rank",
+                 select: str = "override", max_candidates: int = 0,
+                 epsilon: float = sim.EPSILON):
         self.inner, self.playouts, self.from_gen, self.k = inner, playouts, from_gen, k
         self.min_gap = min_gap
+        self.propose, self.select, self.max_candidates = propose, select, max_candidates
+        self.epsilon = epsilon
         self.player: dict = {}
         self.last_search: dict = {}
 
@@ -167,21 +197,40 @@ class SearchChooser:
         log = self.last_search = {"candidates": [c[0] for c in cands], "ranked": [], "order": [],
                                   "means": [], "ses": [], "counts": [], "failed": [],
                                   "pick": None, "overrode": False, "playouts": self.playouts,
-                                  "min_gap": self.min_gap,
+                                  "min_gap": self.min_gap, "propose": self.propose,
+                                  "select": self.select, "epsilon": self.epsilon,
                                   "seconds": 0.0, "error": None}
         q = Question("rank", tfm.title_of(wf), [c[0] for c in cands], 1, min(self.k, len(cands)),
                      "strong", context, [d for _, d in expanded])
-        try:
-            rank = self.inner.choose(q)
-        except ChooserError as e:
-            log["error"] = f"rank: {e}"
-            log["seconds"] = round(time.monotonic() - t0, 1)
-            return None
-        order = [cands[i] for i in rank.indices]
-        log["ranked"] = [cands[i][0] for i in rank.indices]  # the model's full ranking
+        built = []  # (candidate, response, decisions)
+        if self.propose == "all":
+            try:
+                own_response, own_decisions = resolve(wf, player, self.inner, context, aids)
+            except (ChooserError, Unhandled) as e:
+                log["error"] = f"own pick: {e}"
+                log["seconds"] = round(time.monotonic() - t0, 1)
+                return None
+            own = _own_candidate(own_response, cands)
+            if own is None:  # e.g. Sell patents: not a candidate, so nothing to compare
+                log["error"] = "own pick is not a candidate"
+                log["seconds"] = round(time.monotonic() - t0, 1)
+                return None
+            built.append((own, own_response, own_decisions))
+            order = [c for c in cands if c != own]
+            if self.max_candidates:
+                order = order[:max(0, self.max_candidates - 1)]
+            rank = Decision([cands.index(own)], reason="own pick", model="search")
+        else:
+            try:
+                rank = self.inner.choose(q)
+            except ChooserError as e:
+                log["error"] = f"rank: {e}"
+                log["seconds"] = round(time.monotonic() - t0, 1)
+                return None
+            order = [cands[i] for i in rank.indices]
+        log["ranked"] = [c[0] for c, _, _ in built] + [c[0] for c in order]
         log["reason"] = rank.reason
 
-        built = []  # (candidate, response, decisions)
         skipped = []
         for cand in order:
             try:
@@ -204,12 +253,14 @@ class SearchChooser:
             snap = None
             try:
                 snap, mover = sim.snapshot(sim.game_id_of(player), player)
-                results = sim.evaluate(snap, mover, [r for _, r, _ in built], self.playouts)
+                results = sim.evaluate(snap, mover, [r for _, r, _ in built], self.playouts,
+                                       epsilon=self.epsilon)
                 log["means"] = [_num(m) for m, _, _ in results]
                 log["ses"] = [_num(s) for _, s, _ in results]
                 log["counts"] = [c for _, _, c in results]
                 log["failed"] = list(sim.LAST_EVAL.get("failed") or [])
-                pick = override(results, self.min_gap)
+                pick = best(results) if self.select == "best" \
+                    else override(results, self.min_gap)
             except Exception as e:  # any sim failure: keep the model's first choice
                 log["error"] = f"{type(e).__name__}: {e}"
             finally:

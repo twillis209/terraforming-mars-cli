@@ -29,10 +29,11 @@ def main():
 
     for line in sys.stdin:
         i, seed = json.loads(line)
-        msg = {"i": i, "margin": None}
+        msg = {"i": i, "seed": seed, "margin": None}
         try:
             msg["margin"] = sim.playout(args["snap_id"], args["mover"], args["responses"][i],
-                                        seed, on_clone=lambda gid: emit({"clone": gid}))
+                                        seed, on_clone=lambda gid: emit({"clone": gid}),
+                                        epsilon=args.get("epsilon", sim.EPSILON))
         except (Exception, SystemExit) as e:  # one bad playout must not end the worker
             msg["error"] = repr(e)
             print(f"playout failed: {e!r}", file=sys.stderr, flush=True)

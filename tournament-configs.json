@@ -53,5 +53,17 @@
     "--search",
     "--playouts",
     "0"
+  ],
+  "rule-search": [
+    "--chooser",
+    "rule",
+    "--search"
+  ],
+  "rule-search-override": [
+    "--chooser",
+    "rule",
+    "--search",
+    "--search-select",
+    "override"
   ]
 }

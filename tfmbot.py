@@ -76,7 +76,24 @@ def parse_args(argv=None):
     ap.add_argument("--min-gap", type=float, default=3.0,
                     help="VP a candidate must beat the model's pick by, besides 2 SE, "
                          "for --search to override it")
-    return ap.parse_args(argv)
+    ap.add_argument("--search-propose", choices=("rank", "all"),
+                    help="candidates: the model ranks a few, or all menu moves "
+                         "(default: all with --chooser rule, else rank)")
+    ap.add_argument("--search-select", choices=("override", "best"),
+                    help="winner: override the first pick only on a clear gap, or best "
+                         "playout mean (default: best with --chooser rule, else override)")
+    ap.add_argument("--max-candidates", type=int, default=0,
+                    help="cap on candidates with --search-propose all (0: no cap)")
+    ap.add_argument("--playout-epsilon", type=float,
+                    help="playout rule players' chance of a random action "
+                         "(default: 0 with --chooser rule, else 0.15)")
+    args = ap.parse_args(argv)
+    llm = args.chooser == "llm"
+    if args.playout_epsilon is None:
+        args.playout_epsilon = 0.15 if llm else 0.0
+    args.search_propose = args.search_propose or ("rank" if llm else "all")
+    args.search_select = args.search_select or ("override" if llm else "best")
+    return args
 
 
 def _aids(text):
@@ -107,7 +124,9 @@ def make_search_chooser(args, prior_spend=0.0):
         return chooser
     from bot.search import SearchChooser
     return SearchChooser(chooser, args.playouts, args.search_from_gen,
-                         min_gap=args.min_gap)
+                         min_gap=args.min_gap, propose=args.search_propose,
+                         select=args.search_select, max_candidates=args.max_candidates,
+                         epsilon=args.playout_epsilon)
 
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
