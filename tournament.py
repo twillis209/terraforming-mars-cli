@@ -19,7 +19,7 @@ from tfmbot import prior_spend
 
 ROOT = Path(__file__).resolve().parent
 POLL = 2.0
-FREE_CHOOSERS = {"random", "first", "rule"}
+FREE_CHOOSERS = {"random", "first", "rule", "sim"}
 
 
 def parse_args(argv=None):

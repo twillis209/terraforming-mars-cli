@@ -146,6 +146,12 @@ the public one.
   caps the list) and `--search-select best` takes the highest mean. Those are the
   defaults for non-LLM choosers; the LLM path defaults to `rank` and `override`.
   `--playout-epsilon` (default 0 for rule, 0.15 for LLM) sets the stand-ins' random rate.
+- `--chooser sim --sim-player flat:16|uct:256` searches on the in-process simulator
+  (`sim/`, the upstream engine driven directly; about 100 rule playouts/s per core).
+  Same requirements as `--search`; other prompts go to the rule player.
+- Arena, no server: `$TFM_NODE sim/arena.js --a flat:16 --b rule --pairs 50` plays
+  mirrored pairs between `random`, `rule`, `flat:N`, `uct:B[:c]` in worker threads.
+  Needs Node 22+ (the launchd agent's node; the shell default is older).
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`

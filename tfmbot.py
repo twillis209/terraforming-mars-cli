@@ -53,7 +53,9 @@ def fetch_player():
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Play one seat of a game headlessly.")
     ap.add_argument("--player-id", required=True)
-    ap.add_argument("--chooser", choices=("llm", "first", "random", "rule"), default="llm")
+    ap.add_argument("--chooser", choices=("llm", "first", "random", "rule", "sim"), default="llm")
+    ap.add_argument("--sim-player", default="flat:16",
+                    help="with --chooser sim: flat:N or uct:BUDGET[:c] (sim/players.js)")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--strong", default="claude-sonnet-5-5")
     ap.add_argument("--cheap", default="claude-haiku-5-5")
@@ -89,6 +91,7 @@ def parse_args(argv=None):
                          "(default: 0 with --chooser rule, else 0.15)")
     args = ap.parse_args(argv)
     llm = args.chooser == "llm"
+    args.search = args.search or args.chooser == "sim"  # same server and save requirements
     if args.playout_epsilon is None:
         args.playout_epsilon = 0.15 if llm else 0.0
     args.search_propose = args.search_propose or ("rank" if llm else "all")
@@ -110,7 +113,7 @@ def make_chooser(args, prior_spend=0.0):
         return FirstChooser()
     if args.chooser == "random":
         return RandomChooser(args.seed)
-    if args.chooser == "rule":
+    if args.chooser in ("rule", "sim"):
         from bot.rules import RuleChooser
         return RuleChooser(args.seed)
     from bot.llm import LLMChooser  # needs the anthropic SDK (requirements.txt)
@@ -120,6 +123,9 @@ def make_chooser(args, prior_spend=0.0):
 
 def make_search_chooser(args, prior_spend=0.0):
     chooser = make_chooser(args, prior_spend)
+    if args.chooser == "sim":
+        from bot.simchooser import SimChooser
+        return SimChooser(chooser, args.sim_player, args.seed)
     if not args.search:
         return chooser
     from bot.search import SearchChooser

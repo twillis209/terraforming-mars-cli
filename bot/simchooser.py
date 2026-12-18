@@ -1,0 +1,112 @@
+"""Search by the in-process simulator (sim/serve.js) at the top-level action menu.
+
+Design: docs/superpowers/specs/2026-12-17-inprocess-sim-design.md
+At "Take your first/next action" the latest save of the game is sent to a
+long-lived Node process, which searches on clones of the real engine and
+returns a complete response body. Every other prompt, and any failure, goes to
+the inner (rule) chooser. Needs a local server (the save is read from its
+database) and a game created with undoOption=true (so there is a save per action).
+"""
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import tfm
+from bot import sim
+from bot.choosers import Decision, Question
+from bot.search import is_action_menu
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVE = ROOT / "sim" / "serve.js"
+
+
+def node_path() -> str:
+    """TFM_NODE, else the newest nvm node (the shell default here is too old)."""
+    if os.environ.get("TFM_NODE"):
+        return os.environ["TFM_NODE"]
+    found = []
+    for p in (Path.home() / ".nvm/versions/node").glob("v*/bin/node"):
+        try:
+            found.append((tuple(int(x) for x in p.parts[-3][1:].split(".")), str(p)))
+        except ValueError:
+            continue
+    return max(found)[1] if found else "node"
+
+
+class SimChooser:
+    """Wraps the rule chooser; `decide` handles the action menu, `choose` the rest."""
+
+    def __init__(self, inner, player: str, seed: int | None = None):
+        self.inner, self.player_spec = inner, player
+        self.seed = seed if seed is not None else int(time.time()) % 1_000_000
+        self.calls = 0
+        self.proc = None
+        self.game_id = None
+        self.last_search: dict = {}
+        self.spent = 0.0
+
+    def __getattr__(self, name):
+        if name == "inner":
+            raise AttributeError(name)
+        return getattr(self.inner, name)
+
+    def observe(self, player):
+        if hasattr(self.inner, "observe"):
+            self.inner.observe(player)
+
+    def choose(self, q: Question) -> Decision:
+        return self.inner.choose(q)
+
+    def _ask(self, request: dict) -> dict:
+        if self.proc is None or self.proc.poll() is not None:
+            self.proc = subprocess.Popen([node_path(), str(SERVE)], cwd=ROOT, text=True,
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.DEVNULL)
+        self.proc.stdin.write(json.dumps(request) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            raise sim.SimError(f"sim/serve.js exited (code {self.proc.poll()})")
+        return json.loads(line)
+
+    def decide(self, player, context="", aids=frozenset()):
+        """(response, decisions) for the action menu, or None to defer to the inner
+        chooser. Fills last_search whenever the search was attempted."""
+        self.last_search = {}
+        wf = player.get("waitingFor")
+        if not is_action_menu(wf):
+            return None
+        t0 = time.monotonic()
+        log = self.last_search = {"backend": "sim", "player": self.player_spec, "candidates": [],
+                                  "means": [], "ses": [], "counts": [], "pick": None,
+                                  "overrode": False, "seconds": 0.0, "error": None}
+        try:
+            if self.game_id is None:
+                self.game_id = sim.game_id_of(player)
+            _, game = sim._load(self.game_id, None, sim.MAIN_DB)
+            if (game.get("generation") != player.get("generation")
+                    or game.get("activePlayer") != player.get("id")
+                    or game.get("gameAge") != player.get("gameAge")):
+                raise sim.SimError("stale save")
+            self.calls += 1
+            reply = self._ask({"id": self.calls, "save": game, "color": player.get("color"),
+                               "player": self.player_spec, "seed": self.seed * 7919 + self.calls})
+            if reply.get("error"):
+                raise sim.SimError(reply["error"])
+        except (sim.SimError, OSError, ValueError) as e:
+            log["error"] = f"{type(e).__name__}: {e}"
+            log["seconds"] = round(time.monotonic() - t0, 2)
+            return None
+        stats = reply.get("stats") or []
+        pick = reply.get("pick", 0)
+        log.update(candidates=[s["label"] for s in stats], means=[s["mean"] for s in stats],
+                   ses=[s.get("se") for s in stats], counts=[s["n"] for s in stats],
+                   pick=stats[pick]["label"] if stats else None, overrode=bool(stats) and pick != 0,
+                   searched=reply.get("searched"), seconds=round(time.monotonic() - t0, 2))
+        labels = [s["label"] for s in stats] or ["(rule pick)"]
+        title = tfm.title_of(wf)
+        q = Question("rank", title, labels, 1, len(labels), "strong")
+        d = Decision([pick if stats else 0], reason=f"sim {self.player_spec}", model="sim")
+        return reply["body"], [(q, d, (title, "search"))]

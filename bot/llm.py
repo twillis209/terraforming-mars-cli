@@ -185,7 +185,11 @@ class LLMChooser:
         self.spent = prior_spend
         # A call cut off by sleep or a network change hangs until the read timeout;
         # fail fast and let the SDK retry instead of waiting 10 min.
-        self.client = client or anthropic.Anthropic(timeout=120.0, max_retries=3)
+        self.client = client or anthropic.Anthropic(
+            timeout=120.0, max_retries=3,
+            # The installed Brotli is too old for the SDK's decoder ("process() takes no
+            # keyword arguments"), so ask for gzip only.
+            default_headers={"Accept-Encoding": "gzip"})
         self.summary = ""
         self.aids = frozenset(aids)
 

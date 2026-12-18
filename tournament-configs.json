@@ -65,5 +65,17 @@
     "--search",
     "--search-select",
     "override"
+  ],
+  "sim-flat": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "flat:16"
+  ],
+  "sim-uct": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "uct:256"
   ]
 }
