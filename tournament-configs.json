@@ -77,5 +77,11 @@
     "sim",
     "--sim-player",
     "uct:256"
+  ],
+  "sim-fairflat": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "fairflat:16"
   ]
 }

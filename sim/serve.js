@@ -23,7 +23,7 @@ function handle(req) {
   const seed = Number(req.seed || 1);
   const inner = P.rule(seed);
   let r;
-  if (kind === 'flat') r = S.flat(game, player, {playouts: Number(arg || 16), seed, inner});
+  if (kind === 'flat' || kind === 'fairflat') r = S.flat(game, player, {playouts: Number(arg || 16), seed, inner, fair: kind === 'fairflat'});
   else if (kind === 'uct') r = S.uct(game, player, {budget: Number(arg || 128), c: Number(arg2 || 1.4), seed, inner});
   else throw new Error(`unknown search player ${req.player}`);
   const stats = (r.stats || []).map((s) => ({label: s.label, mean: Number.isFinite(s.mean) ? +s.mean.toFixed(2) : null,

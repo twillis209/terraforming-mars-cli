@@ -149,4 +149,29 @@ opponent. Results are in `tournaments/sim-flat-vs-haiku-only-v3/`; the
 unsuffixed and `-v2` directories hold only failed launches (a rejected API
 key, then a Brotli decoding error fixed in `bot/llm.py`).
 
-UCT has been built and smoked but not yet tuned or matched.
+**UCT tuning, 10 pairs each, `uct:256:c` against `flat:16`.** c = 0.3: +5.4
+(−3.3 to 14.1); c = 0.7: +7.7 (−0.8 to 16.2); c = 1.4: +6.0 (−4.2 to 16.1).
+c barely matters. The budgets were not equal: UCT used 256 playouts a
+decision against about 128 for `flat:16`, so this is roughly a tie.
+`uct:128` is the equal-budget comparison still to run.
+
+## Fair search: reshuffled hidden cards (2026-12-18)
+
+`fairflat:N` is flat search where each playout first pools the draw pile with
+the opponent's hand, sorts, shuffles by the playout seed and deals back at the
+same sizes, and reseeds the engine's generator (`determinize` in
+`sim/search.js`). Playout k uses the same deal for every candidate. The
+discard pile is treated as known, a small overstatement. UCT is left on the
+old path: one tree across different deals needs per-deal legality handling.
+
+Check (`/tmp/tfmbot/fair_smoke.js`, save 60): card multiset conserved, own
+hand kept, and permuting the true hidden cards leaves every fair candidate's
+margins identical while the old path's change.
+
+| A | B | VP per game (A − B) | 95% interval | Games |
+|---|---|---|---|---|
+| `fairflat:16` | `rule` | +30.6 | 26.0 to 35.3 | 91–8, 1 tied |
+| `fairflat:16` | `flat:16` | +2.9 | −0.1 to 5.9 | 54–40, 6 tied |
+
+Seeing the deck order was worth little or nothing: head to head, the fair
+version is level with the old one or slightly ahead.

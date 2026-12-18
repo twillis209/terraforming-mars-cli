@@ -1,5 +1,5 @@
 'use strict';
-// Named players for the arena and the server bridge: "random", "rule", "flat:N[:fromGen]",
+// Named players for the arena and the server bridge: "random", "rule", "flat:N[:fromGen]", "fairflat:N[:fromGen]" (flat with hidden cards reshuffled per playout),
 // "uct:BUDGET[:c]".
 // A player is {name, act(game, player) -> response body, stats}.
 const M = require('./moves');
@@ -12,7 +12,8 @@ function make(spec, seed) {
     const policy = P[kind](seed);
     return {name: spec, stats: {}, act: (game, player) => M.respond(game, player, policy)};
   }
-  if (kind === 'flat') {
+  if (kind === 'flat' || kind === 'fairflat') {
+    const fair = kind === 'fairflat';
     const playouts = Number(arg || 16);
     const fromGen = Number(arg2 || 1);
     const inner = P.rule(seed);
@@ -21,7 +22,7 @@ function make(spec, seed) {
     return {name: spec, stats, act(game, player) {
       const input = player.getWaitingFor();
       if (game.generation < fromGen || !M.isActionMenu(input.toModel(player))) return M.respond(game, player, inner);
-      const r = S.flat(game, player, {playouts, seed: seed * 7919 + n++, inner});
+      const r = S.flat(game, player, {playouts, seed: seed * 7919 + n++, inner, fair});
       if (r.searched) {
         stats.searches++;
         stats.playouts += r.stats.reduce((a, s) => a + s.n, 0);

@@ -28,8 +28,29 @@ function margin(game, color) {
 }
 
 /** One rule playout from a serialized position after `body`; the mover's final margin. */
-function playout(text, color, body, seed, epsilon) {
-  const game = E.load(text);
+/**
+ * Hide what `color` cannot see in a parsed save: pool the draw pile with every opponent's
+ * hand, sort, shuffle by `seed`, and deal back at the same sizes; reseed the engine's
+ * generator. The result depends only on the seed and on what `color` can see. The discard
+ * pile is treated as known, which slightly overstates what a player sees.
+ */
+function determinize(save, color, seed) {
+  const next = P.mulberry32((Math.imul(seed | 0, 0x9E3779B1) + 97) >>> 0);
+  const others = save.players.filter((p) => p.color !== color);
+  const pool = save.projectDeck.drawPile.concat(...others.map((p) => p.cardsInHand)).sort();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  let at = 0;
+  for (const p of others) { p.cardsInHand = pool.slice(at, at + p.cardsInHand.length); at += p.cardsInHand.length; }
+  save.projectDeck.drawPile = pool.slice(at);
+  save.rng = {kind: 'sfc32', state: [0, 1, 2, 3].map(() => Math.floor(next() * 4294967296))};
+  return save;
+}
+
+function playout(text, color, body, seed, epsilon, fair) {
+  const game = E.load(fair ? determinize(JSON.parse(text), color, seed) : text);
   const me = game.players.find((p) => p.color === color);
   if (body !== undefined) E.apply(me, body);
   const pol = {};
@@ -63,7 +84,7 @@ function orderedCandidates(game, player, inner) {
  * inner policy's own pick wins a tie). Falls back to the own pick when there is
  * nothing to compare.
  */
-function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner}) {
+function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false}) {
   inner = inner || P.rule(seed);
   const {own, cands, ownIsCandidate} = orderedCandidates(game, player, inner);
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
@@ -72,7 +93,7 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner}) {
   for (let k = 0; k < playouts; k++) {
     const s = seed * 1009 + k;
     cands.forEach((c, j) => {
-      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon)); } catch (e) { stats[j].failed++; }
+      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair)); } catch (e) { stats[j].failed++; }
     });
   }
   let best = 0, top = -Infinity;
@@ -179,4 +200,4 @@ function uct(game, player, {budget = 128, seed = 1, c = 1.4, scale = 20, epsilon
   return {body: root.cands[best].body, pick: best, stats, searched: true, failed, maxDepth};
 }
 
-module.exports = {flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
+module.exports = {determinize, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
