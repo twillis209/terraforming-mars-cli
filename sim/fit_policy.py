@@ -129,10 +129,10 @@ def main():
     report("held-out", Xh, Gh, Hh, held)
     weights = {k: float(w[i] / scale[i]) for k, i in index.items()}
     out = {"tau": args.tau, "decisions": len(train), "weights": weights}
-    try:  # the award rule is set by hand, not fitted: keep it across refits
+    try:  # the award rule and tile weights are not fitted here: keep them across refits
         with open(args.out) as fh:
             old = json.load(fh)
-        out.update({"award": old["award"]} if "award" in old else {})
+        out = {**old, **out}
     except FileNotFoundError:
         pass
     with open(args.out, "w") as fh:
