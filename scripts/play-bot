@@ -2,7 +2,7 @@
 """Play the simulator bot in your browser: creates a 2-player base game on the local
 server, starts the bot on the other seat and opens your player link. No API cost.
 
-    scripts/play-bot [--second] [--player learned+buyall] [--name You] [--no-open]
+    scripts/play-bot [--second] [--player plan:16:2+buyall] [--name You] [--no-open]
 """
 import argparse
 import os
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--second", action="store_true", help="the bot takes the first turn")
-    ap.add_argument("--player", default="learned+buyall", help="bot strength (sim/players.js)")
+    ap.add_argument("--player", default="plan:16:2+buyall", help="bot strength (sim/players.js)")
     ap.add_argument("--name", default="You", help="your name in the game")
     ap.add_argument("--no-open", action="store_true", help="print the link without opening it")
     args = ap.parse_args()
