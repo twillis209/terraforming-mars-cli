@@ -200,12 +200,15 @@ function learned(seed, epsilon = 0, file) {
           }
         }
         const entries = [];
+        // Heat and asteroids do nothing once the temperature is at its maximum.
+        const hot = ctx.game.getTemperature() >= 8;
         q.labels.forEach((label, i) => {
           if (label.startsWith('Undo') || label.startsWith('Sell patents')) return;
+          if (hot && label.startsWith('Convert') && label.includes('heat')) return;
           const opt = q.options[i];
           if (opt.type === 'projectCard') {
             for (const c of (opt.cards || [])) {
-              if (c.isDisabled) continue;
+              if (c.isDisabled || (hot && c.name === 'Asteroid:SP')) continue;
               entries.push({i, card: c.name, s: F.score(weights, F.featurize(state, label, c.name, c.calculatedCost))});
             }
           } else {
