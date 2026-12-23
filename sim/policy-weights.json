@@ -1,4 +1,8 @@
 {
+ "award": {
+  "lead": 2,
+  "left": 4
+ },
  "decisions": 20224,
  "tau": 4.0,
  "weights": {

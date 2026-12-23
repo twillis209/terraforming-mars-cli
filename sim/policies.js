@@ -75,6 +75,16 @@ function spaceScore(ctx, id, title) {
   return s;
 }
 
+/** My lead over the best opponent for each award named in `labels` (-Infinity if unknown). */
+function awardLeads(ctx, labels) {
+  return labels.map((name) => {
+    const award = ctx.game.awards.find((a) => a.name === name);
+    if (award === undefined) return -Infinity;
+    const others = ctx.game.players.filter((p) => p !== ctx.player).map((p) => award.getScore(p));
+    return award.getScore(ctx.player) - Math.max(...others);
+  });
+}
+
 function rule(seed, epsilon = 0) {
   const rng = new Rng(seed);
   const topMenu = (labels, gen) => {
@@ -143,6 +153,10 @@ function rule(seed, epsilon = 0) {
         const skip = find('Skip');
         return [skip >= 0 ? skip : 0];
       }
+      if (q.kind === 'or' && title.startsWith('Fund an award')) {
+        const leads = awardLeads(ctx, labels);
+        return [leads.indexOf(Math.max(...leads))];
+      }
       if (q.kind === 'or' && title.startsWith('Place any final greenery')) return [0];
       if (q.kind === 'amount') return [labels.length - 1];
       return randomPick(q, rng);
@@ -151,11 +165,12 @@ function rule(seed, epsilon = 0) {
 }
 
 const weightCache = new Map();
-/** Weights for the learned policy, from a JSON file (default sim/policy-weights.json). */
+/** The learned policy's {weights, award} from a JSON file (default sim/policy-weights.json).
+ * `award` is optional: fund an award when leading by `lead` with at most `left` parameter steps to go. */
 function loadWeights(file) {
   const fs = require('fs'), path = require('path');
   const f = path.resolve(file || path.join(__dirname, 'policy-weights.json'));
-  if (!weightCache.has(f)) weightCache.set(f, JSON.parse(fs.readFileSync(f, 'utf8')).weights);
+  if (!weightCache.has(f)) weightCache.set(f, JSON.parse(fs.readFileSync(f, 'utf8')));
   return weightCache.get(f);
 }
 
@@ -166,7 +181,7 @@ function loadWeights(file) {
  */
 function learned(seed, epsilon = 0, file) {
   const F = require('./features');
-  const weights = loadWeights(file);
+  const {weights, award} = loadWeights(file);
   const base = rule(seed, 0);
   const rng = new Rng(seed ^ 0x5bd1e995);
   let wanted; // the card chosen at the menu, for the card prompt that follows
@@ -176,6 +191,14 @@ function learned(seed, epsilon = 0, file) {
       if (q.kind === 'or' && q.top && q.title.startsWith('Take your') && q.options) {
         wanted = undefined;
         const state = F.stateOf(ctx.game, ctx.player);
+        if (award && state.left * 42 <= award.left) {
+          // Fund an award I lead clearly once the game is far enough on.
+          const i = q.labels.findIndex((l) => l.startsWith('Fund an award'));
+          if (i >= 0) {
+            const lead = Math.max(...awardLeads(ctx, q.options[i].options.map((o) => o.title)));
+            if (lead >= award.lead) return [i];
+          }
+        }
         const entries = [];
         q.labels.forEach((label, i) => {
           if (label.startsWith('Undo') || label.startsWith('Sell patents')) return;

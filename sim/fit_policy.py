@@ -128,8 +128,15 @@ def main():
     report("train", X, G, H, train)
     report("held-out", Xh, Gh, Hh, held)
     weights = {k: float(w[i] / scale[i]) for k, i in index.items()}
+    out = {"tau": args.tau, "decisions": len(train), "weights": weights}
+    try:  # the award rule is set by hand, not fitted: keep it across refits
+        with open(args.out) as fh:
+            old = json.load(fh)
+        out.update({"award": old["award"]} if "award" in old else {})
+    except FileNotFoundError:
+        pass
     with open(args.out, "w") as fh:
-        json.dump({"tau": args.tau, "decisions": len(train), "weights": weights}, fh, indent=1, sort_keys=True)
+        json.dump(out, fh, indent=1, sort_keys=True)
     top = sorted(weights.items(), key=lambda kv: -abs(kv[1] * scale[index[kv[0]]]))[:12]
     print("largest effects:", ", ".join(f"{k} {v * scale[index[k]]:+.2f}" for k, v in top))
     print(f"wrote {args.out} ({len(weights)} weights)")
