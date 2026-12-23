@@ -85,6 +85,35 @@ function awardLeads(ctx, labels) {
   });
 }
 
+/** Victory points per resource on a card, 0 when its points do not depend on resources. */
+function vpPerResource(card) {
+  const v = card && card.victoryPoints;
+  return v && typeof v === 'object' && v.resourcesHere !== undefined ? (v.each ?? 1) / (v.per ?? 1) : 0;
+}
+
+/**
+ * Who or what an effect should hit, or undefined when this is not such a question: losses go
+ * to an opponent, resources go to and come off the cards where they are worth most points.
+ */
+function target(q, ctx) {
+  const {kind, title, labels} = q;
+  if (kind === 'player' && title.includes('decrease')) {
+    const i = labels.findIndex((c) => c !== ctx.player.color);
+    return i < 0 ? undefined : [i];
+  }
+  const removing = title.startsWith('Select card to remove');
+  if (kind !== 'card' || q.max !== 1 || !(removing || title.startsWith('Select card to add'))) return undefined;
+  let best = 0, top = -Infinity;
+  q.cards.forEach((c, i) => {
+    const owner = ctx.game.players.find((p) => p.tableau.has(c.name));
+    const mine = owner === ctx.player;
+    const worth = vpPerResource(owner && owner.tableau.get(c.name));
+    const s = removing ? (mine ? -10 - worth : worth) : (mine ? worth : -10);
+    if (s > top) { top = s; best = i; }
+  });
+  return [best];
+}
+
 function rule(seed, epsilon = 0) {
   const rng = new Rng(seed);
   const topMenu = (labels, gen) => {
@@ -153,6 +182,8 @@ function rule(seed, epsilon = 0) {
         const skip = find('Skip');
         return [skip >= 0 ? skip : 0];
       }
+      const hit = target(q, ctx);
+      if (hit) return hit;
       if (q.kind === 'or' && title.startsWith('Fund an award')) {
         const leads = awardLeads(ctx, labels);
         return [leads.indexOf(Math.max(...leads))];
