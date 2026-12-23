@@ -106,7 +106,12 @@ function featurize(state, label, card, cost) {
   const f = {};
   f[`k:${kind}`] = 1;
   for (const s of STATE) f[`k:${kind}*${s}`] = state[s];
+  if (kind === 'action' && card) {
+    f[`a:${card}`] = 1;
+    f[`a:${card}*left`] = state.left;
+  }
   if (kind === 'play' && card) {
+    f[`p:${card}`] = 1;
     const c = cardInfo(card);
     const price = (cost ?? 0) / 30;
     const x = {

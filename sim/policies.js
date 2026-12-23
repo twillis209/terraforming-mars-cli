@@ -248,6 +248,7 @@ function loadWeights(file) {
  * the rule player.
  */
 function learned(seed, epsilon = 0, file) {
+  const M = require('./moves');
   const F = require('./features');
   const {weights, award, tiles} = loadWeights(file);
   const base = rule(seed, 0);
@@ -274,7 +275,7 @@ function learned(seed, epsilon = 0, file) {
           if (label.startsWith('Undo') || label.startsWith('Sell patents')) return;
           if (hot && label.startsWith('Convert') && label.includes('heat')) return;
           const opt = q.options[i];
-          if (opt.type === 'projectCard') {
+          if (opt.type === 'projectCard' || M.isCardAction(opt)) {
             for (const c of (opt.cards || [])) {
               if (c.isDisabled || (hot && c.name === 'Asteroid:SP')) continue;
               entries.push({i, card: c.name, s: F.score(weights, F.featurize(state, label, c.name, c.calculatedCost))});
@@ -298,7 +299,7 @@ function learned(seed, epsilon = 0, file) {
         });
         return [best];
       }
-      if (q.kind === 'projectCard' && wanted !== undefined) {
+      if ((q.kind === 'projectCard' || q.kind === 'card') && wanted !== undefined) {
         const i = q.cards.findIndex((c) => c.name === wanted);
         wanted = undefined;
         if (i >= 0) return [i];

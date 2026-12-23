@@ -247,6 +247,17 @@ function isActionMenu(model) {
   return model !== undefined && model.type === 'or' && MENU_TITLES.some((t) => titleOf(model).startsWith(t));
 }
 
+/** The card a menu answer names: the one played, or the one whose action is used. */
+function cardOf(body) {
+  const r = body.response || {};
+  return r.type === 'card' && r.cards.length === 1 ? r.cards[0] : r.card;
+}
+
+/** Whether a menu option is "Perform an action from a played card". */
+function isCardAction(opt) {
+  return opt.type === 'card' && titleOf(opt).startsWith('Perform an action');
+}
+
 /** A policy that takes option `index` at the menu (and card `card` under it), else defers. */
 function forcing(inner, model, index, card) {
   const topTitle = titleOf(model);
@@ -261,7 +272,7 @@ function forcing(inner, model, index, card) {
         if (i < 0) throw new Infeasible(`forced option ${topLabel} not offered`);
         return [i];
       }
-      if (card !== undefined && q.kind === 'projectCard' && q.title === subTitle) {
+      if (card !== undefined && (q.kind === 'projectCard' || q.kind === 'card') && q.title === subTitle) {
         const i = q.cards.findIndex((c) => c.name === card);
         if (i < 0) throw new Infeasible(`forced card ${card} not offered`);
         return [i];
@@ -272,8 +283,8 @@ function forcing(inner, model, index, card) {
 }
 
 /**
- * Moves at the action menu: one per enabled card under "Play project card" and per
- * enabled standard project, one per other option; no Sell patents, no Undo. Each is
+ * Moves at the action menu: one per enabled card under "Play project card", per usable card
+ * action and per enabled standard project, one per other option; no Sell patents, no Undo. Each is
  * {label, index, card, body}; sub-choices are filled by `policy`. Unbuildable ones are dropped.
  */
 function candidates(game, player, policy) {
@@ -284,7 +295,7 @@ function candidates(game, player, policy) {
     try {
       const body = new Resolver({game, player}, forcing(policy, model, index, card)).resolve(model, true);
       if (body.index !== index) return;
-      if (card !== undefined && (body.response || {}).card !== card) return;
+      if (card !== undefined && cardOf(body) !== card) return;
       out.push({label, index, card, body});
     } catch (e) {
       if (!(e instanceof Infeasible)) throw e;
@@ -293,7 +304,7 @@ function candidates(game, player, policy) {
   model.options.forEach((opt, i) => {
     const title = titleOf(opt);
     if (EXCLUDED.some((x) => title.trim().startsWith(x)) || !viable(opt)) return;
-    if (opt.type === 'projectCard') {
+    if (opt.type === 'projectCard' || isCardAction(opt)) {
       for (const c of live(opt)) build(`${title}: ${cardLabel(c)}`, i, c.name);
     } else {
       build(optionLabel(opt), i, undefined);
@@ -302,5 +313,5 @@ function candidates(game, player, policy) {
   return out;
 }
 
-module.exports = {respond, candidates, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
+module.exports = {respond, candidates, cardOf, isCardAction, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
   Resolver, Infeasible, Unhandled};

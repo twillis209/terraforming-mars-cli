@@ -72,7 +72,7 @@ function summary(xs) {
 function orderedCandidates(game, player, inner) {
   const own = M.respond(game, player, inner);
   const cands = M.candidates(game, player, inner);
-  const card = (own.response || {}).card;
+  const card = M.cardOf(own);
   const i = cands.findIndex((c) => c.index === own.index && (c.card === undefined || c.card === card));
   if (i > 0) cands.unshift(cands.splice(i, 1)[0]);
   return {own, cands, ownIsCandidate: i >= 0};

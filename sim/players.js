@@ -56,6 +56,18 @@ function make(spec, seed, opts = {}) {
       return r.body;
     }};
   }
+  if (kind === 'teach') {
+    // teach:N:PERCENT[:POLICY]: plays POLICY, and has fair search grade PERCENT of its menus for --record.
+    const policy = P.byName(arg3 || 'learned', seed);
+    const rng = P.mulberry32((seed * 2654435761) >>> 0);
+    let n = 0;
+    return {name: spec, stats: {}, act(game, player) {
+      if (opts.record && rng() * 100 < Number(arg2) && M.isActionMenu(player.getWaitingFor().toModel(player))) {
+        S.flat(game, player, {playouts: Number(arg), seed: seed * 7919 + n++, fair: true, policy: arg3 || 'learned', record: opts.record});
+      }
+      return M.respond(game, player, policy);
+    }};
+  }
   if (kind === 'uct') {
     const budget = Number(arg || 128);
     const c = Number(arg2 || 1.4);
