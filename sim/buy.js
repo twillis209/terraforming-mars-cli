@@ -197,10 +197,11 @@ function forGame(game, player, model, opts) {
     hidden: w && model.type === 'card' ? names(w.toModel(opp)) : [], oppDone: !w});
 }
 
-/** Split "NAME+buy[:N]" / "NAME+buyall[:N]" into {base, buy, playouts}. */
+/** Split "NAME+buy[:N]" / "NAME+buyall[:N]" into {base, buy, playouts, policy}. A learned
+ * player's buys are judged by games it plays itself, so its weights file carries over. */
 function parse(spec) {
   const m = /^(.*)\+(buy|buyall)(?::(\d+))?$/.exec(String(spec));
-  return m ? {base: m[1], buy: m[2], playouts: Number(m[3] || 32)} : {base: String(spec)};
+  return m ? {base: m[1], buy: m[2], playouts: Number(m[3] || 32), policy: m[1].startsWith('learned') ? m[1] : 'learned'} : {base: String(spec)};
 }
 
 /** Whether a player with suffix `buy` searches the prompt `model`. */

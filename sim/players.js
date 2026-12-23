@@ -10,14 +10,14 @@ const S = require('./search');
 const B = require('./buy');
 
 /** `inner` with its card buying searched. */
-function withBuying(inner, {buy, playouts}, spec, seed) {
+function withBuying(inner, {buy, playouts, policy}, spec, seed) {
   const stats = Object.assign(inner.stats, {buys: 0, buyPlayouts: 0, buyPlayoutsFailed: 0, buyErrors: 0});
   let n = 0;
   return {name: spec, stats, act(game, player) {
     const model = game.phase === 'research' ? player.getWaitingFor().toModel(player) : undefined;
     if (!B.handles(buy, model, game.phase)) return inner.act(game, player);
     try {
-      const r = B.forGame(game, player, model, {seed: seed * 7919 + n++, playouts});
+      const r = B.forGame(game, player, model, {seed: seed * 7919 + n++, playouts, policy});
       stats.buys++;
       stats.buyPlayouts += r.playouts;
       stats.buyPlayoutsFailed += r.failed;
