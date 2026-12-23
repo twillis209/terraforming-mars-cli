@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Fit the learned playout policy to recorded search decisions.
+
+    python3 sim/fit_policy.py DECISIONS.jsonl [...] --out sim/policy-weights.json
+
+Each input line is one search decision from `sim/arena.js --record`: the features of
+every candidate, each candidate's mean playout margin and the search's pick. The model
+is linear scores with a softmax over a decision's candidates. The target is a soft
+distribution over candidates, softmax(mean / TAU), so near-ties count as ties and
+clear wins count fully. Games are split into train and held-out by decision order.
+"""
+import argparse
+import json
+import math
+
+import numpy as np
+
+
+def load(paths):
+    rows = []
+    for p in paths:
+        with open(p) as fh:
+            for line in fh:
+                d = json.loads(line)
+                cands = [c for c in d["cands"] if c["mean"] is not None]
+                if len(cands) >= 2 and len(cands) == len(d["cands"]):
+                    rows.append(d)
+    return rows
+
+
+def build(rows, index, tau):
+    """Flat arrays: X (candidates x features), group id per candidate, soft target, hard pick."""
+    xs, groups, target, hard = [], [], [], []
+    for g, d in enumerate(rows):
+        means = np.array([c["mean"] for c in d["cands"]], dtype=float)
+        t = np.exp((means - means.max()) / tau)
+        t /= t.sum()
+        for j, c in enumerate(d["cands"]):
+            x = np.zeros(len(index))
+            for k, v in c["f"].items():
+                if k in index:
+                    x[index[k]] = v
+            if j == 0 and "rule" in index:         # candidate 0 is the rule player's own pick
+                x[index["rule"]] = 1.0
+            xs.append(x)
+            groups.append(g)
+            target.append(t[j])
+            hard.append(1.0 if j == d["pick"] else 0.0)
+    return np.array(xs), np.array(groups), np.array(target), np.array(hard)
+
+
+def probs(X, groups, w, n):
+    s = X @ w
+    top = np.full(n, -np.inf)
+    np.maximum.at(top, groups, s)
+    e = np.exp(s - top[groups])
+    z = np.zeros(n)
+    np.add.at(z, groups, e)
+    return e / z[groups]
+
+
+def agreement(X, groups, w, hard, n):
+    """Share of decisions where the top-scored candidate is the search's pick."""
+    s = X @ w
+    best = np.full(n, -np.inf)
+    np.maximum.at(best, groups, s)
+    is_top = s >= best[groups] - 1e-12
+    hit = np.zeros(n)
+    np.maximum.at(hit, groups, is_top * hard)
+    return hit.mean()
+
+
+def regret(X, groups, w, rows):
+    """Mean playout margin given up by the model's top choice, against the search's best."""
+    s = X @ w
+    out, at = [], 0
+    for d in rows:
+        k = len(d["cands"])
+        means = [c["mean"] for c in d["cands"]]
+        out.append(max(means) - means[int(np.argmax(s[at:at + k]))])
+        at += k
+    return float(np.mean(out))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("inputs", nargs="+")
+    ap.add_argument("--out", default="sim/policy-weights.json")
+    ap.add_argument("--tau", type=float, default=4.0, help="VP scale of the soft target")
+    ap.add_argument("--l2", type=float, default=1e-4)
+    ap.add_argument("--steps", type=int, default=3000)
+    ap.add_argument("--lr", type=float, default=0.5)
+    ap.add_argument("--holdout", type=float, default=0.15)
+    ap.add_argument("--no-rule", action="store_true", help="leave out the rule-player's-pick feature")
+    args = ap.parse_args()
+
+    rows = load(args.inputs)
+    cut = int(len(rows) * (1 - args.holdout))
+    train, held = rows[:cut], rows[cut:]
+    names = sorted({k for d in train for c in d["cands"] for k in c["f"]})
+    if not args.no_rule:
+        names.append("rule")
+    index = {k: i for i, k in enumerate(names)}
+    X, G, T, H = build(train, index, args.tau)
+    Xh, Gh, Th, Hh = build(held, index, args.tau)
+    scale = np.maximum(np.abs(X).max(axis=0), 1e-9)
+    X, Xh = X / scale, Xh / scale
+
+    w = np.zeros(len(names))
+    m = np.zeros_like(w)
+    v = np.zeros_like(w)
+    for step in range(1, args.steps + 1):          # Adam on the cross-entropy to the soft target
+        p = probs(X, G, w, len(train))
+        grad = X.T @ (p - T) / len(train) + args.l2 * w
+        m = 0.9 * m + 0.1 * grad
+        v = 0.999 * v + 0.001 * grad * grad
+        w -= args.lr * 0.02 * (m / (1 - 0.9 ** step)) / (np.sqrt(v / (1 - 0.999 ** step)) + 1e-8)
+
+    def report(name, X_, G_, H_, rows_):
+        first = np.mean([1.0 if d["pick"] == 0 else 0.0 for d in rows_])
+        own = np.mean([max(c["mean"] for c in d["cands"]) - d["cands"][0]["mean"] for d in rows_])
+        rand = np.mean([max(c["mean"] for c in d["cands"]) - np.mean([c["mean"] for c in d["cands"]])
+                        for d in rows_])
+        print(f"{name}: {len(rows_)} decisions | agreement with search {agreement(X_, G_, w, H_, len(rows_)):.1%} "
+              f"(rule player {first:.1%}) | margin given up {regret(X_, G_, w, rows_):.2f} VP "
+              f"(rule player {own:.2f}, random {rand:.2f})")
+
+    report("train", X, G, H, train)
+    report("held-out", Xh, Gh, Hh, held)
+    weights = {k: float(w[i] / scale[i]) for k, i in index.items()}
+    with open(args.out, "w") as fh:
+        json.dump({"tau": args.tau, "decisions": len(train), "weights": weights}, fh, indent=1, sort_keys=True)
+    top = sorted(weights.items(), key=lambda kv: -abs(kv[1] * scale[index[kv[0]]]))[:12]
+    print("largest effects:", ", ".join(f"{k} {v * scale[index[k]]:+.2f}" for k, v in top))
+    print(f"wrote {args.out} ({len(weights)} weights)")
+
+
+if __name__ == "__main__":
+    main()

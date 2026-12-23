@@ -2,6 +2,7 @@
 // In-process matches between two named players, as mirrored pairs (the same deal
 // twice with seats swapped), spread over worker threads.
 //   node sim/arena.js --a flat:16 --b rule --pairs 50 [--threads 10] [--seed 1] [--out FILE]
+//                      [--record FILE]   (append one line per search decision, for sim/fit_policy.py)
 const {Worker, isMainThread, parentPort, workerData} = require('worker_threads');
 const os = require('os');
 const fs = require('fs');
@@ -12,13 +13,14 @@ const T975 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.
 const t975 = (df) => (df >= 1 && df <= T975.length ? T975[df - 1] : 1.96);
 
 /** One game: the deal for `seed`; side A sits in seat 0 unless `swap`. */
-function playGame({a, b, seed, swap}) {
+function playGame({a, b, seed, swap, record}) {
   const E = require('./engine');
   const {make} = require('./players');
   const game = E.newGame(seed);
   const sides = swap ? ['B', 'A'] : ['A', 'B'];
   const agents = {};
-  game.players.forEach((p, i) => { agents[p.color] = {side: sides[i], agent: make(sides[i] === 'A' ? a : b, seed * 4 + (sides[i] === 'A' ? 1 : 2) + (swap ? 2 : 0))}; });
+  const records = record ? [] : undefined;
+  game.players.forEach((p, i) => { agents[p.color] = {side: sides[i], agent: make(sides[i] === 'A' ? a : b, seed * 4 + (sides[i] === 'A' ? 1 : 2) + (swap ? 2 : 0), {record: records})}; });
   const t0 = Date.now();
   let steps = 0;
   try {
@@ -43,7 +45,7 @@ function playGame({a, b, seed, swap}) {
   for (const p of game.players) vp[agents[p.color].side] = s[p.color];
   const stats = {};
   for (const c of Object.keys(agents)) stats[agents[c].side] = agents[c].agent.stats;
-  return {seed, swap, vp, gen: game.generation, steps, seconds: (Date.now() - t0) / 1000, stats};
+  return {seed, swap, vp, gen: game.generation, steps, seconds: (Date.now() - t0) / 1000, stats, records};
 }
 
 if (!isMainThread) {
@@ -100,7 +102,7 @@ if (!isMainThread) {
     process.exit(0);
   };
   for (let w = 0; w < threads; w++) {
-    const worker = new Worker(__filename, {workerData: {a: args.a, b: args.b}});
+    const worker = new Worker(__filename, {workerData: {a: args.a, b: args.b, record: Boolean(args.record)}});
     let current;
     const next = () => {
       current = jobs.shift();
@@ -108,6 +110,10 @@ if (!isMainThread) {
       worker.postMessage(current);
     };
     worker.on('message', (r) => {
+      if (r.records) {
+        if (args.record) fs.appendFileSync(args.record, r.records.map((x) => JSON.stringify(x)).join('\n') + (r.records.length ? '\n' : ''));
+        delete r.records;
+      }
       results.push(r);
       if (results.length % 20 === 0) process.stderr.write(`  ${results.length}/${pairs * 2} games, ${((Date.now() - t0) / 1000).toFixed(0)} s\n`);
       next();

@@ -49,12 +49,12 @@ function determinize(save, color, seed) {
   return save;
 }
 
-function playout(text, color, body, seed, epsilon, fair) {
+function playout(text, color, body, seed, epsilon, fair, policy) {
   const game = E.load(fair ? determinize(JSON.parse(text), color, seed) : text);
   const me = game.players.find((p) => p.color === color);
   if (body !== undefined) E.apply(me, body);
   const pol = {};
-  game.players.forEach((p, i) => { pol[p.color] = P.rule(seed * 31 + i, epsilon); });
+  game.players.forEach((p, i) => { pol[p.color] = P.byName(policy, seed * 31 + i, epsilon); });
   finish(game, (p) => pol[p.color]);
   return margin(game, color);
 }
@@ -84,7 +84,7 @@ function orderedCandidates(game, player, inner) {
  * inner policy's own pick wins a tie). Falls back to the own pick when there is
  * nothing to compare.
  */
-function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false}) {
+function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false, policy, record}) {
   inner = inner || P.rule(seed);
   const {own, cands, ownIsCandidate} = orderedCandidates(game, player, inner);
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
@@ -93,7 +93,7 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
   for (let k = 0; k < playouts; k++) {
     const s = seed * 1009 + k;
     cands.forEach((c, j) => {
-      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair)); } catch (e) { stats[j].failed++; }
+      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair, policy)); } catch (e) { stats[j].failed++; }
     });
   }
   let best = 0, top = -Infinity;
@@ -101,6 +101,13 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
     Object.assign(st, summary(st.margins));
     if (st.n && st.mean > top) { top = st.mean; best = j; }
   });
+  if (record) {
+    const F = require('./features');
+    const state = F.stateOf(game, player);
+    const cost = (c) => { const m = /\(cost (\d+)\)/.exec(c.label); return m ? Number(m[1]) : undefined; };
+    record.push({gen: game.generation, pick: best,
+      cands: cands.map((c, j) => ({f: F.featurize(state, c.label, c.card, cost(c)), mean: stats[j].n ? Math.round(stats[j].mean * 100) / 100 : null}))});
+  }
   return {body: cands[best].body, pick: best, stats, searched: true};
 }
 

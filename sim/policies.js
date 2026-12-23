@@ -150,4 +150,70 @@ function rule(seed, epsilon = 0) {
   };
 }
 
-module.exports = {random, rule, Rng, mulberry32, _spaceScore: spaceScore};
+const weightCache = new Map();
+/** Weights for the learned policy, from a JSON file (default sim/policy-weights.json). */
+function loadWeights(file) {
+  const fs = require('fs'), path = require('path');
+  const f = path.resolve(file || path.join(__dirname, 'policy-weights.json'));
+  if (!weightCache.has(f)) weightCache.set(f, JSON.parse(fs.readFileSync(f, 'utf8')).weights);
+  return weightCache.get(f);
+}
+
+/**
+ * The rule player with its action-menu choice replaced by a linear model fitted to what
+ * flat search picks (sim/features.js, sim/fit_policy.py). Every other prompt goes to
+ * the rule player.
+ */
+function learned(seed, epsilon = 0, file) {
+  const F = require('./features');
+  const weights = loadWeights(file);
+  const base = rule(seed, 0);
+  const rng = new Rng(seed ^ 0x5bd1e995);
+  let wanted; // the card chosen at the menu, for the card prompt that follows
+  return {
+    name: 'learned',
+    choose(q, ctx) {
+      if (q.kind === 'or' && q.top && q.title.startsWith('Take your') && q.options) {
+        wanted = undefined;
+        const state = F.stateOf(ctx.game, ctx.player);
+        const entries = [];
+        q.labels.forEach((label, i) => {
+          if (label.startsWith('Undo') || label.startsWith('Sell patents')) return;
+          const opt = q.options[i];
+          if (opt.type === 'projectCard') {
+            for (const c of (opt.cards || [])) {
+              if (c.isDisabled) continue;
+              entries.push({i, card: c.name, s: F.score(weights, F.featurize(state, label, c.name, c.calculatedCost))});
+            }
+          } else {
+            entries.push({i, s: F.score(weights, F.featurize(state, label))});
+          }
+        });
+        if (!entries.length) return base.choose(q, ctx);
+        let pick = entries[0];
+        if (epsilon && rng.next() < epsilon) pick = entries[rng.int(entries.length)];
+        else for (const e of entries) if (e.s > pick.s) pick = e;
+        wanted = pick.card;
+        return [pick.i];
+      }
+      if (q.kind === 'projectCard' && wanted !== undefined) {
+        const i = q.cards.findIndex((c) => c.name === wanted);
+        wanted = undefined;
+        if (i >= 0) return [i];
+      } else {
+        wanted = undefined;
+      }
+      return base.choose(q, ctx);
+    },
+  };
+}
+
+/** A playout or arena policy by name: "rule", "random" or "learned[=FILE]". */
+function byName(name, seed, epsilon = 0) {
+  const [kind, file] = String(name || 'rule').split('=');
+  if (kind === 'learned') return learned(seed, epsilon, file);
+  if (kind === 'random') return random(seed);
+  return rule(seed, epsilon);
+}
+
+module.exports = {random, rule, learned, byName, Rng, mulberry32, _spaceScore: spaceScore};

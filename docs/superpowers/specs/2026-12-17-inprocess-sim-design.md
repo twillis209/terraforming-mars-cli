@@ -175,3 +175,10 @@ margins identical while the old path's change.
 
 Seeing the deck order was worth little or nothing: head to head, the fair
 version is level with the old one or slightly ahead.
+
+## Later results (2026-12-18)
+
+- `uct:128:0.7` against `flat:16`, 50 pairs, equal playout budgets: −1.5 VP per game
+  (−4.6 to 1.5), 48–50. UCT ties flat search here.
+- Server diagnostic, `sim-fairflat` against `rule`, 15 pairs: +25.5 (17.1 to 33.9), 27–3.
+  Consistent with the arena's +30.6, so the bridge is sound.
