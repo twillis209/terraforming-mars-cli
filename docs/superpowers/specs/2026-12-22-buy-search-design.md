@@ -67,3 +67,33 @@ side A's buying differs, mirrored pairs.
 ## Left to the builder
 
 Playout counts, ridge strength, the step-limit failures (about 1% of playouts).
+
+## Results (2026-12-23)
+
+VP per game with 95% intervals; mirrored pairs on fresh deals.
+
+| Comparison | Pairs | Result |
+|---|---|---|
+| `learned+buyall` vs `learned` | 50 | +28.0 (24.1 to 31.8) |
+| `learned+buyall` vs Haiku (bot before the fixes below) | 15 | +15.2 (9.3 to 21.2), 24/30 |
+| Refit round 1 vs earlier weights, both `+buyall` | 40 | +8.8 (5.1 to 12.6) |
+| Refit round 2 vs round 1, both `+buyall` | 100 | +0.5 (-1.5 to 2.5), not adopted |
+| `plan:16:2+buyall` vs `learned+buyall` | 30 | +14.8 (11.3 to 18.3), 47/60 |
+| `plan:32:2+buyall` vs `learned+buyall` | 14 | +15.6 (10.8 to 20.4) |
+| `plan:16:2+buyall` vs Haiku, real server | 40 | +25.8 (21.9 to 29.7), 73/80 |
+
+- **Correction.** Until commit 3422989 a `learned=FILE+buyall` player judged its buys with the
+  installed weights, not its own. Comparisons of weights with buying before that are mismatched:
+  round 1 looked like +17.4 and round 2 like -3.8. The rows above are matched reruns.
+- Round 2 gains +4.5 (3.4 to 5.7) without buying search but nothing with it, so weights must be
+  compared in the configuration that will play.
+- `plan` needs its evidence threshold. In a 14-pair screen, Z = 0, 1, 2 gave -2.3, +8.0, +10.6:
+  taking the best noisy mean undoes the benefit of searching.
+
+### Where it still loses to Haiku
+
+In the 73 wins the bot's lead comes from cities (+18.2), awards (+10.6), card points (+7.1) and
+milestones (+4.9); it trails by 12.1 terraform rating. In the 7 losses it trails by 23.3 and the city
+and award leads shrink. It also ends with 7.7 unplayed cards on average. Haiku rarely
+contests cities or awards; a strong human will, so this margin should not be read as strength
+against people. Self-play has no opponent that races the global parameters.
