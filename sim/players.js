@@ -2,12 +2,36 @@
 // Named players for the arena and the server bridge: "random", "rule", "flat:N[:fromGen]", "fairflat:N[:fromGen[:POLICY]]" (flat with hidden cards reshuffled per playout;
 // POLICY names the playout policy: rule or learned[=FILE]), "learned[=FILE]",
 // "uct:BUDGET[:c]".
+// Any of them with "+buy[:N]" searches research buys, "+buyall[:N]" also the opening (sim/buy.js).
 // A player is {name, act(game, player) -> response body, stats}.
 const M = require('./moves');
 const P = require('./policies');
 const S = require('./search');
+const B = require('./buy');
+
+/** `inner` with its card buying searched. */
+function withBuying(inner, {buy, playouts}, spec, seed) {
+  const stats = Object.assign(inner.stats, {buys: 0, buyPlayouts: 0, buyPlayoutsFailed: 0, buyErrors: 0});
+  let n = 0;
+  return {name: spec, stats, act(game, player) {
+    const model = game.phase === 'research' ? player.getWaitingFor().toModel(player) : undefined;
+    if (!B.handles(buy, model, game.phase)) return inner.act(game, player);
+    try {
+      const r = B.forGame(game, player, model, {seed: seed * 7919 + n++, playouts});
+      stats.buys++;
+      stats.buyPlayouts += r.playouts;
+      stats.buyPlayoutsFailed += r.failed;
+      return r.body;
+    } catch (e) {
+      stats.buyErrors++;
+      return inner.act(game, player);
+    }
+  }};
+}
 
 function make(spec, seed, opts = {}) {
+  const parsed = B.parse(spec);
+  if (parsed.buy) return withBuying(make(parsed.base, seed, opts), parsed, spec, seed);
   const [kind, arg, arg2, arg3] = String(spec).split(':');
   if (kind === 'random' || kind === 'rule' || kind.startsWith('learned')) {
     const policy = P.byName(kind, seed);
