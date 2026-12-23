@@ -64,6 +64,7 @@ if (!isMainThread) {
   const jobs = [];
   for (let d = 0; d < pairs; d++) for (const swap of [false, true]) jobs.push({seed: base + d, swap});
   const results = [];
+  if (args.out) fs.writeFileSync(args.out, '');
   const t0 = Date.now();
   let live = threads, lost = 0;
   const done = () => {
@@ -98,7 +99,6 @@ if (!isMainThread) {
     console.log(`Failed games: A ${fail.A}, B ${fail.B}, both ${fail.both}${lost ? `; ${lost} lost to worker crashes` : ''}`);
     for (const side of ['A', 'B']) if (Object.keys(agg[side]).length) console.log(`${side} search: ${JSON.stringify(agg[side])}`);
     for (const r of results) if (r.failure) console.log(`  failure seed ${r.seed}${r.swap ? ' (swapped)' : ''}, blame ${r.blame}: ${r.failure}`);
-    if (args.out) fs.writeFileSync(args.out, results.map((r) => JSON.stringify(r)).join('\n') + '\n');
     process.exit(0);
   };
   for (let w = 0; w < threads; w++) {
@@ -115,6 +115,7 @@ if (!isMainThread) {
         delete r.records;
       }
       results.push(r);
+      if (args.out) fs.appendFileSync(args.out, JSON.stringify(r) + '\n'); // as they finish, so a stopped run keeps them
       if (results.length % 20 === 0) process.stderr.write(`  ${results.length}/${pairs * 2} games, ${((Date.now() - t0) / 1000).toFixed(0)} s\n`);
       next();
     });

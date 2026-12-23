@@ -25,12 +25,16 @@ function kindOf(label, card) {
   return 'other';
 }
 
+const STATE = ['gen', 'late', 'mc', 'prod', 'left', 'hand', 'temp', 'oxy', 'ocean', 'heat', 'plants', 'steel', 'ti',
+  'trlead', 'prodlead', 'second', 'alone'];
 const cardCache = new Map();
 /** Static facts about a project card, from its declared behaviour. Cards with custom code show as zeros. */
 function cardInfo(name) {
   let info = cardCache.get(name);
   if (info !== undefined) return info;
-  info = {type: 'none', vp: 0, prod: 0, mcprod: 0, global: 0, tile: 0, draw: 0, stock: 0, tags: 0, req: 0};
+  info = {type: 'none', vp: 0, prod: 0, mcprod: 0, global: 0, tile: 0, draw: 0, stock: 0, tags: 0, req: 0,
+    temp: 0, oxy: 0, ocean: 0, building: 0, space: 0, action: 0, names: [],
+    psteel: 0, pti: 0, pplants: 0, penergy: 0, pheat: 0};
   try {
     const c = newCard(name);
     const b = c.behavior || {};
@@ -46,6 +50,15 @@ function cardInfo(name) {
     info.stock = sum(b.stock);
     info.tags = (c.tags || []).length;
     info.req = (c.requirements || []).length ? 1 : 0;
+    const g = b.global || {}, p = b.production || {};
+    info.temp = num(g.temperature);
+    info.oxy = num(g.oxygen) + (b.greenery ? 1 : 0);
+    info.ocean = b.ocean ? num(b.ocean.count) || 1 : 0;
+    info.names = (c.tags || []).map(String);
+    info.building = info.names.includes('building') ? 1 : 0;
+    info.space = info.names.includes('space') ? 1 : 0;
+    info.action = info.type === 'active' && typeof c.action === 'function' ? 1 : 0;
+    for (const [k, r] of [['psteel', 'steel'], ['pti', 'titanium'], ['pplants', 'plants'], ['penergy', 'energy'], ['pheat', 'heat']]) info[k] = num(p[r]);
   } catch (e) { /* unknown name: zeros */ }
   cardCache.set(name, info);
   return info;
@@ -55,7 +68,26 @@ function cardInfo(name) {
 function stateOf(game, player) {
   const left = (8 - game.getTemperature()) / 2 + (14 - game.getOxygenLevel()) +
     (9 - game.board.getOceanSpaces().length);
+  const others = game.players.filter((p) => p !== player);
+  const cap = (x, n) => Math.min(x, n) / n;
+  const tags = {};
+  for (const c of player.tableau) {
+    if (String(c.type) !== 'event') for (const t of c.tags) tags[t] = (tags[t] || 0) + 1;
+  }
   return {
+    // Second generation of inputs (2026-12-22); weights fitted before then do not read them.
+    temp: Math.max(0, (8 - game.getTemperature()) / 38),
+    oxy: Math.max(0, (14 - game.getOxygenLevel()) / 14),
+    ocean: Math.max(0, (9 - game.board.getOceanSpaces().length) / 9),
+    heat: cap(player.heat, 24),
+    plants: cap(player.plants, 24),
+    steel: cap(player.steel, 10),
+    ti: cap(player.titanium, 10),
+    trlead: (player.terraformRating - Math.max(...others.map((p) => p.terraformRating))) / 20,
+    prodlead: (player.production.megacredits - Math.max(...others.map((p) => p.production.megacredits))) / 20,
+    second: player.actionsTakenThisRound > 0 ? 1 : 0,
+    alone: others.every((p) => game.hasPassedThisActionPhase(p)) ? 1 : 0,
+    tags,
     gen: game.generation / 14,
     late: game.generation >= 9 ? 1 : 0,
     mc: Math.min(player.megaCredits, 100) / 50,
@@ -73,7 +105,7 @@ function featurize(state, label, card, cost) {
   const kind = kindOf(label, card);
   const f = {};
   f[`k:${kind}`] = 1;
-  for (const s of ['gen', 'late', 'mc', 'prod', 'left', 'hand']) f[`k:${kind}*${s}`] = state[s];
+  for (const s of STATE) f[`k:${kind}*${s}`] = state[s];
   if (kind === 'play' && card) {
     const c = cardInfo(card);
     const price = (cost ?? 0) / 30;
@@ -82,6 +114,15 @@ function featurize(state, label, card, cost) {
       global: c.global, tile: c.tile, draw: c.draw, stock: c.stock / 5, tags: c.tags / 2, req: c.req,
       spare: (state.mc * 50 - (cost ?? 0)) / 50,
     };
+    // What the card's global steps, metals and tags are worth here, rather than in general.
+    const here = {
+      temp: Math.min(c.temp, 1) * (state.temp > 0 ? 1 : 0), oxy: Math.min(c.oxy, 1) * (state.oxy > 0 ? 1 : 0),
+      ocean: c.ocean * (state.ocean > 0 ? 1 : 0), dead: (c.temp && !state.temp ? 1 : 0) + (c.oxy && !state.oxy ? 1 : 0) + (c.ocean && !state.ocean ? 1 : 0),
+      steel: c.building * state.steel, ti: c.space * state.ti, action: c.action,
+      same: c.names.reduce((a, t) => a + Math.min(state.tags[t] || 0, 6), 0) / 6,
+      psteel: c.psteel, pti: c.pti, pplants: c.pplants, penergy: c.penergy, pheat: c.pheat,
+    };
+    Object.assign(x, here);
     for (const [k, v] of Object.entries(x)) {
       if (!v) continue;
       f[`c:${k}`] = v;
