@@ -4,6 +4,8 @@
 // an action menu, `color` the seat to move, `player` a name from sim/players.js. With a
 // "+buy" or "+buyall" player the save may instead be at that seat's buy prompt; then `offer`
 // lists the card names really on offer, to check that the reloaded save deals the same.
+// A follow-up prompt inside a move (where to put a tile, whom to hit) is in no save: send
+// `prompt` (the real waitingFor) and `replay`, the seat's own answers since the save.
 // Reply: {id, body, stats, pick, searched, ms} or {id, error}.
 const readline = require('readline');
 const E = require('./engine');
@@ -22,6 +24,22 @@ function buy(req, model, spec, t0) {
     searched: true, playouts: r.playouts, failed: r.failed, ms: Date.now() - t0};
 }
 
+/** What identifies a prompt: its type, title and choices. */
+function signature(m) {
+  return JSON.stringify([m.type, M.titleOf(m), m.spaces || null, (m.cards || []).map((c) => c.name).sort(),
+    m.players || null, m.min ?? null, m.max ?? null, (m.options || []).map((o) => [o.type, M.titleOf(o)])]);
+}
+
+/** Answer a follow-up prompt with the policy, after replaying the seat's answers. */
+function followUp(req, game, player, t0) {
+  for (const body of req.replay || []) E.apply(player, body);
+  const input = player.getWaitingFor();
+  if (input === undefined || signature(input.toModel(player)) !== signature(req.prompt)) throw new Error('replay does not reach the real prompt');
+  const kind = B.parse(req.player).base.split(':')[0];
+  const policy = P.byName(kind.startsWith('learned') ? kind : 'learned', Number(req.seed || 1));
+  return {body: M.respond(game, player, policy), stats: [], searched: false, ms: Date.now() - t0};
+}
+
 function handle(req) {
   const t0 = Date.now();
   const options = (req.save && req.save.gameOptions) || {};
@@ -30,6 +48,7 @@ function handle(req) {
   const game = E.load(JSON.stringify(req.save)); // loading consumes an object
   const player = game.players.find((p) => p.color === req.color);
   if (player === undefined) throw new Error(`no ${req.color} seat in this save`);
+  if (req.prompt) return followUp(req, game, player, t0);
   const input = player.getWaitingFor();
   const spec = B.parse(req.player);
   const model = input && input.toModel(player);

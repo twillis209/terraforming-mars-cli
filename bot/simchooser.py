@@ -4,7 +4,8 @@ Design: docs/superpowers/specs/2026-12-17-inprocess-sim-design.md
 At "Take your first/next action" the latest save of the game is sent to a
 long-lived Node process, which searches on clones of the real engine and
 returns a complete response body. Players named "...+buy" or "...+buyall" also
-search card buying (sim/buy.js). Every other prompt, and any failure, goes to
+search card buying (sim/buy.js). Follow-up prompts inside a move are answered by
+the simulator's policy after replaying the move from the save. Every other prompt, and any failure, goes to
 the inner (rule) chooser. Needs a local server (the save is read from its
 database) and a game created with undoOption=true (so there is a save per action).
 """
@@ -48,6 +49,7 @@ class SimChooser:
         self.game_id = None
         self.last_search: dict = {}
         self.spent = 0.0
+        self.trail = None  # (save, own answers since it), to reach follow-up prompts
 
     def __getattr__(self, name):
         if name == "inner":
@@ -87,6 +89,36 @@ class SimChooser:
             return None
         return [c["name"] for g in groups for c in g.get("cards", [])]
 
+    def _follow_up(self, player):
+        """Answer a prompt that is not a menu or a searched buy: replay from the save of the
+        last answer, else from the latest save. None (the inner chooser) if neither gets there."""
+        wf, t0 = player["waitingFor"], time.monotonic()
+        log = self.last_search = {"backend": "sim", "player": self.player_spec, "followup": True,
+                                  "seconds": 0.0, "error": None}
+        try:
+            if self.game_id is None:
+                self.game_id = sim.game_id_of(player)
+            tries = [self.trail] if self.trail else []
+            tries.append((sim._load(self.game_id, None, sim.MAIN_DB)[1], []))
+            for save, replay in tries:
+                self.calls += 1
+                reply = self._ask({"id": self.calls, "save": save, "color": player.get("color"),
+                                   "player": self.player_spec, "seed": self.seed * 7919 + self.calls,
+                                   "prompt": wf, "replay": replay})
+                if not reply.get("error"):
+                    break
+            else:
+                raise sim.SimError(reply["error"])
+        except (sim.SimError, OSError, ValueError) as e:
+            self.trail = None
+            log.update(error=f"{type(e).__name__}: {e}", seconds=round(time.monotonic() - t0, 2))
+            return None
+        self.trail = (save, [*replay, reply["body"]])
+        log["seconds"] = round(time.monotonic() - t0, 2)
+        title = tfm.title_of(wf)
+        q = Question("followup", title, [json.dumps(reply["body"])], 1, 1, "cheap")
+        return reply["body"], [(q, Decision([0], reason=f"sim {self.player_spec}", model="sim"), (title, "followup"))]
+
     def _bought(self, wf, reply, stats, log, t0):
         """The decision for a searched buy, logged with the prompt's own question kind."""
         labels = [s["label"] for s in stats]
@@ -106,7 +138,7 @@ class SimChooser:
         wf = player.get("waitingFor")
         offer = None if is_action_menu(wf) else self._buy_offer(player)
         if offer is None and not is_action_menu(wf):
-            return None
+            return self._follow_up(player) if wf else None
         t0 = time.monotonic()
         log = self.last_search = {"backend": "sim", "player": self.player_spec, "candidates": [],
                                   "means": [], "ses": [], "counts": [], "pick": None,
@@ -126,7 +158,9 @@ class SimChooser:
                                "offer": offer})
             if reply.get("error"):
                 raise sim.SimError(reply["error"])
+            self.trail = (game, [reply["body"]])
         except (sim.SimError, OSError, ValueError) as e:
+            self.trail = None
             log["error"] = f"{type(e).__name__}: {e}"
             log["seconds"] = round(time.monotonic() - t0, 2)
             return None

@@ -148,9 +148,11 @@ the public one.
   `--playout-epsilon` (default 0 for rule, 0.15 for LLM) sets the stand-ins' random rate.
 - `--chooser sim --sim-player fairflat:16|flat:16|uct:256|learned` searches on the in-process simulator
   (`sim/`, the upstream engine driven directly; about 100 rule playouts/s per core).
-  Same requirements as `--search`; other prompts go to the rule player. Add `+buy[:N]` to
+  Same requirements as `--search`; the policy also answers follow-up prompts. Add `+buy[:N]` to
   a player to search research buys too, `+buyall[:N]` for the corporation and opening hand
   as well (`learned+buyall`, `fairflat:16+buyall`; also in the arena). Code: `sim/buy.js`.
+- Human against bot, no API cost: `scripts/play-bot [--second]` creates a local game,
+  starts the bot on the other seat and opens the player link.
 - Arena, no server: `$TFM_NODE sim/arena.js --a flat:16 --b rule --pairs 50` plays
   mirrored pairs between `random`, `rule`, `flat:N`, `uct:B[:c]` in worker threads.
   Needs Node 22+ (the launchd agent's node; the shell default is older).
