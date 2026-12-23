@@ -51,16 +51,39 @@ to submit moves.
 
 ### Play against a bot
 
-With a local copy of the game server (see `CLAUDE.md`), create a game and hand
-one seat to the headless bot, which plays every move itself using Claude:
+With a local copy of the game server running (see `CLAUDE.md`), start a
+2-player base game against the strongest bot:
+
+```sh
+scripts/play-bot            # you go first
+scripts/play-bot --second   # the bot goes first
+```
+
+Your seat opens in the browser. This bot runs entirely on your computer, with
+no API key or cost.
+
+**Playing offline, such as on a flight.** Once set up, the game needs no internet
+connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
+
+- Closing the laptop lid only pauses the game. Keep the tab open, or save the
+  `Your link` address that `play-bot` prints so you can get back in.
+- If the bot stops responding, restart it. `BOT_ID` is the `p...` part of the log
+  filename that `play-bot` prints, not the ID in your own link:
+
+  ```sh
+  .venv/bin/python tfmbot.py --player-id BOT_ID --chooser sim --sim-player plan:16:2+buyall
+  ```
+
+**Playing against Claude instead.** Create a game and hand one seat to the
+headless bot, which asks Claude for its decisions and costs API credits:
 
 ```sh
 python3 tfm.py create --players 2           # prints a link for each seat
 .venv/bin/python tfmbot.py --player-id p... # the bot's seat (needs ANTHROPIC_API_KEY)
 ```
 
-Open the other seat's link in your browser and play. The bot prints a line per
-decision with a short reason, and stops at game end or at `--max-cost` dollars.
+Open the other seat's link in your browser. The bot prints a line per decision
+with a short reason, and stops at game end or at `--max-cost` dollars.
 
 To compare two bot versions, `tournament.py` plays them against each other
 over mirrored deals and reports which is stronger (see `CLAUDE.md`).
