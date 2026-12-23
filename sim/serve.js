@@ -35,8 +35,8 @@ function followUp(req, game, player, t0) {
   for (const body of req.replay || []) E.apply(player, body);
   const input = player.getWaitingFor();
   if (input === undefined || signature(input.toModel(player)) !== signature(req.prompt)) throw new Error('replay does not reach the real prompt');
-  const kind = B.parse(req.player).base.split(':')[0];
-  const policy = P.byName(kind.startsWith('learned') ? kind : 'learned', Number(req.seed || 1));
+  const [kind, , , planPolicy] = B.parse(req.player).base.split(':');
+  const policy = P.byName(kind.startsWith('learned') ? kind : (kind === 'plan' && planPolicy) || 'learned', Number(req.seed || 1));
   return {body: M.respond(game, player, policy), stats: [], searched: false, ms: Date.now() - t0};
 }
 
@@ -62,6 +62,8 @@ function handle(req) {
     // No search: one policy move, reported as a single candidate so the bot logs its label.
     const {own, cands, ownIsCandidate} = S.orderedCandidates(game, player, P.byName(kind, seed));
     r = {body: own, stats: ownIsCandidate ? [{label: cands[0].label, n: 0}] : [], searched: false};
+  } else if (kind === 'plan') {
+    r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed, policy: arg3});
   } else if (kind === 'flat' || kind === 'fairflat') {
     const playouts = game.generation < Number(arg2 || 1) ? 0 : Number(arg || 16);
     r = S.flat(game, player, {playouts, seed, inner, fair: kind === 'fairflat', policy: arg3});

@@ -1,7 +1,7 @@
 'use strict';
 // Named players for the arena and the server bridge: "random", "rule", "flat:N[:fromGen]", "fairflat:N[:fromGen[:POLICY]]" (flat with hidden cards reshuffled per playout;
 // POLICY names the playout policy: rule or learned[=FILE]), "learned[=FILE]",
-// "uct:BUDGET[:c]".
+// "uct:BUDGET[:c]", "plan:N[:Z[:POLICY]]" (POLICY's move unless fair playouts clearly beat it).
 // Any of them with "+buy[:N]" searches research buys, "+buyall[:N]" also the opening (sim/buy.js).
 // A player is {name, act(game, player) -> response body, stats}.
 const M = require('./moves');
@@ -48,6 +48,23 @@ function make(spec, seed, opts = {}) {
       const input = player.getWaitingFor();
       if (game.generation < fromGen || !M.isActionMenu(input.toModel(player))) return M.respond(game, player, inner);
       const r = S.flat(game, player, {playouts, seed: seed * 7919 + n++, inner, fair, policy: arg3, record: opts.record});
+      if (r.searched) {
+        stats.searches++;
+        stats.playouts += r.stats.reduce((a, s) => a + s.n, 0);
+        if (r.pick !== 0) stats.changed++;
+      }
+      return r.body;
+    }};
+  }
+  if (kind === 'plan') {
+    // plan:N[:Z[:POLICY]]: POLICY's move unless fair playouts beat it by Z standard errors.
+    const policy = arg3 || 'learned';
+    const inner = P.byName(policy, seed);
+    const stats = {searches: 0, changed: 0, playouts: 0};
+    let n = 0;
+    return {name: spec, stats, act(game, player) {
+      if (!M.isActionMenu(player.getWaitingFor().toModel(player))) return M.respond(game, player, inner);
+      const r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed: seed * 7919 + n++, policy});
       if (r.searched) {
         stats.searches++;
         stats.playouts += r.stats.reduce((a, s) => a + s.n, 0);

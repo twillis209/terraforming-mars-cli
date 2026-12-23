@@ -101,5 +101,11 @@
     "sim",
     "--sim-player",
     "fairflat:16+buyall"
+  ],
+  "sim-plan-buyall": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "plan:16:2+buyall"
   ]
 }

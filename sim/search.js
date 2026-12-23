@@ -111,6 +111,40 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
   return {body: cands[best].body, pick: best, stats, searched: true};
 }
 
+/**
+ * Fair playouts that start from `policy`'s own move. Every candidate gets `playouts` / 4, the
+ * best four and the policy's move get the rest, and another move replaces the policy's only
+ * when its lead over the same seeds is at least `z` standard errors.
+ */
+function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned'}) {
+  const {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
+  if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
+  const text = JSON.stringify(game.serialize());
+  const runs = cands.map(() => []);
+  const more = (js, from, to) => {
+    for (let k = from; k < to; k++) {
+      for (const j of js) {
+        try { runs[j][k] = playout(text, player.color, cands[j].body, seed * 1009 + k, 0, true, policy); } catch (e) { /* no result */ }
+      }
+    }
+  };
+  const mean = (a) => { const v = a.filter((x) => x !== undefined); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : -Infinity; };
+  const all = cands.map((_, j) => j);
+  const first = Math.max(2, Math.ceil(playouts / 4));
+  more(all, 0, first);
+  const kept = all.slice(1).sort((a, b) => mean(runs[b]) - mean(runs[a])).slice(0, 4);
+  more([0, ...kept], first, playouts);
+  let best = 0, top = 0;
+  for (const j of kept) {
+    const d = [];
+    for (let k = 0; k < playouts; k++) if (runs[0][k] !== undefined && runs[j][k] !== undefined) d.push(runs[j][k] - runs[0][k]);
+    const s = summary(d);
+    if (s.n > 2 && s.mean > top && s.mean >= z * s.se) { top = s.mean; best = j; }
+  }
+  const stats = cands.map((c, j) => ({label: c.label, failed: 0, ...summary(runs[j].filter((x) => x !== undefined))}));
+  return {body: cands[best].body, pick: best, stats, searched: true};
+}
+
 /** Answer every pending non-menu prompt with the rule policy until some player is at
  * an action menu (returned) or the game is over (undefined). Deterministic for a given
  * state and seed, so a tree edge always leads to the same position. */
@@ -207,4 +241,4 @@ function uct(game, player, {budget = 128, seed = 1, c = 1.4, scale = 20, epsilon
   return {body: root.cands[best].body, pick: best, stats, searched: true, failed, maxDepth};
 }
 
-module.exports = {determinize, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
+module.exports = {plan, determinize, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
