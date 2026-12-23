@@ -114,6 +114,43 @@ function target(q, ctx) {
   return [best];
 }
 
+/**
+ * The learned policy's value of placing the tile named in `title` on a space, in rough
+ * megacredits. `w` holds the weights ("tiles" in the weights file).
+ *   bonus     per printed bonus: [titanium, steel, plant, card, heat]
+ *   ocean     per adjacent ocean
+ *   vp        per point scored at once: a greenery beside my city, a city beside a greenery
+ *   deny      share of `vp` lost per opponent city beside my greenery
+ *   room      city: per adjacent empty land space, where greeneries can follow
+ *   cityspot  greenery: per adjacent empty land space
+ *   fade      what printed bonuses and ocean money keep once no parameter steps are left
+ */
+function tileValue(ctx, id, title, w) {
+  const {game, player} = ctx;
+  const board = game.board;
+  const space = board.getSpaceOrThrow(id);
+  const t = title.toLowerCase();
+  const city = t.includes('city');
+  const greenery = !city && (t.includes('greenery') || t.includes('plants into'));
+  let oceans = 0, greeneries = 0, mine = 0, theirs = 0, open = 0;
+  for (const adj of board.getAdjacentSpaces(space)) {
+    if (adj.tile === undefined) { if (adj.spaceType === 'land') open++; continue; }
+    const type = adj.tile.tileType;
+    if (type === OCEAN) oceans++;
+    else if (type === GREENERY) greeneries++;
+    else if (board.constructor.isCitySpace ? board.constructor.isCitySpace(adj) : type === CITY) {
+      if (adj.player === player) mine++; else theirs++;
+    }
+  }
+  const left = (8 - game.getTemperature()) / 2 + (14 - game.getOxygenLevel()) + (9 - board.getOceanSpaces().length);
+  let money = w.ocean * oceans;
+  for (const b of space.bonus) money += w.bonus[b] ?? 0;
+  let v = money * (w.fade + (1 - w.fade) * Math.min(1, left / 15));
+  if (city) v += w.vp * greeneries + w.room * open;
+  else if (greenery) v += w.vp * (mine - w.deny * theirs) + w.cityspot * open;
+  return v;
+}
+
 function rule(seed, epsilon = 0) {
   const rng = new Rng(seed);
   const topMenu = (labels, gen) => {
@@ -212,7 +249,7 @@ function loadWeights(file) {
  */
 function learned(seed, epsilon = 0, file) {
   const F = require('./features');
-  const {weights, award} = loadWeights(file);
+  const {weights, award, tiles} = loadWeights(file);
   const base = rule(seed, 0);
   const rng = new Rng(seed ^ 0x5bd1e995);
   let wanted; // the card chosen at the menu, for the card prompt that follows
@@ -252,6 +289,14 @@ function learned(seed, epsilon = 0, file) {
         else for (const e of entries) if (e.s > pick.s) pick = e;
         wanted = pick.card;
         return [pick.i];
+      }
+      if (tiles && q.kind === 'space') {
+        let best = 0, top = -Infinity;
+        q.spaces.forEach((id, i) => {
+          const s = tileValue(ctx, id, q.title, tiles) + rng.next() * 0.1;
+          if (s > top) { top = s; best = i; }
+        });
+        return [best];
       }
       if (q.kind === 'projectCard' && wanted !== undefined) {
         const i = q.cards.findIndex((c) => c.name === wanted);

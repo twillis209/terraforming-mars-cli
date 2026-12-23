@@ -5,6 +5,21 @@
  },
  "decisions": 20224,
  "tau": 4.0,
+ "tiles": {
+  "bonus": [
+   3,
+   2,
+   2,
+   4,
+   1
+  ],
+  "cityspot": 0.3,
+  "deny": 0.7,
+  "fade": 0.3,
+  "ocean": 2,
+  "room": 2.5,
+  "vp": 5
+ },
  "weights": {
   "c:cost": 0.009884662584548193,
   "c:cost*gen": -0.0189754399961598,
