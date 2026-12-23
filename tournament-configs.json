@@ -89,5 +89,17 @@
     "sim",
     "--sim-player",
     "learned"
+  ],
+  "sim-learned-buyall": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "learned+buyall"
+  ],
+  "sim-fairflat-buyall": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "fairflat:16+buyall"
   ]
 }

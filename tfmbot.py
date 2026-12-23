@@ -55,7 +55,7 @@ def parse_args(argv=None):
     ap.add_argument("--player-id", required=True)
     ap.add_argument("--chooser", choices=("llm", "first", "random", "rule", "sim"), default="llm")
     ap.add_argument("--sim-player", default="flat:16",
-                    help="with --chooser sim: flat:N, fairflat:N, uct:BUDGET[:c] or learned (sim/players.js)")
+                    help="with --chooser sim: flat:N, fairflat:N, uct:BUDGET[:c] or learned, plus +buy or +buyall (sim/players.js)")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--strong", default="claude-sonnet-5-5")
     ap.add_argument("--cheap", default="claude-haiku-5-5")

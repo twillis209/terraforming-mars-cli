@@ -3,12 +3,14 @@
 Design: docs/superpowers/specs/2026-12-17-inprocess-sim-design.md
 At "Take your first/next action" the latest save of the game is sent to a
 long-lived Node process, which searches on clones of the real engine and
-returns a complete response body. Every other prompt, and any failure, goes to
+returns a complete response body. Players named "...+buy" or "...+buyall" also
+search card buying (sim/buy.js). Every other prompt, and any failure, goes to
 the inner (rule) chooser. Needs a local server (the save is read from its
 database) and a game created with undoOption=true (so there is a save per action).
 """
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -71,12 +73,39 @@ class SimChooser:
             raise sim.SimError(f"sim/serve.js exited (code {self.proc.poll()})")
         return json.loads(line)
 
+    def _buy_offer(self, player) -> list | None:
+        """Card names on offer when this player searches the pending buy prompt, else None."""
+        wf = player.get("waitingFor") or {}
+        suffix = re.search(r"\+(buy|buyall)(:\d+)?$", self.player_spec)
+        if not suffix or player.get("phase") != "research":
+            return None
+        if wf.get("type") == "initialCards" and suffix[1] == "buyall":
+            groups = wf["options"]
+        elif wf.get("type") == "card" and "to buy" in tfm.title_of(wf):
+            groups = [wf]
+        else:
+            return None
+        return [c["name"] for g in groups for c in g.get("cards", [])]
+
+    def _bought(self, wf, reply, stats, log, t0):
+        """The decision for a searched buy, logged with the prompt's own question kind."""
+        labels = [s["label"] for s in stats]
+        picks = [i for i, s in enumerate(stats) if s.get("bought")]
+        log.update(candidates=labels, means=[s["mean"] for s in stats], counts=[s["n"] for s in stats],
+                   pick=[labels[i] for i in picks], searched=True, playouts=reply.get("playouts"),
+                   failed=reply.get("failed"), seconds=round(time.monotonic() - t0, 2))
+        title = tfm.title_of(wf)
+        q = Question("buy", title, labels, 0, len(labels), "strong")
+        d = Decision(picks, reason=f"sim {self.player_spec}", model="sim")
+        return reply["body"], [(q, d, (title, "search"))]
+
     def decide(self, player, context="", aids=frozenset()):
         """(response, decisions) for the action menu, or None to defer to the inner
         chooser. Fills last_search whenever the search was attempted."""
         self.last_search = {}
         wf = player.get("waitingFor")
-        if not is_action_menu(wf):
+        offer = None if is_action_menu(wf) else self._buy_offer(player)
+        if offer is None and not is_action_menu(wf):
             return None
         t0 = time.monotonic()
         log = self.last_search = {"backend": "sim", "player": self.player_spec, "candidates": [],
@@ -86,13 +115,15 @@ class SimChooser:
             if self.game_id is None:
                 self.game_id = sim.game_id_of(player)
             _, game = sim._load(self.game_id, None, sim.MAIN_DB)
-            if (game.get("generation") != player.get("generation")
-                    or game.get("activePlayer") != player.get("id")
+            if game.get("generation") != player.get("generation") or (
+                    game.get("phase") != "research" if offer is not None else
+                    game.get("activePlayer") != player.get("id")
                     or game.get("gameAge") != player.get("gameAge")):
                 raise sim.SimError("stale save")
             self.calls += 1
             reply = self._ask({"id": self.calls, "save": game, "color": player.get("color"),
-                               "player": self.player_spec, "seed": self.seed * 7919 + self.calls})
+                               "player": self.player_spec, "seed": self.seed * 7919 + self.calls,
+                               "offer": offer})
             if reply.get("error"):
                 raise sim.SimError(reply["error"])
         except (sim.SimError, OSError, ValueError) as e:
@@ -100,6 +131,8 @@ class SimChooser:
             log["seconds"] = round(time.monotonic() - t0, 2)
             return None
         stats = reply.get("stats") or []
+        if offer is not None:
+            return self._bought(wf, reply, stats, log, t0)
         pick = reply.get("pick", 0)
         log.update(candidates=[s["label"] for s in stats], means=[s["mean"] for s in stats],
                    ses=[s.get("se") for s in stats], counts=[s["n"] for s in stats],

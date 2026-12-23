@@ -92,6 +92,9 @@ def _log_counts(log_path):
             for label in chosen:
                 name = label.split(" (cost")[0].replace(":SP", "")
                 sp[name] = sp.get(name, 0) + 1
+        elif kind == "buy":
+            # A searched buy (sim chooser); the opening's row includes the corporation.
+            bought += len(chosen) - (0 if path and "to buy" in path[0] else 1)
         elif kind == "rank" and x.get("model") == "sim":
             # The sim chooser logs one whole-move pick, labelled "Standard projects: NAME:SP (cost N)".
             for label in chosen:
