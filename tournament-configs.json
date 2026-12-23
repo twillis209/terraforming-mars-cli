@@ -83,5 +83,11 @@
     "sim",
     "--sim-player",
     "fairflat:16"
+  ],
+  "sim-learned": [
+    "--chooser",
+    "sim",
+    "--sim-player",
+    "learned"
   ]
 }

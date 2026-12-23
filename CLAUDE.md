@@ -146,7 +146,7 @@ the public one.
   caps the list) and `--search-select best` takes the highest mean. Those are the
   defaults for non-LLM choosers; the LLM path defaults to `rank` and `override`.
   `--playout-epsilon` (default 0 for rule, 0.15 for LLM) sets the stand-ins' random rate.
-- `--chooser sim --sim-player flat:16|uct:256` searches on the in-process simulator
+- `--chooser sim --sim-player fairflat:16|flat:16|uct:256|learned` searches on the in-process simulator
   (`sim/`, the upstream engine driven directly; about 100 rule playouts/s per core).
   Same requirements as `--search`; other prompts go to the rule player.
 - Arena, no server: `$TFM_NODE sim/arena.js --a flat:16 --b rule --pairs 50` plays

@@ -19,11 +19,18 @@ function handle(req) {
   if (player === undefined) throw new Error(`no ${req.color} seat in this save`);
   const input = player.getWaitingFor();
   if (input === undefined || !M.isActionMenu(input.toModel(player))) throw new Error('the save is not at this seat\'s action menu');
-  const [kind, arg, arg2] = String(req.player).split(':');
+  const [kind, arg, arg2, arg3] = String(req.player).split(':');
   const seed = Number(req.seed || 1);
   const inner = P.rule(seed);
   let r;
-  if (kind === 'flat' || kind === 'fairflat') r = S.flat(game, player, {playouts: Number(arg || 16), seed, inner, fair: kind === 'fairflat'});
+  if (kind.startsWith('learned')) {
+    // No search: one policy move, reported as a single candidate so the bot logs its label.
+    const {own, cands, ownIsCandidate} = S.orderedCandidates(game, player, P.byName(kind, seed));
+    r = {body: own, stats: ownIsCandidate ? [{label: cands[0].label, n: 0}] : [], searched: false};
+  } else if (kind === 'flat' || kind === 'fairflat') {
+    const playouts = game.generation < Number(arg2 || 1) ? 0 : Number(arg || 16);
+    r = S.flat(game, player, {playouts, seed, inner, fair: kind === 'fairflat', policy: arg3});
+  }
   else if (kind === 'uct') r = S.uct(game, player, {budget: Number(arg || 128), c: Number(arg2 || 1.4), seed, inner});
   else throw new Error(`unknown search player ${req.player}`);
   const stats = (r.stats || []).map((s) => ({label: s.label, mean: Number.isFinite(s.mean) ? +s.mean.toFixed(2) : null,
