@@ -51,22 +51,39 @@ to submit moves.
 
 ### Play against a bot
 
-With a local copy of the game server running (see `CLAUDE.md`), start a
-2-player base game against the strongest bot:
+Play a 2-player base game (Tharsis map, no expansions) against a bot that runs
+entirely on your computer, with no account, API key or cost. It works on macOS
+and Linux. You need [git](https://git-scm.com),
+[Node.js 26 or newer](https://nodejs.org) and
+[Python 3.10 or newer](https://www.python.org/downloads/).
+
+Set up once. This downloads and builds the game server, which takes a few
+minutes and about 1 GB of disk space:
+
+```sh
+git clone https://github.com/twillis209/terraforming-mars-cli.git
+cd terraforming-mars-cli
+scripts/setup-bot
+```
+
+Then, whenever you want a game:
 
 ```sh
 scripts/play-bot            # you go first
 scripts/play-bot --second   # the bot goes first
 ```
 
-Your seat opens in the browser. This bot runs entirely on your computer, with
-no API key or cost.
+Your seat opens in the browser, and the game server starts by itself if it is not
+already running. To make the bot easier, add `--player learned+buyall` (medium),
+`--player learned` (easy) or `--player rule` (beginner).
 
 **Playing offline, such as on a flight.** Once set up, the game needs no internet
 connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
 
 - Closing the laptop lid only pauses the game. Keep the tab open, or save the
   `Your link` address that `play-bot` prints so you can get back in.
+- After restarting the computer, run `scripts/play-bot` to bring the server back,
+  then open your saved link and restart that game's bot as below.
 - If the bot stops responding, restart it. `BOT_ID` is the `p...` part of the log
   filename that `play-bot` prints, not the ID in your own link:
 

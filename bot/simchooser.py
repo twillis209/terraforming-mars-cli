@@ -26,7 +26,7 @@ SERVE = ROOT / "sim" / "serve.js"
 
 
 def node_path() -> str:
-    """TFM_NODE, else the newest nvm node (the shell default here is too old)."""
+    """TFM_NODE, else the newest of the nvm nodes and the one on PATH (which may be too old)."""
     if os.environ.get("TFM_NODE"):
         return os.environ["TFM_NODE"]
     found = []
@@ -35,6 +35,11 @@ def node_path() -> str:
             found.append((tuple(int(x) for x in p.parts[-3][1:].split(".")), str(p)))
         except ValueError:
             continue
+    try:
+        v = subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()
+        found.append((tuple(int(x) for x in v[1:].split(".")), "node"))
+    except (OSError, ValueError):
+        pass
     return max(found)[1] if found else "node"
 
 

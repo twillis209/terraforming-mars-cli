@@ -1,17 +1,63 @@
 #!/usr/bin/env python3
-"""Play the simulator bot in your browser: creates a 2-player base game on the local
-server, starts the bot on the other seat and opens your player link. No API cost.
+"""Play the simulator bot in your browser: starts the local game server if it is not running,
+creates a 2-player base game, starts the bot on the other seat and opens your player link.
+No API cost. Run scripts/setup-bot once first.
 
     scripts/play-bot [--second] [--player plan:16:2+buyall] [--name You] [--no-open]
 """
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
+import webbrowser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+VENV = ROOT / ".venv" / "bin" / "python"
+if VENV.exists() and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
+    os.execv(VENV, [str(VENV), *sys.argv])  # the system Python may be too old
+sys.path.insert(0, str(ROOT))
+
+
+def up(url):
+    try:
+        urllib.request.urlopen(url, timeout=5).close()
+        return True
+    except urllib.error.HTTPError:
+        return True
+    except OSError:
+        return False
+
+
+def start_server(url):
+    """Start the game server in upstream/ unless something already answers at `url`."""
+    if up(url):
+        return
+    from bot.simchooser import node_path
+    server = ROOT / "upstream" / "build" / "src" / "server" / "server.js"
+    if not server.exists():
+        sys.exit("the game server is not installed: run scripts/setup-bot first")
+    parts = urlsplit(url)
+    log = ROOT / "logs" / "server.log"
+    env = dict(os.environ, HOST=parts.hostname, PORT=str(parts.port or 80))
+    with log.open("a") as fh:
+        proc = subprocess.Popen([node_path(), "build/src/server/server.js"], cwd=ROOT / "upstream",
+                                env=env, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+    print("Starting the game server...")
+    for _ in range(60):
+        if up(url):
+            print(f"Game server running in the background (process {proc.pid}, log {log})")
+            return
+        if proc.poll() is not None:
+            break
+        time.sleep(1)
+    sys.exit(f"the game server did not start; see {log}")
 
 
 def main():
@@ -21,6 +67,12 @@ def main():
     ap.add_argument("--name", default="You", help="your name in the game")
     ap.add_argument("--no-open", action="store_true", help="print the link without opening it")
     args = ap.parse_args()
+    import tfm
+    url = tfm.base_url()
+    if urlsplit(url).hostname not in ("localhost", "127.0.0.1"):
+        sys.exit(f"the bot needs a local server, not {url}: run scripts/setup-bot, or set base_url in config.json")
+    (ROOT / "logs").mkdir(exist_ok=True)
+    start_server(url)
     # The order of the seats is the order of play.
     seats = [("Bot", "green"), (args.name, "red")] if args.second else [(args.name, "red"), ("Bot", "green")]
     cmd = [sys.executable, str(ROOT / "tfm.py"), "create", "--players", "2", "--set", "undoOption=true"]
@@ -30,21 +82,18 @@ def main():
     links = re.findall(r"https?://\S+/player\?id=p\w+", made.stdout)
     if made.returncode or len(links) != 2:
         sys.exit(f"could not create a game (is the local server running?)\n{made.stdout}{made.stderr}")
-    if not re.match(r"https?://(localhost|127\.0\.0\.1)[:/]", links[0]):
-        sys.exit(f"the bot needs a local server; config.json points at {links[0]}")
     bot, you = links if args.second else reversed(links)
     bot_id = bot.split("id=")[1]
-    (ROOT / "logs").mkdir(exist_ok=True)
     out = ROOT / "logs" / f"play-bot-{bot_id}.out"
-    python = ROOT / ".venv" / "bin" / "python"
+    awake = ["caffeinate", "-i"] if shutil.which("caffeinate") else []
     with out.open("w") as fh:
         proc = subprocess.Popen(
-            ["caffeinate", "-i", str(python if python.exists() else sys.executable), str(ROOT / "tfmbot.py"),
+            [*awake, sys.executable, str(ROOT / "tfmbot.py"),
              "--player-id", bot_id, "--chooser", "sim", "--sim-player", args.player],
             cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
     print(f"Your link: {you}\nBot: {args.player}, running in the background (process {proc.pid}, log {out})")
-    if not args.no_open and sys.platform == "darwin":
-        subprocess.run(["open", you], env=os.environ)
+    if not args.no_open:
+        webbrowser.open(you)
 
 
 if __name__ == "__main__":

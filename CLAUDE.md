@@ -152,7 +152,8 @@ the public one.
   a player to search research buys too, `+buyall[:N]` for the corporation and opening hand
   as well (`learned+buyall`, `fairflat:16+buyall`; also in the arena). Code: `sim/buy.js`.
   `plan:N[:Z]` plays the learned policy's move unless N playouts beat it by Z standard errors.
-- Human against bot, no API cost: `scripts/play-bot [--second]` creates a local game,
+- Human against bot, no API cost: `scripts/setup-bot` once (server clone and build, venv,
+  config), then `scripts/play-bot [--second]` starts the server if needed, creates a game,
   starts the bot on the other seat and opens the player link.
 - Arena, no server: `$TFM_NODE sim/arena.js --a flat:16 --b rule --pairs 50` plays
   mirrored pairs between `random`, `rule`, `flat:N`, `uct:B[:c]` in worker threads.

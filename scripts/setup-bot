@@ -1,0 +1,50 @@
+#!/bin/sh
+# Get everything scripts/play-bot needs: the Terraforming Mars server (cloned into upstream/ and
+# built), a Python environment, and a config pointing at the local server. Safe to run again.
+# Needs git, Node 26+ and Python 3.10+. macOS and Linux.
+set -eu
+cd "$(dirname "$0")/.."
+
+# The server version the bot is developed against; its simulator drives this code directly.
+REPO=https://github.com/terraforming-mars/terraforming-mars.git
+COMMIT=802096cb0b90505c10cb71fead9ad100f4a1b381
+
+command -v git >/dev/null || { echo "git is missing: install it from https://git-scm.com"; exit 1; }
+
+PY=
+for p in python3 python3.15 python3.14 python3.13 python3.12 python3.11 python3.10; do
+  if command -v $p >/dev/null && $p -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then PY=$p; break; fi
+done
+[ -n "$PY" ] || { echo "Python 3.10 or newer is missing: install it from https://www.python.org/downloads/"; exit 1; }
+
+NODE=$($PY -c 'from bot.simchooser import node_path; print(node_path())')
+MAJOR=$("$NODE" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+[ "$MAJOR" -ge 26 ] || { echo "Node 26 or newer is missing: install it from https://nodejs.org"; exit 1; }
+if [ "$NODE" != node ]; then PATH="$(dirname "$NODE"):$PATH"; export PATH; fi
+
+if [ -e upstream ]; then
+  echo "== Using the game server already in upstream/"
+else
+  echo "== Downloading the game server"
+  rm -rf upstream.partial
+  git init -q upstream.partial
+  git -C upstream.partial fetch -q --depth 1 "$REPO" "$COMMIT"
+  git -C upstream.partial checkout -q FETCH_HEAD
+  mv upstream.partial upstream
+fi
+
+if [ ! -f upstream/build/src/server/server.js ] || [ ! -f upstream/build/index.html ]; then
+  echo "== Building the game server (a few minutes)"
+  (cd upstream && npm ci --no-audit --no-fund && npm run build)
+fi
+
+echo "== Setting up Python"
+[ -x .venv/bin/python ] || $PY -m venv .venv
+.venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
+
+if [ -f config.json ]; then
+  echo "== Keeping your config.json: $(cat config.json)"
+else
+  echo '{"base_url": "http://localhost:8080"}' > config.json
+fi
+echo "Ready. Start a game with: scripts/play-bot"
