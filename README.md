@@ -58,7 +58,7 @@ and Linux. You need [git](https://git-scm.com),
 [Python 3.10 or newer](https://www.python.org/downloads/).
 
 Set up once. This downloads and builds the game server, which takes a few
-minutes and about 1 GB of disk space:
+minutes and about 400 MB of disk space:
 
 ```sh
 git clone https://github.com/twillis209/terraforming-mars-cli.git
@@ -84,6 +84,8 @@ connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
   `Your link` address that `play-bot` prints so you can get back in.
 - After restarting the computer, run `scripts/play-bot` to bring the server back,
   then open your saved link and restart that game's bot as below.
+- The game server keeps running in the background. To stop it when you have finished
+  playing: `pkill -f build/src/server/server.js`.
 - If the bot stops responding, restart it. `BOT_ID` is the `p...` part of the log
   filename that `play-bot` prints, not the ID in your own link:
 
