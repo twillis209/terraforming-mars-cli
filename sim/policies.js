@@ -232,6 +232,13 @@ function rule(seed, epsilon = 0) {
   };
 }
 
+/** Whether a menu entry scores or terraforms at no cost worth keeping: plants to greenery, heat to
+ * temperature, or the action of a card that collects points. Unused by the pass, these are lost. */
+function isFree(game, player, label, card) {
+  if (label.startsWith('Convert')) return label.includes('plants') || game.getTemperature() < 8;
+  return label.startsWith('Perform an action') && card !== undefined && vpPerResource(player.tableau.get(card)) > 0;
+}
+
 const weightCache = new Map();
 /** The learned policy's {weights, award} from a JSON file (default sim/policy-weights.json).
  * `award` is optional: fund an award when leading by `lead` with at most `left` parameter steps to go. */
@@ -250,7 +257,7 @@ function loadWeights(file) {
 function learned(seed, epsilon = 0, file) {
   const M = require('./moves');
   const F = require('./features');
-  const {weights, award, tiles} = loadWeights(file);
+  const {weights, award, tiles, free, claim} = loadWeights(file);
   const base = rule(seed, 0);
   const rng = new Rng(seed ^ 0x5bd1e995);
   let wanted; // the card chosen at the menu, for the card prompt that follows
@@ -260,6 +267,9 @@ function learned(seed, epsilon = 0, file) {
       if (q.kind === 'or' && q.top && q.title.startsWith('Take your') && q.options) {
         wanted = undefined;
         const state = F.stateOf(ctx.game, ctx.player);
+        // Claim a milestone at once: only three can be claimed, and the opponent may be a move away.
+        const m = claim ? q.labels.findIndex((l) => l.startsWith('Claim a milestone')) : -1;
+        if (m >= 0) return [m];
         if (award && state.left * 42 <= award.left) {
           // Fund an award I lead clearly once the game is far enough on.
           const i = q.labels.findIndex((l) => l.startsWith('Fund an award'));
@@ -288,6 +298,10 @@ function learned(seed, epsilon = 0, file) {
         let pick = entries[0];
         if (epsilon && rng.next() < epsilon) pick = entries[rng.int(entries.length)];
         else for (const e of entries) if (e.s > pick.s) pick = e;
+        if (free && q.labels[pick.i].startsWith('Pass')) {
+          const left = entries.filter((e) => isFree(ctx.game, ctx.player, q.labels[e.i], e.card));
+          if (left.length) pick = left.reduce((a, e) => (e.s > a.s ? e : a));
+        }
         wanted = pick.card;
         return [pick.i];
       }
@@ -319,4 +333,4 @@ function byName(name, seed, epsilon = 0) {
   return rule(seed, epsilon);
 }
 
-module.exports = {random, rule, learned, byName, Rng, mulberry32, _spaceScore: spaceScore};
+module.exports = {isFree, loadWeights, random, rule, learned, byName, Rng, mulberry32, _spaceScore: spaceScore};

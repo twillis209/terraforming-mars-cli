@@ -49,12 +49,12 @@ function determinize(save, color, seed) {
   return save;
 }
 
-function playout(text, color, body, seed, epsilon, fair, policy) {
+function playout(text, color, body, seed, epsilon, fair, policy, foe = policy) {
   const game = E.load(fair ? determinize(JSON.parse(text), color, seed) : text);
   const me = game.players.find((p) => p.color === color);
   if (body !== undefined) E.apply(me, body);
   const pol = {};
-  game.players.forEach((p, i) => { pol[p.color] = P.byName(policy, seed * 31 + i, epsilon); });
+  game.players.forEach((p, i) => { pol[p.color] = P.byName(p.color === color ? policy : foe, seed * 31 + i, epsilon); });
   finish(game, (p) => pol[p.color]);
   return margin(game, color);
 }
@@ -84,7 +84,7 @@ function orderedCandidates(game, player, inner) {
  * inner policy's own pick wins a tie). Falls back to the own pick when there is
  * nothing to compare.
  */
-function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false, policy, record}) {
+function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false, policy, foe, record}) {
   inner = inner || P.rule(seed);
   const {own, cands, ownIsCandidate} = orderedCandidates(game, player, inner);
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
@@ -93,7 +93,7 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
   for (let k = 0; k < playouts; k++) {
     const s = seed * 1009 + k;
     cands.forEach((c, j) => {
-      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair, policy)); } catch (e) { stats[j].failed++; }
+      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair, policy, foe)); } catch (e) { stats[j].failed++; }
     });
   }
   let best = 0, top = -Infinity;
@@ -116,15 +116,18 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
  * best four and the policy's move get the rest, and another move replaces the policy's only
  * when its lead over the same seeds is at least `z` standard errors.
  */
-function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned'}) {
-  const {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
+function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned', foe}) {
+  let {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
+  if (P.loadWeights(policy.split('=')[1]).free && cands.some((c) => P.isFree(game, player, c.label, c.card))) {
+    cands = cands.filter((c, i) => i === 0 || !c.label.startsWith('Pass'));
+  }
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
   const text = JSON.stringify(game.serialize());
   const runs = cands.map(() => []);
   const more = (js, from, to) => {
     for (let k = from; k < to; k++) {
       for (const j of js) {
-        try { runs[j][k] = playout(text, player.color, cands[j].body, seed * 1009 + k, 0, true, policy); } catch (e) { /* no result */ }
+        try { runs[j][k] = playout(text, player.color, cands[j].body, seed * 1009 + k, 0, true, policy, foe); } catch (e) { /* no result */ }
       }
     }
   };

@@ -28,25 +28,43 @@ def load(paths):
     return rows
 
 
+class Sparse:
+    """Rows of features as (row, column, value) triplets, with the two products the fit needs."""
+
+    def __init__(self, r, c, v, shape):
+        self.r, self.c, self.v, self.shape = np.array(r), np.array(c), np.array(v, dtype=float), shape
+
+    def __matmul__(self, w):
+        return np.bincount(self.r, self.v * w[self.c], self.shape[0])
+
+    def t(self, y):
+        return np.bincount(self.c, self.v * y[self.r], self.shape[1])
+
+    def scale(self):
+        top = np.zeros(self.shape[1])
+        np.maximum.at(top, self.c, np.abs(self.v))
+        return np.maximum(top, 1e-9)
+
+
 def build(rows, index, tau):
-    """Flat arrays: X (candidates x features), group id per candidate, soft target, hard pick."""
-    xs, groups, target, hard = [], [], [], []
+    """Sparse X (candidates x features), group id per candidate, soft target, hard pick."""
+    r, c_, v_, groups, target, hard = [], [], [], [], [], []
     for g, d in enumerate(rows):
         means = np.array([c["mean"] for c in d["cands"]], dtype=float)
         t = np.exp((means - means.max()) / tau)
         t /= t.sum()
         for j, c in enumerate(d["cands"]):
-            x = np.zeros(len(index))
-            for k, v in c["f"].items():
-                if k in index:
-                    x[index[k]] = v
-            if j == 0 and "rule" in index:         # candidate 0 is the rule player's own pick
-                x[index["rule"]] = 1.0
-            xs.append(x)
+            at = len(groups)
+            f = {**c["f"], "rule": 1.0} if j == 0 else c["f"]  # candidate 0 is the rule player's own pick
+            for k, v in f.items():
+                if v and k in index:
+                    r.append(at)
+                    c_.append(index[k])
+                    v_.append(v)
             groups.append(g)
             target.append(t[j])
             hard.append(1.0 if j == d["pick"] else 0.0)
-    return np.array(xs), np.array(groups), np.array(target), np.array(hard)
+    return Sparse(r, c_, v_, (len(groups), len(index))), np.array(groups), np.array(target), np.array(hard)
 
 
 def probs(X, groups, w, n):
@@ -103,15 +121,15 @@ def main():
     index = {k: i for i, k in enumerate(names)}
     X, G, T, H = build(train, index, args.tau)
     Xh, Gh, Th, Hh = build(held, index, args.tau)
-    scale = np.maximum(np.abs(X).max(axis=0), 1e-9)
-    X, Xh = X / scale, Xh / scale
+    scale = X.scale()
+    X.v, Xh.v = X.v / scale[X.c], Xh.v / scale[Xh.c]
 
     w = np.zeros(len(names))
     m = np.zeros_like(w)
     v = np.zeros_like(w)
     for step in range(1, args.steps + 1):          # Adam on the cross-entropy to the soft target
         p = probs(X, G, w, len(train))
-        grad = X.T @ (p - T) / len(train) + args.l2 * w
+        grad = X.t(p - T) / len(train) + args.l2 * w
         m = 0.9 * m + 0.1 * grad
         v = 0.999 * v + 0.001 * grad * grad
         w -= args.lr * 0.02 * (m / (1 - 0.9 ** step)) / (np.sqrt(v / (1 - 0.999 ** step)) + 1e-8)

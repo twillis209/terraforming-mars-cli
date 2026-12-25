@@ -26,7 +26,7 @@ function kindOf(label, card) {
 }
 
 const STATE = ['gen', 'late', 'mc', 'prod', 'left', 'hand', 'temp', 'oxy', 'ocean', 'heat', 'plants', 'steel', 'ti',
-  'trlead', 'prodlead', 'second', 'alone'];
+  'trlead', 'prodlead', 'second', 'alone', 'slots', 'rival', 'finish', 'foefinish', 'lead'];
 const cardCache = new Map();
 /** Static facts about a project card, from its declared behaviour. Cards with custom code show as zeros. */
 function cardInfo(name) {
@@ -34,7 +34,7 @@ function cardInfo(name) {
   if (info !== undefined) return info;
   info = {type: 'none', vp: 0, prod: 0, mcprod: 0, global: 0, tile: 0, draw: 0, stock: 0, tags: 0, req: 0,
     temp: 0, oxy: 0, ocean: 0, building: 0, space: 0, action: 0, names: [],
-    psteel: 0, pti: 0, pplants: 0, penergy: 0, pheat: 0};
+    psteel: 0, pti: 0, pplants: 0, penergy: 0, pheat: 0, city: 0, greenery: 0, science: 0};
   try {
     const c = newCard(name);
     const b = c.behavior || {};
@@ -47,6 +47,8 @@ function cardInfo(name) {
     info.global = sum(b.global) + num(b.tr) + (b.ocean ? 1 : 0) + (b.greenery ? 1 : 0);
     info.tile = (b.city ? 1 : 0) + (b.greenery ? 1 : 0) + (b.ocean ? 1 : 0) + (b.tile ? 1 : 0);
     info.draw = num(b.drawCard);
+    info.steel = num((b.stock || {}).steel);
+    info.ti = num((b.stock || {}).titanium);
     info.stock = sum(b.stock);
     info.tags = (c.tags || []).length;
     info.req = (c.requirements || []).length ? 1 : 0;
@@ -55,6 +57,9 @@ function cardInfo(name) {
     info.oxy = num(g.oxygen) + (b.greenery ? 1 : 0);
     info.ocean = b.ocean ? num(b.ocean.count) || 1 : 0;
     info.names = (c.tags || []).map(String);
+    info.city = b.city ? 1 : 0;
+    info.greenery = b.greenery ? 1 : 0;
+    info.science = info.names.filter((t) => t === 'science').length;
     info.building = info.names.includes('building') ? 1 : 0;
     info.space = info.names.includes('space') ? 1 : 0;
     info.action = info.type === 'active' && typeof c.action === 'function' ? 1 : 0;
@@ -64,17 +69,63 @@ function cardInfo(name) {
   return info;
 }
 
+const NEED = {Terraformer: 35, Mayor: 3, Gardener: 3, Builder: 8, Planner: 16};
+
+/** Unclaimed milestones while any can be claimed: {name: [steps I need, steps the opponent needs]}. */
+function milestoneRace(game, player, foe) {
+  const race = {};
+  if (game.allMilestonesClaimed()) return race;
+  for (const m of game.milestones) {
+    const need = NEED[m.name];
+    if (need === undefined || game.milestoneClaimed(m)) continue;
+    race[m.name] = [Math.max(0, need - m.getScore(player)), Math.max(0, need - m.getScore(foe))];
+  }
+  return race;
+}
+
+/** Funded awards: {name: my score minus the opponent's}. */
+function awardRace(game, player, foe) {
+  const race = {};
+  for (const {award} of game.fundedAwards) race[award.name] = award.getScore(player) - award.getScore(foe);
+  return race;
+}
+
+/** Whether `p` can take every remaining step this generation with what they hold. */
+function canFinish(game, p) {
+  if (game.hasPassedThisActionPhase(p)) return 0;
+  const warm = Math.max(0, (8 - game.getTemperature()) / 2 - Math.floor(p.heat / 8));
+  const green = Math.max(0, 14 - game.getOxygenLevel() - Math.floor(p.plants / 8));
+  const wet = 9 - game.board.getOceanSpaces().length;
+  return 14 * warm + 23 * green + 18 * wet <= p.megaCredits ? 1 : 0;
+}
+
+const corpOf = (p) => { for (const c of p.tableau) if (String(c.type) === 'corporation') return c.name; return 'none'; };
+
 /** State numbers shared by every candidate of one decision. */
 function stateOf(game, player) {
   const left = (8 - game.getTemperature()) / 2 + (14 - game.getOxygenLevel()) +
     (9 - game.board.getOceanSpaces().length);
   const others = game.players.filter((p) => p !== player);
   const cap = (x, n) => Math.min(x, n) / n;
+  const foe = others[0];
+  const race = foe ? milestoneRace(game, player, foe) : {};
+  const rival = Math.min(...Object.values(race).map((v) => v[1]), 9);
   const tags = {};
   for (const c of player.tableau) {
     if (String(c.type) !== 'event') for (const t of c.tags) tags[t] = (tags[t] || 0) + 1;
   }
   return {
+    // Third generation of inputs (2026-12-25): the race for milestones, awards and the game's end.
+    race,
+    awards: foe ? awardRace(game, player, foe) : {},
+    corp: corpOf(player),
+    foecorp: foe ? corpOf(foe) : 'none',
+    slots: (3 - game.claimedMilestones.length) / 3,
+    rival: 1 / (1 + rival), // 1 when the opponent can claim now
+    finish: left > 0 ? canFinish(game, player) : 0,
+    foefinish: foe && left > 0 ? canFinish(game, foe) : 0,
+    // Who is ahead on points matters once somebody may end the game.
+    lead: foe && left <= 6 ? Math.max(-2, Math.min(2, (player.getVictoryPoints().total - foe.getVictoryPoints().total) / 20)) : 0,
     // Second generation of inputs (2026-12-22); weights fitted before then do not read them.
     temp: Math.max(0, (8 - game.getTemperature()) / 38),
     oxy: Math.max(0, (14 - game.getOxygenLevel()) / 14),
@@ -97,6 +148,20 @@ function stateOf(game, player) {
   };
 }
 
+/** What a candidate adds towards each milestone and award, in their own units. */
+function progress(kind, c) {
+  const sp = (n) => (kind === 'sp:' + n ? 1 : 0);
+  const v = (k) => (c ? c[k] : 0);
+  const green = sp('Greenery') + (kind === 'plants' ? 1 : 0) + v('greenery');
+  const city = sp('City') + v('city');
+  return {
+    Terraformer: sp('Asteroid') + sp('Aquifer') + green + (kind === 'heat' ? 1 : 0) + (c ? c.global - c.greenery : 0),
+    Mayor: city, Gardener: green, Builder: v('building'),
+    Landlord: green + city, Banker: v('mcprod'), Scientist: v('science'),
+    Thermalist: kind === 'heat' ? -8 : v('pheat'), Miner: v('steel') + v('ti'),
+  };
+}
+
 /**
  * Sparse features {name: value} for one candidate. `cost` is the card's calculated cost when
  * known. `count` is the number of candidates in the decision.
@@ -106,6 +171,33 @@ function featurize(state, label, card, cost) {
   const f = {};
   f[`k:${kind}`] = 1;
   for (const s of STATE) f[`k:${kind}*${s}`] = state[s];
+  f[`k:${kind}*me:${state.corp}`] = 1;
+  f[`k:${kind}*foe:${state.foecorp}`] = 1;
+  const add = progress(kind, kind === 'play' && card ? cardInfo(card) : undefined);
+  let reach = 0, near = 0, race = 0, take = 0, hold = 0, lose = 0;
+  for (const m in state.race) {
+    const [mine, theirs] = state.race[m];
+    if (!(add[m] > 0) || mine === 0) continue;
+    if (add[m] >= mine) reach = 1; // I could claim it next
+    near = Math.max(near, 1 / mine);
+    if (theirs <= mine) race = Math.max(race, 1 / (1 + theirs));
+  }
+  for (const a in state.awards) {
+    const lead = state.awards[a], d = add[a] || 0;
+    if (d > 0 && lead <= 0) take = Math.max(take, d > -lead ? 1 : d / -lead / 2);
+    else if (d > 0) hold = Math.max(hold, 1 / (1 + lead));
+    else if (d < 0 && lead >= 0 && lead < -d) lose = 1;
+  }
+  for (const [k, v] of [['reach', reach], ['near', near], ['race', race], ['take', take], ['hold', hold], ['lose', lose]]) {
+    if (!v) continue;
+    f[`r:${k}`] = v;
+    f[`r:${k}*left`] = v * state.left;
+  }
+  // The step that ends the game, by who is ahead.
+  if (state.left > 0 && state.left * 42 <= 1.01 && add.Terraformer > 0) {
+    f['r:end'] = 1;
+    f['r:end*lead'] = state.lead;
+  }
   if (kind === 'action' && card) {
     f[`a:${card}`] = 1;
     f[`a:${card}*left`] = state.left;
@@ -145,4 +237,4 @@ function score(weights, f) {
   return s;
 }
 
-module.exports = {kindOf, cardInfo, stateOf, featurize, score};
+module.exports = {milestoneRace, awardRace, canFinish, progress, kindOf, cardInfo, stateOf, featurize, score};

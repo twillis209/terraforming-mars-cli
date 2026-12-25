@@ -203,7 +203,7 @@ function parse(spec) {
   const m = /^(.*)\+(buy|buyall)(?::(\d+))?$/.exec(String(spec));
   if (!m) return {base: String(spec)};
   const [kind, , , searched] = m[1].split(':');
-  const policy = kind.startsWith('learned') ? m[1] : (kind === 'plan' && searched) || 'learned';
+  const policy = kind.startsWith('learned') ? m[1] : ((kind === 'plan' || kind === 'teach') && searched) || 'learned';
   return {base: m[1], buy: m[2], playouts: Number(m[3] || 32), policy};
 }
 

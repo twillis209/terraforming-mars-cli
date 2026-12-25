@@ -32,7 +32,7 @@ function withBuying(inner, {buy, playouts, policy}, spec, seed) {
 function make(spec, seed, opts = {}) {
   const parsed = B.parse(spec);
   if (parsed.buy) return withBuying(make(parsed.base, seed, opts), parsed, spec, seed);
-  const [kind, arg, arg2, arg3] = String(spec).split(':');
+  const [kind, arg, arg2, arg3, foe] = String(spec).split(':');
   if (kind === 'random' || kind === 'rule' || kind.startsWith('learned')) {
     const policy = P.byName(kind, seed);
     return {name: spec, stats: {}, act: (game, player) => M.respond(game, player, policy)};
@@ -57,14 +57,14 @@ function make(spec, seed, opts = {}) {
     }};
   }
   if (kind === 'plan') {
-    // plan:N[:Z[:POLICY]]: POLICY's move unless fair playouts beat it by Z standard errors.
+    // plan:N[:Z[:POLICY[:FOE]]] (FOE plays the opponent in the playouts): POLICY's move unless fair playouts beat it by Z standard errors.
     const policy = arg3 || 'learned';
     const inner = P.byName(policy, seed);
     const stats = {searches: 0, changed: 0, playouts: 0};
     let n = 0;
     return {name: spec, stats, act(game, player) {
       if (!M.isActionMenu(player.getWaitingFor().toModel(player))) return M.respond(game, player, inner);
-      const r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed: seed * 7919 + n++, policy});
+      const r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed: seed * 7919 + n++, policy, foe});
       if (r.searched) {
         stats.searches++;
         stats.playouts += r.stats.reduce((a, s) => a + s.n, 0);
@@ -74,13 +74,13 @@ function make(spec, seed, opts = {}) {
     }};
   }
   if (kind === 'teach') {
-    // teach:N:PERCENT[:POLICY]: plays POLICY, and has fair search grade PERCENT of its menus for --record.
+    // teach:N:PERCENT[:POLICY[:FOE]]: plays POLICY, and has fair search grade PERCENT of its menus for --record.
     const policy = P.byName(arg3 || 'learned', seed);
     const rng = P.mulberry32((seed * 2654435761) >>> 0);
     let n = 0;
     return {name: spec, stats: {}, act(game, player) {
       if (opts.record && rng() * 100 < Number(arg2) && M.isActionMenu(player.getWaitingFor().toModel(player))) {
-        S.flat(game, player, {playouts: Number(arg), seed: seed * 7919 + n++, fair: true, policy: arg3 || 'learned', record: opts.record});
+        S.flat(game, player, {playouts: Number(arg), seed: seed * 7919 + n++, fair: true, policy: arg3 || 'learned', foe, record: opts.record});
       }
       return M.respond(game, player, policy);
     }};
