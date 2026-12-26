@@ -81,12 +81,18 @@ VP per game with 95% intervals; mirrored pairs on fresh deals.
 | `plan:16:2+buyall` vs `learned+buyall` | 30 | +14.8 (11.3 to 18.3), 47/60 |
 | `plan:32:2+buyall` vs `learned+buyall` | 14 | +15.6 (10.8 to 20.4) |
 | `plan:16:2+buyall` vs Haiku, real server | 40 | +25.8 (21.9 to 29.7), 73/80 |
+| Refit round 3 vs round 1, both `plan:16:2+buyall` (2026-12-25) | 48 | +7.1 (3.8 to 10.4), 63-31-2, adopted |
 
 - **Correction.** Until commit 3422989 a `learned=FILE+buyall` player judged its buys with the
   installed weights, not its own. Comparisons of weights with buying before that are mismatched:
   round 1 looked like +17.4 and round 2 like -3.8. The rows above are matched reruns.
 - Round 2 gains +4.5 (3.4 to 5.7) without buying search but nothing with it, so weights must be
   compared in the configuration that will play.
+- Round 3 was fitted (tau 8, l2 1e-4) to 54,690 decisions from 1,000 games of `teach:6:35` self-play between
+  round 1 weights and a variant that rushes the global parameters, with the race inputs (milestones, awards,
+  corporations, ending the game) and `free` (no passing while a free move is left). The race inputs add
+  little on held-out decisions (2.55 VP given up against 2.59 without, 2.64 for round 1). On 61 positions
+  from five human games, its forecast bias falls from +14.8 to +10.0 VP (generations 9-13: +17.7 to +8.1).
 - `plan` needs its evidence threshold. In a 14-pair screen, Z = 0, 1, 2 gave -2.3, +8.0, +10.6:
   taking the best noisy mean undoes the benefit of searching.
 
