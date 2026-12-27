@@ -34,14 +34,14 @@ with the bot's own rule (keep the trained player's move unless another leads by 
 
 ## Tasks
 
-- [ ] **1. Evaluator.** New `sim/value.js`: `inputs(game, player) -> number[]` (both players' resources,
+- [x] **1. Evaluator.** New `sim/value.js`: `inputs(game, player) -> number[]` (both players' resources,
   production, tags, cards, colonies; points difference, steps left, generation) and
   `estimate(net, game, player) -> margin`. New `sim/fit_value.py` writes
   `sim/value-expansions.json`, stamped with a hash of the player weights it was fitted to.
   About 10,000 fast self-play games; the trial took a few minutes to play and 12 s to fit.
   *Check:* estimates match Python to 1e-6 on 100 positions; a hash mismatch turns early stopping off with
   a warning, never a wrong estimate.
-- [ ] **2. Early stopping.** `playout(..., stop)` in `sim/search.js` ends at the first action menu `stop`
+- [x] **2. Early stopping.** `playout(..., stop)` in `sim/search.js` ends at the first action menu `stop`
   generations on and returns the estimate, or the true margin if the game ends first. Player name
   `plan:35~4:2` (35 playouts, 4 generations); plain `plan:16:2` is unchanged.
   *Check:* fingerprints unchanged without `~`; failed playouts stay at zero; whole-decision time within 10%

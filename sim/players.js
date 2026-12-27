@@ -1,7 +1,8 @@
 'use strict';
 // Named players for the arena and the server bridge: "random", "rule", "flat:N[:fromGen]", "fairflat:N[:fromGen[:POLICY]]" (flat with hidden cards reshuffled per playout;
 // POLICY names the playout policy: rule or learned[=FILE]), "learned[=FILE]",
-// "uct:BUDGET[:c]", "plan:N[:Z[:POLICY]]" (POLICY's move unless fair playouts clearly beat it).
+// "uct:BUDGET[:c]", "plan:N[~GENS][:Z[:POLICY]]" (POLICY's move unless fair playouts clearly beat it; with
+// ~GENS the playouts stop that many generations on and an evaluator judges the position, sim/value.js).
 // Any of them with "+buy[:N]" searches research buys, "+buyall[:N]" also the opening (sim/buy.js).
 // A player is {name, act(game, player) -> response body, stats}.
 const M = require('./moves');
@@ -64,7 +65,7 @@ function make(spec, seed, opts = {}) {
     let n = 0;
     return {name: spec, stats, act(game, player) {
       if (!M.isActionMenu(player.getWaitingFor().toModel(player))) return M.respond(game, player, inner);
-      const r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed: seed * 7919 + n++, policy, foe});
+      const r = S.plan(game, player, {...S.budget(arg), z: Number(arg2 || 1), seed: seed * 7919 + n++, policy, foe});
       if (r.searched) {
         stats.searches++;
         stats.playouts += r.stats.reduce((a, s) => a + s.n, 0);

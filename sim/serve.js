@@ -65,7 +65,7 @@ function handle(req) {
     const {own, cands, ownIsCandidate} = S.orderedCandidates(game, player, P.byName(kind, seed));
     r = {body: own, stats: ownIsCandidate ? [{label: cands[0].label, n: 0}] : [], searched: false};
   } else if (kind === 'plan') {
-    r = S.plan(game, player, {playouts: Number(arg || 16), z: Number(arg2 || 1), seed, policy: arg3});
+    r = S.plan(game, player, {...S.budget(arg), z: Number(arg2 || 1), seed, policy: arg3});
   } else if (kind === 'flat' || kind === 'fairflat') {
     const playouts = game.generation < Number(arg2 || 1) ? 0 : Number(arg || 16);
     r = S.flat(game, player, {playouts, seed, inner, fair: kind === 'fairflat', policy: arg3});

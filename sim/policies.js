@@ -265,15 +265,20 @@ function isFree(game, player, label, card) {
 
 const weightCache = new Map();
 const BASE_WEIGHTS = 'policy-weights.json', FULL_WEIGHTS = 'policy-weights-expansions.json';
+const defaultWeights = (game) => (game && Object.values(game.gameOptions.expansions).some(Boolean) ? FULL_WEIGHTS : BASE_WEIGHTS);
+
+/** The path of the weights that `loadWeights` reads. */
+function weightsFile(file, game) {
+  const path = require('path');
+  return file ? path.resolve(file) : path.join(__dirname, defaultWeights(game));
+}
+
 /** The learned policy's {weights, award} from a JSON file (default sim/policy-weights.json, or
  * sim/policy-weights-expansions.json when `game` has any expansion on).
  * `award` is optional: fund an award when leading by `lead` with at most `left` parameter steps to go. */
 function loadWeights(file, game) {
-  const key = file || (game && Object.values(game.gameOptions.expansions).some(Boolean) ? FULL_WEIGHTS : BASE_WEIGHTS);
-  if (!weightCache.has(key)) {
-    const fs = require('fs'), path = require('path');
-    weightCache.set(key, JSON.parse(fs.readFileSync(file ? path.resolve(file) : path.join(__dirname, key), 'utf8')));
-  }
+  const key = file || defaultWeights(game);
+  if (!weightCache.has(key)) weightCache.set(key, JSON.parse(require('fs').readFileSync(weightsFile(file, game), 'utf8')));
   return weightCache.get(key);
 }
 
@@ -369,4 +374,4 @@ function byName(name, seed, epsilon = 0) {
   return rule(seed, epsilon);
 }
 
-module.exports = {isFree, loadWeights, random, rule, learned, byName, Rng, mulberry32, _spaceScore: spaceScore};
+module.exports = {isFree, loadWeights, weightsFile, random, rule, learned, byName, Rng, mulberry32, _spaceScore: spaceScore};

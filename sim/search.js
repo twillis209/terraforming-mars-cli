@@ -4,15 +4,19 @@
 const E = require('./engine');
 const M = require('./moves');
 const P = require('./policies');
+const V = require('./value');
 
-/** Finish `game` with one policy per colour; throws on a stuck game or the step limit. */
-function finish(game, policyFor, maxSteps = 5000) {
+/** Finish `game` with one policy per colour; throws on a stuck game or the step limit. With
+ * `until`, a generation, stop at its first action menu: afterwards the game is over or stands there. */
+function finish(game, policyFor, until = Infinity, maxSteps = 5000) {
   let steps = 0;
   while (!E.over(game)) {
     const players = E.waiting(game);
     if (!players.length) throw new Error(`nobody to move in phase ${game.phase}`);
     for (const p of players) {
-      if (p.getWaitingFor() === undefined) continue;
+      const input = p.getWaitingFor();
+      if (input === undefined) continue;
+      if (game.generation >= until && M.isActionMenu(input.toModel(p))) return steps;
       E.apply(p, M.respond(game, p, policyFor(p)));
       if (++steps > maxSteps) throw new Error('step limit');
     }
@@ -27,7 +31,6 @@ function margin(game, color) {
   return s[color] - best;
 }
 
-/** One rule playout from a serialized position after `body`; the mover's final margin. */
 /**
  * Hide what `color` cannot see in a parsed save: pool the draw pile with every opponent's
  * hand, sort, shuffle by `seed`, and deal back at the same sizes; reseed the engine's
@@ -63,14 +66,17 @@ function hidePreludes(save, others, next) {
   deck.drawPile = pool;
 }
 
-function playout(text, color, body, seed, epsilon, fair, policy, foe = policy) {
+/** One playout from a serialized position after `body`; the mover's final margin. With `stop`
+ * {gens, net} it ends `gens` generations on, if the game has not, with the evaluator's estimate. */
+function playout(text, color, body, seed, epsilon, fair, policy, foe = policy, stop) {
   const game = E.load(fair ? determinize(JSON.parse(text), color, seed) : text);
   const me = game.players.find((p) => p.color === color);
+  const until = stop && game.generation + stop.gens;
   if (body !== undefined) E.apply(me, body);
   const pol = {};
   game.players.forEach((p, i) => { pol[p.color] = P.byName(p.color === color ? policy : foe, seed * 31 + i, epsilon); });
-  finish(game, (p) => pol[p.color]);
-  return margin(game, color);
+  finish(game, (p) => pol[p.color], until);
+  return E.over(game) ? margin(game, color) : V.estimate(stop.net, game, me);
 }
 
 function summary(xs) {
@@ -128,9 +134,10 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
 /**
  * Fair playouts that start from `policy`'s own move. Every candidate gets `playouts` / 4, the
  * best four and the policy's move get the rest, and another move replaces the policy's only
- * when its lead over the same seeds is at least `z` standard errors.
+ * when its lead over the same seeds is at least `z` standard errors. With `gens` the playouts
+ * stop that many generations on, where there is an evaluator for `policy` (sim/value.js).
  */
-function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned', foe}) {
+function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned', foe, gens}) {
   let {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
   // A claim is not put to the playouts: their opponent seldom races for milestones, as people do.
   const {claim, free} = P.loadWeights(policy.split('=')[1], game);
@@ -141,12 +148,14 @@ function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned',
     cands = cands.filter((c, i) => i === 0 || !c.label.startsWith('Pass'));
   }
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
+  const net = gens && V.forPolicy(policy, game);
+  const stop = net ? {gens, net} : undefined;
   const text = JSON.stringify(game.serialize());
   const runs = cands.map(() => []);
   const more = (js, from, to) => {
     for (let k = from; k < to; k++) {
       for (const j of js) {
-        try { runs[j][k] = playout(text, player.color, cands[j].body, seed * 1009 + k, 0, true, policy, foe); } catch (e) { /* no result */ }
+        try { runs[j][k] = playout(text, player.color, cands[j].body, seed * 1009 + k, 0, true, policy, foe, stop); } catch (e) { /* no result */ }
       }
     }
   };
@@ -263,4 +272,11 @@ function uct(game, player, {budget = 128, seed = 1, c = 1.4, scale = 20, epsilon
   return {body: root.cands[best].body, pick: best, stats, searched: true, failed, maxDepth};
 }
 
-module.exports = {plan, determinize, hidePreludes, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
+/** "N[~GENS]" as {playouts, gens}. */
+function budget(arg, playouts = 16) {
+  const [n, gens] = String(arg || playouts).split('~').map(Number);
+  if (!(n >= 0) || (gens !== undefined && !(gens >= 1))) throw new Error(`bad playouts "${arg}"`);
+  return {playouts: n, gens};
+}
+
+module.exports = {budget, plan, determinize, hidePreludes, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
