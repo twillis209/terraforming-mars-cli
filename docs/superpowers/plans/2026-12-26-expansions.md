@@ -27,8 +27,10 @@ session on branch `expansions`, from the released `3017142`.
   *Check:* base-game results identical; old weights files still load.
 - [x] **4. Live play.** `sim/serve.js` accepts base or exactly all three; `scripts/play-bot --expansions`;
   README and CLAUDE.md. *Check:* bot against bot on the local server to the end, no search errors.
-- [ ] **5. Training.** Time one shard, run self-play, refit from the current weights, full match against the
+- [x] **5. Training.** Time one shard, run self-play, refit from the current weights, full match against the
   untrained bot on fresh deals; adopt only if the interval is above zero.
+  *Result (2026-12-27):* two rounds of self-play, 850 games, fitted together from the base-game weights.
+  Full strength on 31 fresh deals: +8.1 points a game (95% interval 3.6 to 12.6), 40 won, 21 lost, 1 tied.
 
 ## Review focus
 
