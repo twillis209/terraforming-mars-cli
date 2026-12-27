@@ -17,9 +17,8 @@ then explain, recommend, or execute moves with clear reasoning.
 
 ## Session setup
 
-- Run commands from the repository root.
-- Extract the `p...` ID from the user's player link and pass it to every network
-  command as `--player-id <p...>`. Never store credentials or player selection.
+- Run commands from the repository root. Extract the `p...` ID from the user's link and pass it to
+  every network command as `--player-id <p...>`. Never store credentials or player selection.
 - The default server is `https://terraforming-mars.herokuapp.com`. An optional
   `config.json` may contain only `{"base_url": "https://example.com"}`.
 - `upstream/` is a local, gitignored reference checkout of the source deployed at
@@ -154,7 +153,8 @@ the public one.
   `plan:N[:Z]` plays the learned policy's move unless N playouts beat it by Z standard errors.
 - Human against bot, no API cost: `scripts/setup-bot` once (server clone and build, venv,
   config), then `scripts/play-bot [--expansions] [--second]` starts the server if needed, creates a game,
-  starts the bot on the other seat and opens the player link.
+  starts the bot on the other seat and opens the player link on the one-screen page (`ui/`, built from
+  `upstream/` by `node ui/build.mjs`, port 8088; `--classic` = the game's own page).
 - Share a finished human game: `scripts/share-game --dry-run`, show the user the preview, ask for
   comments and permission (a public GitHub issue under their name), then `--note "..." --yes`.
   Never pass `--yes` without their agreement. `--save` writes a file; `--unpack ISSUE DIR` reads one back.

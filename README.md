@@ -73,10 +73,15 @@ Then, whenever you want a game:
 scripts/play-bot            # you go first
 scripts/play-bot --second   # the bot goes first
 scripts/play-bot --expansions   # with Corporate Era, Prelude and Colonies
+scripts/play-bot --classic      # on the game's own page instead of the one-screen one
 ```
 
-Your seat opens in the browser, and the game server starts by itself if it is not
-already running. To make the bot easier, add `--player learned+buyall` (medium),
+Your seat opens in the browser on a page that fits one laptop screen: the board, both
+players, your actions, the log and your cards, with nothing to scroll past. Point at a small card
+or colony to enlarge it, and use the tabs for played cards and colonies. The game's own page
+works for the same game too; `play-bot` prints both links.
+
+The servers start by themselves if they are not already running. To make the bot easier, add `--player learned+buyall` (medium),
 `--player learned` (easy) or `--player rule` (beginner).
 
 **Playing offline, such as on a flight.** Once set up, the game needs no internet
@@ -87,7 +92,7 @@ connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
 - After restarting the computer, run `scripts/play-bot` to bring the server back,
   then open your saved link and restart that game's bot as below.
 - The game server keeps running in the background. To stop it when you have finished
-  playing: `pkill -f build/src/server/server.js`.
+  playing: `pkill -f build/src/server/server.js; pkill -f ui/serve.mjs`.
 - If the bot stops responding, restart it. `BOT_ID` is the `p...` part of the log
   filename that `play-bot` prints, not the ID in your own link:
 

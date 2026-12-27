@@ -38,6 +38,9 @@ if [ ! -f upstream/build/src/server/server.js ] || [ ! -f upstream/build/index.h
   (cd upstream && npm ci --no-audit --no-fund && npm run build)
 fi
 
+echo "== Building the one-screen page"
+node ui/build.mjs
+
 echo "== Setting up Python"
 [ -x .venv/bin/python ] || $PY -m venv .venv
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt

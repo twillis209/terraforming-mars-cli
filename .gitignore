@@ -9,3 +9,5 @@ logs/
 .venv/
 tournaments/
 sim-results/
+# built one-screen page (node ui/build.mjs)
+ui/dist/

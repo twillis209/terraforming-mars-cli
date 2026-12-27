@@ -3,7 +3,7 @@
 creates a 2-player game, starts the bot on the other seat and opens your player link.
 No API cost. Run scripts/setup-bot once first.
 
-    scripts/play-bot [--expansions] [--second] [--player plan:16:2+buyall] [--name You] [--no-open]
+    scripts/play-bot [--expansions] [--second] [--player plan:16:2+buyall] [--name You] [--no-open] [--classic]
 """
 import argparse
 import os
@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+ONE_SCREEN = "http://localhost:8088"
 VENV = ROOT / ".venv" / "bin" / "python"
 if VENV.exists() and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
     os.execv(VENV, [str(VENV), *sys.argv])  # the system Python may be too old
@@ -60,6 +61,26 @@ def start_server(url):
     sys.exit(f"the game server did not start; see {log}")
 
 
+def one_screen(game):
+    """The address of the one-screen page (ui/) for the server at `game`, started if needed; None if it can't be."""
+    if not (ROOT / "ui" / "dist" / "index.html").exists():
+        print("The one-screen page is not built (run scripts/setup-bot); opening the game's own page.")
+        return None
+    if not up(ONE_SCREEN):
+        from bot.simchooser import node_path
+        with (ROOT / "logs" / "one-screen.log").open("a") as fh:
+            subprocess.Popen([node_path(), "ui/serve.mjs", str(urlsplit(ONE_SCREEN).port), game], cwd=ROOT,
+                             stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+        for _ in range(20):
+            if up(ONE_SCREEN):
+                break
+            time.sleep(0.25)
+        else:
+            print("The one-screen page did not start (see logs/one-screen.log); opening the game's own page.")
+            return None
+    return ONE_SCREEN
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--expansions", action="store_true",
@@ -68,6 +89,7 @@ def main():
     ap.add_argument("--player", default="plan:16:2+buyall", help="bot strength (sim/players.js)")
     ap.add_argument("--name", default="You", help="your name in the game")
     ap.add_argument("--no-open", action="store_true", help="print the link without opening it")
+    ap.add_argument("--classic", action="store_true", help="open the game's own page, not the one-screen one")
     args = ap.parse_args()
     import tfm
     url = tfm.base_url()
@@ -96,6 +118,10 @@ def main():
             [*awake, sys.executable, str(ROOT / "tfmbot.py"),
              "--player-id", bot_id, "--chooser", "sim", "--sim-player", args.player],
             cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+    page = None if args.classic else one_screen(url)
+    if page:
+        print(f"Same game on the game's own page: {you}")
+        you = you.replace(url.rstrip("/"), page, 1)
     print(f"Your link: {you}\nBot: {args.player}, running in the background (process {proc.pid}, log {out})")
     if not args.no_open:
         webbrowser.open(you)
