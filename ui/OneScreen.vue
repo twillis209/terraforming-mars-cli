@@ -328,12 +328,15 @@ export default defineComponent({
     },
     /** Shows a full-size copy of a shrunken card or colony under the mouse. */
     onHover(event: MouseEvent) {
-      const at = (event.target as HTMLElement).closest('.one-panel .card-container, .one-panel .colony-card');
-      const r = at?.getBoundingClientRect();
-      if (!at || !r || r.width > 190) {
+      const at = (event.target as HTMLElement).closest<HTMLElement>('.one-panel .card-container, .one-panel .colony-card');
+      // The size at rest: on screen, a card may be growing under the mouse.
+      const inner = at?.closest<HTMLElement>('[data-fit] > *');
+      const zoom = Number(inner?.style.zoom || 1) * (at?.classList.contains('colony-card') ? 0.5 : 1);
+      if (!at || at.offsetWidth * zoom > 200) {
         this.preview = null;
         return;
       }
+      const r = at.getBoundingClientRect();
       const width = at.classList.contains('card-container') ? 250 : 430;
       const height = at.classList.contains('card-container') ? 360 : 285;
       const left = r.right + 12 + width < innerWidth ? r.right + 12 : r.left - 12 - width;
@@ -547,6 +550,9 @@ export default defineComponent({
     > .wf-component:not(:has(~ .wf-component)) { order: 1; flex-basis: 100%; }
     > .player-home-colony-cont { zoom: 0.9; }
   }
+
+  // The enlarged copy replaces the game's own slight growth of a card under the mouse.
+  .one-panel .card-container.filter-div:hover { transform: none; }
 
   .one-preview {
     position: fixed;
