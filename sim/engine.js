@@ -74,7 +74,19 @@ const BASE_OPTIONS = {
     ceo: false, starwars: false, underworld: false, deltaProject: false},
 };
 
-/** A fresh two-player base game (Tharsis, base cards, no draft); same seed, same deal. */
+// The two supported setups: the base game, and Corporate Era, Prelude and Colonies all together.
+const SETUPS = {
+  base: {},
+  full: {expansions: {...BASE_OPTIONS.expansions, corpera: true, prelude: true, colonies: true}},
+};
+
+/** 'base' or 'full' for a save's or game's options, or undefined for any other mix of expansions. */
+function setupOf(gameOptions) {
+  const on = Object.entries((gameOptions || {}).expansions || {}).filter(([, v]) => v).map(([k]) => k).sort().join(' ');
+  return {'': 'base', 'colonies corpera prelude': 'full'}[on];
+}
+
+/** A fresh two-player game (Tharsis, no draft, base cards unless `options` add more); same seed, same deal. */
 function newGame(seed, options = {}) {
   const id = 'g' + String(seed).padStart(12, '0');
   const players = [
@@ -85,4 +97,4 @@ function newGame(seed, options = {}) {
     {...BASE_OPTIONS, ...options}, new SeededRandom(seed / 4294967296));
 }
 
-module.exports = {load, waiting, apply, over, scores, newGame, out, up, UPSTREAM};
+module.exports = {load, waiting, apply, over, scores, newGame, SETUPS, setupOf, out, up, UPSTREAM};

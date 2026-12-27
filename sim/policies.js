@@ -2,6 +2,9 @@
 // Move policies: `random` and `rule` (a port of bot/rules.py, a greedy terraformer with
 // no look-ahead). A policy answers one question at a time: choose(question, ctx) -> index[].
 
+const Colonies = require('./colonies');
+const {vpPerResource} = Colonies;
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -51,7 +54,7 @@ const SP_ORDER = ['Greenery', 'Aquifer', 'Asteroid:SP', 'City'];
 const CITY_GEN = 8;
 // Top-level action menu, best first. Never Sell patents, never Undo.
 const TOP_ORDER = ['Claim a milestone', 'Convert 8 plants', 'Convert 7 plants', 'Convert 8 heat',
-  'Convert 7 heat', 'Play project card', 'Perform an action from a played card', 'Take first action'];
+  'Convert 7 heat', 'Trade with', 'Play project card', 'Perform an action from a played card', 'Take first action'];
 const INITIAL_BUY = 5;
 const STOP_BUYING_GEN = 9; // from this generation on, buy no cards
 const OCEAN = 1, GREENERY = 0, CITY = 2;
@@ -83,12 +86,6 @@ function awardLeads(ctx, labels) {
     const others = ctx.game.players.filter((p) => p !== ctx.player).map((p) => award.getScore(p));
     return award.getScore(ctx.player) - Math.max(...others);
   });
-}
-
-/** Victory points per resource on a card, 0 when its points do not depend on resources. */
-function vpPerResource(card) {
-  const v = card && card.victoryPoints;
-  return v && typeof v === 'object' && v.resourcesHere !== undefined ? (v.each ?? 1) / (v.per ?? 1) : 0;
 }
 
 /**
@@ -151,6 +148,31 @@ function tileValue(ctx, id, title, w) {
   return v;
 }
 
+/** Answers to prompts only the expansions bring, or undefined: which colony, and which prelude first. */
+function expansion(q, ctx) {
+  const {kind, title, labels} = q;
+  if (kind === 'colony') return [Colonies.choose(ctx.game, ctx.player, title, labels)];
+  if (kind === 'or' && title.startsWith('Increase') && title.includes('colony track')) return [0];
+  if (kind === 'card' && title.startsWith('Select prelude card to play')) {
+    // Money first: a prelude that cannot be paid for is lost.
+    const money = q.cards.map((c) => preludeMoney(c.name));
+    return [money.indexOf(Math.max(...money))];
+  }
+  return undefined;
+}
+
+const moneyCache = new Map();
+/** The MC a prelude gives at once. */
+function preludeMoney(name) {
+  if (!moneyCache.has(name)) {
+    const {newCard} = require('./engine').up('server/createCard');
+    let mc = 0;
+    try { mc = newCard(name).startingMegaCredits; } catch (e) { /* unknown name */ }
+    moneyCache.set(name, Number(mc) || 0);
+  }
+  return moneyCache.get(name);
+}
+
 function rule(seed, epsilon = 0) {
   const rng = new Rng(seed);
   const topMenu = (labels, gen) => {
@@ -170,6 +192,8 @@ function rule(seed, epsilon = 0) {
   return {
     name: 'rule',
     choose(q, ctx) {
+      const extra = expansion(q, ctx);
+      if (extra) return extra;
       const {labels, title} = q;
       const gen = ctx.game.generation;
       const find = (prefix) => labels.findIndex((l) => l.startsWith(prefix));
@@ -240,13 +264,17 @@ function isFree(game, player, label, card) {
 }
 
 const weightCache = new Map();
-/** The learned policy's {weights, award} from a JSON file (default sim/policy-weights.json).
+const BASE_WEIGHTS = 'policy-weights.json', FULL_WEIGHTS = 'policy-weights-expansions.json';
+/** The learned policy's {weights, award} from a JSON file (default sim/policy-weights.json, or
+ * sim/policy-weights-expansions.json when `game` has any expansion on).
  * `award` is optional: fund an award when leading by `lead` with at most `left` parameter steps to go. */
-function loadWeights(file) {
-  const fs = require('fs'), path = require('path');
-  const f = path.resolve(file || path.join(__dirname, 'policy-weights.json'));
-  if (!weightCache.has(f)) weightCache.set(f, JSON.parse(fs.readFileSync(f, 'utf8')));
-  return weightCache.get(f);
+function loadWeights(file, game) {
+  const key = file || (game && Object.values(game.gameOptions.expansions).some(Boolean) ? FULL_WEIGHTS : BASE_WEIGHTS);
+  if (!weightCache.has(key)) {
+    const fs = require('fs'), path = require('path');
+    weightCache.set(key, JSON.parse(fs.readFileSync(file ? path.resolve(file) : path.join(__dirname, key), 'utf8')));
+  }
+  return weightCache.get(key);
 }
 
 /**
@@ -257,13 +285,13 @@ function loadWeights(file) {
 function learned(seed, epsilon = 0, file) {
   const M = require('./moves');
   const F = require('./features');
-  const {weights, award, tiles, free, claim} = loadWeights(file);
   const base = rule(seed, 0);
   const rng = new Rng(seed ^ 0x5bd1e995);
   let wanted; // the card chosen at the menu, for the card prompt that follows
   return {
     name: 'learned',
     choose(q, ctx) {
+      const {weights, award, tiles, free, claim} = loadWeights(file, ctx.game);
       if (q.kind === 'or' && q.top && q.title.startsWith('Take your') && q.options) {
         wanted = undefined;
         const state = F.stateOf(ctx.game, ctx.player);
@@ -288,6 +316,10 @@ function learned(seed, epsilon = 0, file) {
               if (c.isDisabled || M.isWasted(ctx.game, label, c.name)) continue;
               entries.push({i, card: c.name, s: F.score(weights, F.featurize(state, label, c.name, c.calculatedCost))});
             }
+          } else if (M.isTrade(opt)) {
+            for (const name of M.tradeTargets(opt, ctx.game, ctx.player)) {
+              entries.push({i, card: name, s: F.score(weights, F.featurize(state, label, name))});
+            }
           } else {
             entries.push({i, s: F.score(weights, F.featurize(state, label))});
           }
@@ -310,6 +342,11 @@ function learned(seed, epsilon = 0, file) {
           if (s > top) { top = s; best = i; }
         });
         return [best];
+      }
+      if (q.kind === 'colony' && wanted !== undefined && q.labels.includes(wanted)) {
+        const i = q.labels.indexOf(wanted);
+        wanted = undefined;
+        return [i];
       }
       if ((q.kind === 'projectCard' || q.kind === 'card') && wanted !== undefined) {
         const i = q.cards.findIndex((c) => c.name === wanted);

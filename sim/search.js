@@ -46,7 +46,21 @@ function determinize(save, color, seed) {
   for (const p of others) { p.cardsInHand = pool.slice(at, at + p.cardsInHand.length); at += p.cardsInHand.length; }
   save.projectDeck.drawPile = pool.slice(at);
   save.rng = {kind: 'sfc32', state: [0, 1, 2, 3].map(() => Math.floor(next() * 4294967296))};
+  hidePreludes(save, others, next);
   return save;
+}
+
+/** Pool the prelude pile with preludes the `others` still hold, shuffle, and deal back at the same sizes. */
+function hidePreludes(save, others, next) {
+  const deck = save.preludeDeck;
+  if (!deck) return;
+  const pool = deck.drawPile.concat(...others.map((p) => p.preludeCardsInHand || [])).sort();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  for (const p of others) if (p.preludeCardsInHand) p.preludeCardsInHand = pool.splice(0, p.preludeCardsInHand.length);
+  deck.drawPile = pool;
 }
 
 function playout(text, color, body, seed, epsilon, fair, policy, foe = policy) {
@@ -119,10 +133,11 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
 function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned', foe}) {
   let {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
   // A claim is not put to the playouts: their opponent seldom races for milestones, as people do.
-  if (P.loadWeights(policy.split('=')[1]).claim && cands[0].label.startsWith('Claim a milestone')) {
+  const {claim, free} = P.loadWeights(policy.split('=')[1], game);
+  if (claim && cands[0].label.startsWith('Claim a milestone')) {
     return {body: own, stats: [{label: cands[0].label, n: 0}], searched: false, pick: 0};
   }
-  if (P.loadWeights(policy.split('=')[1]).free && cands.some((c) => P.isFree(game, player, c.label, c.card))) {
+  if (free && cands.some((c) => P.isFree(game, player, c.label, c.card))) {
     cands = cands.filter((c, i) => i === 0 || !c.label.startsWith('Pass'));
   }
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
@@ -248,4 +263,4 @@ function uct(game, player, {budget = 128, seed = 1, c = 1.4, scale = 20, epsilon
   return {body: root.cands[best].body, pick: best, stats, searched: true, failed, maxDepth};
 }
 
-module.exports = {plan, determinize, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};
+module.exports = {plan, determinize, hidePreludes, flat, uct, advance, playout, finish, margin, summary, orderedCandidates};

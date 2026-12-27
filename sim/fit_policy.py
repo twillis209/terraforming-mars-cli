@@ -8,6 +8,8 @@ every candidate, each candidate's mean playout margin and the search's pick. The
 is linear scores with a softmax over a decision's candidates. The target is a soft
 distribution over candidates, softmax(mean / TAU), so near-ties count as ties and
 clear wins count fully. Games are split into train and held-out by decision order.
+With --start FILE the fit begins at that file's weights and the penalty pulls towards them,
+so features the new games rarely show keep what they had.
 """
 import argparse
 import json
@@ -109,13 +111,19 @@ def main():
     ap.add_argument("--steps", type=int, default=3000)
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--holdout", type=float, default=0.15)
+    ap.add_argument("--start", help="weights file to start from and shrink towards")
     ap.add_argument("--no-rule", action="store_true", help="leave out the rule-player's-pick feature")
     args = ap.parse_args()
 
     rows = load(args.inputs)
     cut = int(len(rows) * (1 - args.holdout))
     train, held = rows[:cut], rows[cut:]
-    names = sorted({k for d in train for c in d["cands"] for k in c["f"]})
+    names = {k for d in train for c in d["cands"] for k in c["f"]}
+    start = {}
+    if args.start:
+        with open(args.start) as fh:
+            start = json.load(fh)["weights"]
+    names = sorted(names)
     if not args.no_rule:
         names.append("rule")
     index = {k: i for i, k in enumerate(names)}
@@ -124,12 +132,13 @@ def main():
     scale = X.scale()
     X.v, Xh.v = X.v / scale[X.c], Xh.v / scale[Xh.c]
 
-    w = np.zeros(len(names))
+    prior = np.array([start.get(k, 0.0) for k in names]) * scale
+    w = prior.copy()
     m = np.zeros_like(w)
     v = np.zeros_like(w)
     for step in range(1, args.steps + 1):          # Adam on the cross-entropy to the soft target
         p = probs(X, G, w, len(train))
-        grad = X.t(p - T) / len(train) + args.l2 * w
+        grad = X.t(p - T) / len(train) + args.l2 * (w - prior)
         m = 0.9 * m + 0.1 * grad
         v = 0.999 * v + 0.001 * grad * grad
         w -= args.lr * 0.02 * (m / (1 - 0.9 ** step)) / (np.sqrt(v / (1 - 0.999 ** step)) + 1e-8)
@@ -145,7 +154,7 @@ def main():
 
     report("train", X, G, H, train)
     report("held-out", Xh, Gh, Hh, held)
-    weights = {k: float(w[i] / scale[i]) for k, i in index.items()}
+    weights = {**start, **{k: float(w[i] / scale[i]) for k, i in index.items()}}
     out = {"tau": args.tau, "decisions": len(train), "weights": weights}
     try:  # the award rule and tile weights are not fitted here: keep them across refits
         with open(args.out) as fh:
@@ -155,7 +164,7 @@ def main():
         pass
     with open(args.out, "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True)
-    top = sorted(weights.items(), key=lambda kv: -abs(kv[1] * scale[index[kv[0]]]))[:12]
+    top = sorted(weights.items(), key=lambda kv: -abs(kv[1] * scale[index[kv[0]]]) if kv[0] in index else 0)[:12]
     print("largest effects:", ", ".join(f"{k} {v * scale[index[k]]:+.2f}" for k, v in top))
     print(f"wrote {args.out} ({len(weights)} weights)")
 

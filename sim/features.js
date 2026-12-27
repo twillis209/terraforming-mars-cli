@@ -5,8 +5,9 @@
 // feature is tied to the candidate's kind or card.
 const {up} = require('./engine');
 const {newCard} = up('server/createCard');
+const Colonies = require('./colonies');
 
-const SP = ['Power Plant', 'Asteroid', 'Aquifer', 'Greenery', 'City'];
+const SP = ['Power Plant', 'Asteroid', 'Aquifer', 'Greenery', 'City', 'Build Colony'];
 
 /** The candidate's kind, from its top-level label and card name. */
 function kindOf(label, card) {
@@ -20,6 +21,7 @@ function kindOf(label, card) {
   if (label.startsWith('Perform an action')) return 'action';
   if (label.startsWith('Claim a milestone')) return 'milestone';
   if (label.startsWith('Fund an award')) return 'award';
+  if (label.startsWith('Trade with')) return 'trade';
   if (label.startsWith('Pass')) return 'pass';
   if (label.startsWith('End Turn')) return 'end';
   return 'other';
@@ -27,6 +29,8 @@ function kindOf(label, card) {
 
 const STATE = ['gen', 'late', 'mc', 'prod', 'left', 'hand', 'temp', 'oxy', 'ocean', 'heat', 'plants', 'steel', 'ti',
   'trlead', 'prodlead', 'second', 'alone', 'slots', 'rival', 'finish', 'foefinish', 'lead'];
+// Read only in games with colonies.
+const COLONY_STATE = ['colonies', 'foecolonies', 'fleets', 'besttrade'];
 const cardCache = new Map();
 /** Static facts about a project card, from its declared behaviour. Cards with custom code show as zeros. */
 function cardInfo(name) {
@@ -34,7 +38,8 @@ function cardInfo(name) {
   if (info !== undefined) return info;
   info = {type: 'none', vp: 0, prod: 0, mcprod: 0, global: 0, tile: 0, draw: 0, stock: 0, tags: 0, req: 0,
     temp: 0, oxy: 0, ocean: 0, building: 0, space: 0, action: 0, names: [],
-    psteel: 0, pti: 0, pplants: 0, penergy: 0, pheat: 0, city: 0, greenery: 0, science: 0};
+    psteel: 0, pti: 0, pplants: 0, penergy: 0, pheat: 0, city: 0, greenery: 0, science: 0,
+    colony: 0, fleet: 0, tradeoff: 0};
   try {
     const c = newCard(name);
     const b = c.behavior || {};
@@ -56,6 +61,10 @@ function cardInfo(name) {
     info.temp = num(g.temperature);
     info.oxy = num(g.oxygen) + (b.greenery ? 1 : 0);
     info.ocean = b.ocean ? num(b.ocean.count) || 1 : 0;
+    const k = b.colonies || {};
+    info.colony = k.buildColony ? 1 : 0;
+    info.fleet = num(k.addTradeFleet);
+    info.tradeoff = num(k.tradeDiscount) + num(k.tradeOffset);
     info.names = (c.tags || []).map(String);
     info.city = b.city ? 1 : 0;
     info.greenery = b.greenery ? 1 : 0;
@@ -115,6 +124,7 @@ function stateOf(game, player) {
     if (String(c.type) !== 'event') for (const t of c.tags) tags[t] = (tags[t] || 0) + 1;
   }
   return {
+    ...(game.gameOptions.expansions.colonies ? colonyState(game, player, foe) : {}),
     // Third generation of inputs (2026-12-25): the race for milestones, awards and the game's end.
     race,
     awards: foe ? awardRace(game, player, foe) : {},
@@ -148,6 +158,22 @@ function stateOf(game, player) {
   };
 }
 
+/** Trading and colonies: what each trade now would give, and who has built what. */
+function colonyState(game, player, foe) {
+  const trades = Colonies.trades(game, player);
+  const mine = (p) => game.colonies.reduce((a, c) => a + c.colonies.filter((id) => id === p.id).length, 0);
+  const net = Object.values(trades).map((t) => t.gain + t.mine - 0.7 * t.theirs);
+  const sites = player.colonies.getPlayableColonies().map((c) => Colonies.buildValue(game, player, c.name));
+  return {
+    trades,
+    colonies: Math.min(mine(player), 5) / 5,
+    foecolonies: foe ? Math.min(mine(foe), 5) / 5 : 0,
+    fleets: Math.max(0, player.colonies.getFleetSize() - player.colonies.usedTradeFleets) / 2,
+    besttrade: Math.min(Math.max(0, ...net), 30) / 15,
+    site: Math.min(Math.max(0, ...sites), 40) / 20,
+  };
+}
+
 /** What a candidate adds towards each milestone and award, in their own units. */
 function progress(kind, c) {
   const sp = (n) => (kind === 'sp:' + n ? 1 : 0);
@@ -171,6 +197,19 @@ function featurize(state, label, card, cost) {
   const f = {};
   f[`k:${kind}`] = 1;
   for (const s of STATE) f[`k:${kind}*${s}`] = state[s];
+  if (state.trades) {
+    for (const s of COLONY_STATE) f[`k:${kind}*${s}`] = state[s];
+    if (kind === 'sp:Build Colony') f['t:site'] = state.site;
+    const t = kind === 'trade' && state.trades[card];
+    if (t) {
+      f[`t:${card}`] = 1;
+      for (const [k, v] of [['gain', t.gain / 15], ['mine', t.mine / 10], ['theirs', t.theirs / 10]]) {
+        if (!v) continue;
+        f[`t:${k}`] = v;
+        f[`t:${k}*left`] = v * state.left;
+      }
+    }
+  }
   f[`k:${kind}*me:${state.corp}`] = 1;
   f[`k:${kind}*foe:${state.foecorp}`] = 1;
   const add = progress(kind, kind === 'play' && card ? cardInfo(card) : undefined);
@@ -217,6 +256,7 @@ function featurize(state, label, card, cost) {
       ocean: c.ocean * (state.ocean > 0 ? 1 : 0), dead: (c.temp && !state.temp ? 1 : 0) + (c.oxy && !state.oxy ? 1 : 0) + (c.ocean && !state.ocean ? 1 : 0),
       steel: c.building * state.steel, ti: c.space * state.ti, action: c.action,
       same: c.names.reduce((a, t) => a + Math.min(state.tags[t] || 0, 6), 0) / 6,
+      colony: c.colony * (state.site ?? 0), fleet: c.fleet, tradeoff: c.tradeoff,
       psteel: c.psteel, pti: c.pti, pplants: c.pplants, penergy: c.penergy, pheat: c.pheat,
     };
     Object.assign(x, here);

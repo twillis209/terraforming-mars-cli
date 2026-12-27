@@ -1,6 +1,6 @@
 'use strict';
-// Card buying by fair playouts: the research offer each generation, and the corporation and
-// opening hand. Sets of cards are played out on copies with everything the player cannot see
+// Card buying by fair playouts: the research offer each generation, and the corporation,
+// preludes and opening hand. Sets of cards are played out on copies with everything the player cannot see
 // reshuffled; a least-squares fit gives each card's value in final margin.
 // Design: docs/superpowers/specs/2026-12-22-buy-search-design.md
 const E = require('./engine');
@@ -11,10 +11,22 @@ const {newCard} = E.up('server/createCard');
 
 const names = (node) => (node.cards || []).map((c) => c.name);
 
+/** The groups of an opening prompt as {corps, preludes, cards, order}, or undefined if it asks for anything else. */
+function openingGroups(model) {
+  const order = model.options.map((o) => {
+    const t = M.titleOf(o).toLowerCase();
+    return t.includes('corporation') ? 'corps' : t.includes('prelude') ? 'preludes' : t.includes('to buy') ? 'cards' : undefined;
+  });
+  if (order.includes(undefined) || !order.includes('corps') || !order.includes('cards')) return undefined;
+  const g = {preludes: [], order};
+  order.forEach((k, i) => { g[k] = names(model.options[i]); });
+  return g;
+}
+
 /** 'research' or 'opening' when `model` is a prompt this module answers, else undefined. */
 function kindOf(model, phase) {
   if (!model || phase !== 'research') return undefined;
-  if (model.type === 'initialCards') return model.options.length === 2 ? 'opening' : undefined;
+  if (model.type === 'initialCards') return openingGroups(model) ? 'opening' : undefined;
   return model.type === 'card' && M.titleOf(model).includes('to buy') ? 'research' : undefined;
 }
 
@@ -67,6 +79,17 @@ function fairCopy(text, color, {offer, hidden = []}, seed) {
     delete opp.pickedCorporationCard;
   }
   save.rng = {kind: 'sfc32', state: [0, 1, 2, 3].map(() => Math.floor(next() * 4294967296))};
+  const preludes = save.preludeDeck;
+  if (!offer && (opp.dealtPreludeCards || []).length) {
+    const known = new Set(me.dealtPreludeCards);
+    const all = new Set(preludes.drawPile.concat(preludes.discardPile, opp.dealtPreludeCards, opp.preludeCardsInHand || []));
+    preludes.drawPile = shuffle([...all].filter((c) => !known.has(c)).sort(), next);
+    preludes.discardPile = [];
+    opp.dealtPreludeCards = preludes.drawPile.splice(0, opp.dealtPreludeCards.length);
+    opp.preludeCardsInHand = [];
+  } else {
+    S.hidePreludes(save, [opp], next);
+  }
   return E.load(save);
 }
 
@@ -129,37 +152,42 @@ function research(run, cards, max, playouts) {
 }
 
 function opening(run, model, seed, playouts) {
-  const corps = names(model.options[0]);
-  const cards = names(model.options[1]);
+  const {corps, preludes, cards, order} = openingGroups(model);
   const next = P.mulberry32((seed * 77 + 5) >>> 0);
   const caps = corps.map((c) => {
     const card = newCard(c);
     return Math.min(cards.length, Math.floor(card.startingMegaCredits / (card.cardCost ?? 3)));
   });
-  const body = (ci, set) => ({type: 'initialCards',
-    responses: [{type: 'card', cards: [corps[ci]]}, {type: 'card', cards: set}]});
-  const row = (ci, set) => [1, ...corps.slice(1).map((_, i) => (ci === i + 1 ? 1 : 0)),
-    ...cards.map((c) => (set.includes(c) ? 1 : 0)), set.length * set.length / 10];
+  const keep = preludes.length ? 2 : 0;
+  const body = (ci, set, pair) => ({type: 'initialCards',
+    responses: order.map((k) => ({type: 'card', cards: k === 'corps' ? [corps[ci]] : k === 'preludes' ? pair : set}))});
+  const row = (ci, set, pair) => [1, ...corps.slice(1).map((_, i) => (ci === i + 1 ? 1 : 0)),
+    ...cards.map((c) => (set.includes(c) ? 1 : 0)), set.length * set.length / 10,
+    ...preludes.map((c) => (pair.includes(c) ? 1 : 0))];
   const rows = [], y = [];
   for (let k = 0; k < playouts; k++) {
     const ci = k % corps.length;
     const set = shuffle(cards.slice(), next).slice(0, Math.floor(next() * (caps[ci] + 1)));
-    const m = run(body(ci, set), Math.floor(k / corps.length));
-    if (m !== undefined) { rows.push(row(ci, set)); y.push(m); }
+    const pair = shuffle(preludes.slice(), next).slice(0, keep);
+    const m = run(body(ci, set, pair), Math.floor(k / corps.length));
+    if (m !== undefined) { rows.push(row(ci, set, pair)); y.push(m); }
   }
-  if (rows.length < 2 * (cards.length + 2)) throw new Error('too few finished playouts');
+  if (rows.length < 2 * (cards.length + 2 + preludes.length)) throw new Error('too few finished playouts');
   const w = fit(rows, y, 2);
   const value = cards.map((c, i) => [w[corps.length + i], c]).sort((a, b) => b[0] - a[0]);
+  const worth = preludes.map((c, i) => [w[corps.length + cards.length + 1 + i], c]).sort((a, b) => b[0] - a[0]);
+  const pair = worth.slice(0, keep).map((t) => t[1]);
   let best;
   corps.forEach((_, ci) => {
     for (let n = 0; n <= caps[ci]; n++) {
       const set = value.slice(0, n).map((t) => t[1]);
-      const v = row(ci, set).reduce((a, x, i) => a + x * w[i], 0);
+      const v = row(ci, set, pair).reduce((a, x, i) => a + x * w[i], 0);
       if (best === undefined || v > best.v) best = {v, ci, set};
     }
   });
-  return {body: body(best.ci, best.set),
+  return {body: body(best.ci, best.set, pair),
     stats: corps.map((c, i) => ({label: c, mean: i ? w[i] : 0, n: rows.length, bought: i === best.ci}))
+      .concat(worth.map(([v, c]) => ({label: c, mean: v, n: rows.length, bought: pair.includes(c)})))
       .concat(value.map(([v, c]) => ({label: c, mean: v, n: rows.length, bought: best.set.includes(c)})))};
 }
 

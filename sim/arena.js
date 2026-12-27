@@ -2,6 +2,7 @@
 // In-process matches between two named players, as mirrored pairs (the same deal
 // twice with seats swapped), spread over worker threads.
 //   node sim/arena.js --a flat:16 --b rule --pairs 50 [--threads 10] [--seed 1] [--out FILE]
+//                      [--setup full]   (Corporate Era, Prelude and Colonies)
 //                      [--record FILE]   (append one line per search decision, for sim/fit_policy.py)
 const {Worker, isMainThread, parentPort, workerData} = require('worker_threads');
 const os = require('os');
@@ -13,10 +14,10 @@ const T975 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.
 const t975 = (df) => (df >= 1 && df <= T975.length ? T975[df - 1] : 1.96);
 
 /** One game: the deal for `seed`; side A sits in seat 0 unless `swap`. */
-function playGame({a, b, seed, swap, record}) {
+function playGame({a, b, seed, swap, record, setup}) {
   const E = require('./engine');
   const {make} = require('./players');
-  const game = E.newGame(seed);
+  const game = E.newGame(seed, E.SETUPS[setup || 'base']);
   const sides = swap ? ['B', 'A'] : ['A', 'B'];
   const agents = {};
   const records = record ? [] : undefined;
@@ -56,6 +57,10 @@ if (!isMainThread) {
   for (let i = 0; i < argv.length; i += 2) args[argv[i].replace(/^--/, '')] = argv[i + 1];
   if (!args.a || !args.b || !args.pairs) {
     console.error('usage: node sim/arena.js --a PLAYER --b PLAYER --pairs N [--threads T] [--seed S] [--out FILE]');
+    process.exit(2);
+  }
+  if (args.setup && !['base', 'full'].includes(args.setup)) {
+    console.error('--setup is base or full');
     process.exit(2);
   }
   const pairs = Number(args.pairs);
@@ -102,7 +107,7 @@ if (!isMainThread) {
     process.exit(0);
   };
   for (let w = 0; w < threads; w++) {
-    const worker = new Worker(__filename, {workerData: {a: args.a, b: args.b, record: Boolean(args.record)}});
+    const worker = new Worker(__filename, {workerData: {a: args.a, b: args.b, record: Boolean(args.record), setup: args.setup}});
     let current;
     const next = () => {
       current = jobs.shift();

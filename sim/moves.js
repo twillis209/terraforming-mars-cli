@@ -1,9 +1,10 @@
 'use strict';
 // Pending engine inputs -> complete response bodies. A port of bot/resolve.py and
-// bot/payment.py for the base game: the prompt tree is walked, each real choice is put
+// bot/payment.py for the base game, Corporate Era, Prelude and Colonies: the prompt tree is walked, each real choice is put
 // to a policy as a question, and forced or trivial choices are made here.
 const {up} = require('./engine');
 const {newCard} = up('server/createCard');
+const Colonies = require('./colonies');
 
 class Infeasible extends Error {}
 class Unhandled extends Error {}
@@ -121,6 +122,22 @@ function maxAffordable(corporation, playerCardCost) {
   return cost > 0 ? Math.floor(card.startingMegaCredits / cost) : undefined;
 }
 
+/** The trade fee to pay: a floater, else energy (heat at best otherwise), else MC, else titanium. */
+function tradeFee(options) {
+  const order = ['floater', 'energy', 'M€', 'titanium'];
+  const rank = options.map((o) => { const i = order.findIndex((w) => titleOf(o).includes(w)); return i < 0 ? order.length : i; });
+  return rank.indexOf(Math.min(...rank));
+}
+
+const isTrade = (opt) => opt.type === 'and' && titleOf(opt).startsWith('Trade with');
+
+/** The colonies a trade option offers that would give this player anything. */
+function tradeTargets(opt, game, player) {
+  const worth = Colonies.trades(game, player);
+  const pick = opt.options.find((o) => o.type === 'colony');
+  return ((pick && pick.coloniesModel) || []).map((c) => c.name).filter((n) => worth[n] !== undefined);
+}
+
 class Resolver {
   /** ctx: {game, player}; policy: {choose(question, ctx) -> index[]}. */
   constructor(ctx, policy) {
@@ -145,10 +162,27 @@ class Resolver {
 
   h_option() { return {type: 'option'}; }
 
-  h_and(node) { return {type: 'and', responses: node.options.map((o) => this.resolve(o))}; }
+  h_and(node) {
+    const heat = /^Select how to spend (\d+) heat$/.exec(titleOf(node));
+    if (heat) return this.spendHeat(node, Number(heat[1]));
+    return {type: 'and', responses: node.options.map((o) => this.resolve(o))};
+  }
+
+  /** Stormcraft pays a heat cost with heat first, then floaters at 2 heat each, wasting neither. */
+  spendHeat(node, cost) {
+    const [heat, floaters] = node.options.map((o) => Number(o.max ?? 0));
+    const f = Math.min(floaters, Math.ceil(Math.max(0, cost - heat) / 2));
+    const h = Math.min(heat, Math.max(0, cost - 2 * f));
+    if (h + 2 * f < cost) throw new Infeasible(`${titleOf(node)}: cannot pay ${cost}`);
+    return {type: 'and', responses: [{type: 'amount', amount: h}, {type: 'amount', amount: f}]};
+  }
 
   h_or(node, top) {
     const options = node.options;
+    if (titleOf(node) === 'Pay trade fee') {
+      const i = tradeFee(options);
+      return {type: 'or', index: i, response: this.resolve(options[i])};
+    }
     let offered = options.map((_, i) => i).filter((i) => viable(options[i]));
     if (!offered.length) offered = options.map((_, i) => i).filter((i) => !isUndo(options[i]));
     for (let attempt = 0; ; attempt++) {
@@ -227,6 +261,12 @@ class Resolver {
     return {type: 'player', player: colors[this.ask(q)[0]]};
   }
 
+  h_colony(node) {
+    const names = (node.coloniesModel || []).map((c) => c.name);
+    const q = {kind: 'colony', title: titleOf(node), labels: names, min: 1, max: 1};
+    return {type: 'colony', colonyName: names[this.ask(q)[0]]};
+  }
+
   h_resource(node) {
     const keys = node.include || [];
     const q = {kind: 'resource', title: titleOf(node), labels: keys.map(String), min: 1, max: 1};
@@ -247,9 +287,10 @@ function isActionMenu(model) {
   return model !== undefined && model.type === 'or' && MENU_TITLES.some((t) => titleOf(model).startsWith(t));
 }
 
-/** The card a menu answer names: the one played, or the one whose action is used. */
+/** The card a menu answer names: the one played, or the one whose action is used; for a trade, the colony. */
 function cardOf(body) {
   const r = body.response || {};
+  if (r.type === 'and') return (r.responses.find((x) => x.type === 'colony') || {}).colonyName;
   return r.type === 'card' && r.cards.length === 1 ? r.cards[0] : r.card;
 }
 
@@ -277,6 +318,11 @@ function forcing(inner, model, index, card) {
         if (i < 0) throw new Infeasible(`forced card ${card} not offered`);
         return [i];
       }
+      if (card !== undefined && q.kind === 'colony' && subTitle.startsWith('Trade with')) {
+        const i = q.labels.indexOf(card);
+        if (i < 0) throw new Infeasible(`forced colony ${card} not offered`);
+        return [i];
+      }
       return inner.choose(q, ctx);
     },
   };
@@ -290,7 +336,7 @@ function isWasted(game, label, card) {
 
 /**
  * Moves at the action menu: one per enabled card under "Play project card", per usable card
- * action and per enabled standard project, one per other option; no Sell patents, no Undo, nothing wasted. Each is
+ * action, per enabled standard project and per colony worth trading with, one per other option; no Sell patents, no Undo, nothing wasted. Each is
  * {label, index, card, body}; sub-choices are filled by `policy`. Unbuildable ones are dropped.
  */
 function candidates(game, player, policy) {
@@ -313,6 +359,8 @@ function candidates(game, player, policy) {
     if (EXCLUDED.some((x) => title.trim().startsWith(x)) || !viable(opt)) return;
     if (opt.type === 'projectCard' || isCardAction(opt)) {
       for (const c of live(opt)) build(`${title}: ${cardLabel(c)}`, i, c.name);
+    } else if (isTrade(opt)) {
+      for (const name of tradeTargets(opt, game, player)) build(`${title}: ${name}`, i, name);
     } else {
       build(optionLabel(opt), i, undefined);
     }
@@ -320,5 +368,5 @@ function candidates(game, player, policy) {
   return out;
 }
 
-module.exports = {respond, candidates, isWasted, cardOf, isCardAction, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
+module.exports = {respond, candidates, isWasted, cardOf, isCardAction, isTrade, tradeTargets, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
   Resolver, Infeasible, Unhandled};

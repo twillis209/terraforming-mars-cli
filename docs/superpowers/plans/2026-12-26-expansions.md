@@ -13,16 +13,16 @@ session on branch `expansions`, from the released `3017142`.
 
 ## Tasks
 
-- [ ] **1. Prompts and colony values.** New `sim/colonies.js`: `tradeValue(game, player, name)`,
+- [x] **1. Prompts and colony values.** New `sim/colonies.js`: `tradeValue(game, player, name)`,
   `buildValue(...)`, `choose(title, names, ctx)`, `vpPerResource(card)`. `sim/moves.js`: `h_colony`, the
   Stormcraft heat split, the trade fee order (floater, energy, MC, titanium), one candidate per colony with
   a trade worth something. `sim/policies.js`: rule and learned players trade, build and order preludes.
   *Check:* 600 full-setup games by `rule` and `learned`, none failed.
-- [ ] **2. Opening and hidden cards.** `sim/buy.js` finds groups by title, searches prelude pairs, and
+- [x] **2. Opening and hidden cards.** `sim/buy.js` finds groups by title, searches prelude pairs, and
   reshuffles preludes in `fairCopy`; `sim/search.js` does the same in `determinize`.
   *Check:* `plan+buyall` games with failed playouts near zero; swapping the opponent's hidden preludes
   leaves the opening choice unchanged.
-- [ ] **3. Inputs, weights, arena.** `sim/features.js` inputs; `loadWeights(file, game)` picks
+- [x] **3. Inputs, weights, arena.** `sim/features.js` inputs; `loadWeights(file, game)` picks
   `sim/policy-weights-expansions.json` when expansions are on; `sim/arena.js --setup full`.
   *Check:* base-game results identical; old weights files still load.
 - [ ] **4. Live play.** `sim/serve.js` accepts base or exactly all three; `scripts/play-bot --expansions`;

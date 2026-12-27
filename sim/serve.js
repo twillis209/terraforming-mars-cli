@@ -27,7 +27,7 @@ function buy(req, model, spec, t0) {
 /** What identifies a prompt: its type, title and choices. */
 function signature(m) {
   return JSON.stringify([m.type, M.titleOf(m), m.spaces || null, (m.cards || []).map((c) => c.name).sort(),
-    m.players || null, m.min ?? null, m.max ?? null, (m.options || []).map((o) => [o.type, M.titleOf(o)])]);
+    (m.coloniesModel || []).map((c) => c.name).sort(), m.players || null, m.min ?? null, m.max ?? null, (m.options || []).map((o) => [o.type, M.titleOf(o)])]);
 }
 
 /** Answer a follow-up prompt with the policy, after replaying the seat's answers. */
@@ -43,8 +43,10 @@ function followUp(req, game, player, t0) {
 function handle(req) {
   const t0 = Date.now();
   const options = (req.save && req.save.gameOptions) || {};
-  const on = Object.entries(options.expansions || {}).filter(([, v]) => v).map(([k]) => k);
-  if (on.length) throw new Error(`only the base game is supported; this game has ${on.join(', ')}`);
+  if (E.setupOf(options) === undefined) {
+    const on = Object.entries(options.expansions).filter(([, v]) => v).map(([k]) => k);
+    throw new Error(`only the base game, or corpera, prelude and colonies all together, are supported; this game has ${on.join(', ')}`);
+  }
   const game = E.load(JSON.stringify(req.save)); // loading consumes an object
   const player = game.players.find((p) => p.color === req.color);
   if (player === undefined) throw new Error(`no ${req.color} seat in this save`);

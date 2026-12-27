@@ -51,7 +51,8 @@ to submit moves.
 
 ### Play against a bot
 
-Play a 2-player base game (Tharsis map, no expansions) against a bot that runs
+Play a 2-player game (Tharsis map; base game, or with Corporate Era, Prelude and
+Colonies all together) against a bot that runs
 entirely on your computer, with no account, API key or cost. It works on macOS
 and Linux. You need [git](https://git-scm.com),
 [Node.js 26 or newer](https://nodejs.org) and
@@ -71,6 +72,7 @@ Then, whenever you want a game:
 ```sh
 scripts/play-bot            # you go first
 scripts/play-bot --second   # the bot goes first
+scripts/play-bot --expansions   # with Corporate Era, Prelude and Colonies
 ```
 
 Your seat opens in the browser, and the game server starts by itself if it is not
