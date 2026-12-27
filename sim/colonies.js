@@ -67,7 +67,8 @@ function buildValue(game, player, name) {
   if (c === undefined) return 0;
   const {metadata: m} = c;
   const now = benefit(game, player, m, m.build.type, m.build.quantity[Math.min(c.colonies.length, 2)], m.build.resource);
-  return now + 0.7 * generationsLeft(game) * benefit(game, player, m, m.colony.type, m.colony.quantity, m.colony.resource);
+  const later = benefit(game, player, m, m.colony.type, m.colony.quantity, m.colony.resource);
+  return later ? now + 0.7 * generationsLeft(game) * later : now;
 }
 
 /** The index of the best colony in `names` for the prompt `title`. */
