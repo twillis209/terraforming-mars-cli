@@ -282,9 +282,15 @@ function forcing(inner, model, index, card) {
   };
 }
 
+/** Whether a menu entry pays for a temperature or ocean step that no longer exists. The engine still offers these. */
+function isWasted(game, label, card) {
+  if (card === 'Asteroid:SP' || (label.startsWith('Convert') && label.includes('heat'))) return game.getTemperature() >= 8;
+  return card === 'Aquifer' && game.board.getOceanSpaces().length >= 9;
+}
+
 /**
  * Moves at the action menu: one per enabled card under "Play project card", per usable card
- * action and per enabled standard project, one per other option; no Sell patents, no Undo. Each is
+ * action and per enabled standard project, one per other option; no Sell patents, no Undo, nothing wasted. Each is
  * {label, index, card, body}; sub-choices are filled by `policy`. Unbuildable ones are dropped.
  */
 function candidates(game, player, policy) {
@@ -292,6 +298,7 @@ function candidates(game, player, policy) {
   if (!isActionMenu(model)) return [];
   const out = [];
   const build = (label, index, card) => {
+    if (isWasted(game, label, card)) return;
     try {
       const body = new Resolver({game, player}, forcing(policy, model, index, card)).resolve(model, true);
       if (body.index !== index) return;
@@ -313,5 +320,5 @@ function candidates(game, player, policy) {
   return out;
 }
 
-module.exports = {respond, candidates, cardOf, isCardAction, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
+module.exports = {respond, candidates, isWasted, cardOf, isCardAction, isActionMenu, titleOf, optionLabel, cardLabel, choosePayment,
   Resolver, Infeasible, Unhandled};
