@@ -2,7 +2,7 @@
      PlayerHome.vue at build time (ui/build.mjs) and is made of the game's own parts, so every prompt and
      expansion the game's page handles works here too. -->
 <template>
-  <div id="player-home" class="one" :class="{'one--setup': setup}" ref="root"
+  <div id="player-home" class="one" :class="{'one--setup': setup, 'one--folded': !setup && !dockOpen}" ref="root"
        @click.capture="onClick" @change="refit" @mouseover="onHover" @mouseleave="preview = null">
     <Sidebar
       :actingPlayer="acting"
@@ -99,11 +99,12 @@
       </section>
 
       <nav class="one-tabs">
-        <button v-for="t in tabs" :key="t.id" type="button" :class="{on: t.id === shownTab}" @click="tab = t.id">
+        <button v-for="t in tabs" :key="t.id" type="button" :class="{on: t.id === shownTab && dockOpen}"
+                :title="t.id === shownTab && dockOpen ? $t('Hide') : ''" @click="toggleTab(t.id)">
           {{ $t(t.name) }} <b>{{ t.count }}</b>
         </button>
       </nav>
-      <section class="one-panel one-dock" :key="shownTab" :data-fit="shownTab === 'colonies' ? 'flow' : 'row'" data-min="0.3" data-max="0.75">
+      <section v-if="dockOpen" class="one-panel one-dock" :key="shownTab" :data-fit="shownTab === 'colonies' ? 'flow' : 'row'" data-min="0.3" data-max="0.75">
         <div v-if="shownTab === 'hand'" class="one-hand">
           <SortableCards :playerId="playerView.id" :cards="hand" v-model:sortOrder="sortOrder" />
         </div>
@@ -123,7 +124,7 @@
           </div>
         </div>
       </section>
-      <CardSortButtons v-if="shownTab === 'hand'" class="one-sort" v-model:sortOrder="sortOrder" />
+      <CardSortButtons v-if="dockOpen && shownTab === 'hand'" class="one-sort" v-model:sortOrder="sortOrder" />
     </template>
 
     <div v-if="preview" class="one-preview" :style="preview.style" v-html="preview.html"></div>
@@ -161,6 +162,8 @@ import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 type DataModel = {
   /** 'hand', 'colonies' or the color of the player whose played cards are shown. */
   tab: string;
+  /** The player folded the card strip away. */
+  folded: boolean;
   sortOrder: SortOrder | undefined;
   preview: {html: string, style: Record<string, string>} | null;
 };
@@ -179,7 +182,7 @@ export default defineComponent({
     playerView: {type: Object as () => PlayerViewModel, required: true},
   },
   data(): DataModel {
-    return {tab: 'hand', sortOrder: undefined, preview: null};
+    return {tab: 'hand', folded: false, sortOrder: undefined, preview: null};
   },
   computed: {
     game(): GameModel {
@@ -226,6 +229,10 @@ export default defineComponent({
     },
     shownTab(): string {
       return this.tabs.some((t) => t.id === this.tab) ? this.tab : 'hand';
+    },
+    /** Folded by the player or for want of cards, the strip leaves its room to the board and the actions. */
+    dockOpen(): boolean {
+      return !this.folded && this.tabs.some((t) => t.id === this.shownTab && t.count > 0);
     },
     tabPlayer(): PublicPlayerModel {
       return this.playerView.players.find((p) => p.color === this.shownTab) ?? this.thisPlayer;
@@ -281,6 +288,14 @@ export default defineComponent({
     open(id: string) {
       if (this.tabs.some((t) => t.id === id)) {
         this.tab = id;
+        this.folded = false;
+      }
+    },
+    toggleTab(id: string) {
+      if (id === this.shownTab && this.dockOpen) {
+        this.folded = true;
+      } else {
+        this.open(id);
       }
     },
     /** Replaces HomeMixin's keys, which scroll the page. */
@@ -378,6 +393,10 @@ export default defineComponent({
     },
   },
   watch: {
+    dockOpen() {
+      this.preview = null;
+      this.refit();
+    },
     playerView() {
       this.preview = null;
     },
@@ -421,6 +440,12 @@ export default defineComponent({
     'board goals   log'
     'tabs  tabs    tabs'
     'dock  dock    dock';
+
+  &.one--folded {
+    grid-template-columns: minmax(0, 14fr) minmax(0, 7fr) minmax(0, 7fr);
+    grid-template-rows: auto minmax(0, 1fr) clamp(112px, 20vh, 190px) 26px;
+    grid-template-areas: 'board players players' 'board actions actions' 'board goals log' 'tabs tabs tabs';
+  }
 
   > section { min-width: 0; min-height: 0; }
 
