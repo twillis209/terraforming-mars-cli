@@ -63,11 +63,16 @@ def start_server(url):
 
 def one_screen(game):
     """The address of the one-screen page (ui/) for the server at `game`, started if needed; None if it can't be."""
-    if not (ROOT / "ui" / "dist" / "index.html").exists():
-        print("The one-screen page is not built (run scripts/setup-bot); opening the game's own page.")
-        return None
+    from bot.simchooser import node_path
+    ui = ROOT / "ui"
+    built = ui / "dist" / "index.html"
+    sources = [ui / "OneScreen.vue", ui / "build.mjs"]
+    if not built.exists() or built.stat().st_mtime < max(f.stat().st_mtime for f in sources):
+        done = subprocess.run([node_path(), "ui/build.mjs"], cwd=ROOT, capture_output=True, text=True)
+        if done.returncode or not built.exists():
+            print(f"The one-screen page did not build; opening the game's own page.\n{done.stderr[-500:]}")
+            return None
     if not up(ONE_SCREEN):
-        from bot.simchooser import node_path
         with (ROOT / "logs" / "one-screen.log").open("a") as fh:
             subprocess.Popen([node_path(), "ui/serve.mjs", str(urlsplit(ONE_SCREEN).port), game], cwd=ROOT,
                              stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)

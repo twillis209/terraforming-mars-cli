@@ -387,9 +387,9 @@ export default defineComponent({
     const root = this.$refs.root as HTMLElement;
     live.resize = new ResizeObserver(() => this.refit());
     live.resize.observe(root);
-    // Not the style attribute: fitAll writes it.
+    // Not the style attribute, which fitAll writes, nor the players' clocks, which tick every second.
     live.mutation = new MutationObserver((all) => {
-      if (all.some((m) => !(m.target as HTMLElement).closest?.('.one-preview') && m.target !== root)) {
+      if (all.some((m) => !(m.target as HTMLElement).closest?.('.one-preview, .player-status') && m.target !== root)) {
         this.refit();
       }
     });
