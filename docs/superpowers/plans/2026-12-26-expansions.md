@@ -25,7 +25,7 @@ session on branch `expansions`, from the released `3017142`.
 - [x] **3. Inputs, weights, arena.** `sim/features.js` inputs; `loadWeights(file, game)` picks
   `sim/policy-weights-expansions.json` when expansions are on; `sim/arena.js --setup full`.
   *Check:* base-game results identical; old weights files still load.
-- [ ] **4. Live play.** `sim/serve.js` accepts base or exactly all three; `scripts/play-bot --expansions`;
+- [x] **4. Live play.** `sim/serve.js` accepts base or exactly all three; `scripts/play-bot --expansions`;
   README and CLAUDE.md. *Check:* bot against bot on the local server to the end, no search errors.
 - [ ] **5. Training.** Time one shard, run self-play, refit from the current weights, full match against the
   untrained bot on fresh deals; adopt only if the interval is above zero.
