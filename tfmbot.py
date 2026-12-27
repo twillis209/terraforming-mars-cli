@@ -7,6 +7,7 @@ outcome; 3 cost cap reached.
 """
 import argparse
 import json
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -148,6 +149,16 @@ def log_path(args, player):
     return ROOT / "logs" / f"{player.get('spectatorId', 'game')}-{player.get('color', 'seat')}.jsonl"
 
 
+def bot_version():
+    """The commit this bot runs, `-dirty` if its files were changed since. Games are only
+    comparable between equal versions, so every log record carries it."""
+    try:
+        r = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True)
+    except OSError:
+        return "unknown"
+    return r.stdout.strip() or "unknown"
+
+
 def prior_spend(path):
     if not path.exists():
         return 0.0
@@ -240,11 +251,12 @@ def main(argv=None):
         print(f"bot: STOP: --search needs a game created with --set undoOption=true "
               f"(this game's undoOption is {undo})", file=sys.stderr)
         return 1
+    args.version = bot_version()
     log = log_path(args, player)
     log.parent.mkdir(parents=True, exist_ok=True)
     chooser = make_search_chooser(args, prior_spend(log))
     print(f"bot: seat {player.get('color')} | chooser {args.chooser}"
-          f"{' + search' if args.search else ''} | log {log}", flush=True)
+          f"{' + search' if args.search else ''} | version {args.version} | log {log}", flush=True)
     try:
         return play(args, chooser, log, player)
     except ServerUnreachable as e:
@@ -287,7 +299,8 @@ def play(args, chooser, log, player):
             detail = f" (title: {tfm.title_of(e.node)!r})" if isinstance(e, Unhandled) else ""
             print(f"bot: STOP: {e}{detail}", file=sys.stderr)
             return 3 if isinstance(e, CostCapReached) else 1
-        extra = {"retry": rejections, "dry_run": args.dry_run,
+        extra = {"version": args.version, "player": args.sim_player if args.chooser == "sim" else args.chooser,
+                 "retry": rejections, "dry_run": args.dry_run,
                  "prompt": args.prompt, "aids": sorted(args.aids)}
         if searched is not None:  # the search's fields ride on its rank row only
             record(log, player, decisions[:1], {**extra, "search": searched})

@@ -164,7 +164,7 @@ the public one.
 - `--max-cost USD` (default 10) caps estimated spend per seat, counted from that
   seat's log, so a restart doesn't reset it.
 - Logs: one console line per decision; JSONL in `logs/<spectatorId>-<color>.jsonl`
-  (choices, reasons, tokens, cost, retries, fallback use).
+  (choices, reasons, tokens, cost, retries, fallback use, bot `version` and `player`).
 - Exit codes: 0 game over; 1 unrecoverable (message says why); 2 unknown submit
   outcome; 3 cost cap. Rejected moves are retried twice; an unreachable server is
   retried for 60 s.

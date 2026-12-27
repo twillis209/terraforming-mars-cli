@@ -54,9 +54,10 @@ def collect(wanted):
         log = Path(m[1]) if m else None
         decisions = log.read_text().replace(str(Path.home()), "~") if log and log.exists() else ""
         spec = re.search(r'"reason": "sim ([^"]+)"', decisions)
-        version = re.search(r"^version (\S+)", text, re.M)
+        # A game can span versions if the bot was restarted after an update.
+        versions = dict.fromkeys(re.findall(r'"version": "([^"]+)"', decisions)) or re.findall(r"^version (\S+)", text, re.M)
         scores = re.findall(r"^  (.+) \((\w+)\): (\d+) VP, TR (\d+)", text.split("=== Game over ===")[1], re.M)
-        return {"game": row[0], "bot": bot_id, "version": version[1] if version else "unknown",
+        return {"game": row[0], "bot": bot_id, "version": ", ".join(versions) or "unknown",
                 "player": spec[1] if spec else "unknown", "generations": saves[-1]["generation"],
                 "scores": [[n, c, int(v), int(t)] for n, c, v, t in scores], "saves": saves, "log": decisions}
     sys.exit("no finished game found" + (f" matching {wanted}" if wanted else "; play one with scripts/play-bot"))
