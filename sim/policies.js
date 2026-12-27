@@ -295,6 +295,7 @@ function learned(seed, epsilon = 0, file) {
       if (q.kind === 'or' && q.top && q.title.startsWith('Take your') && q.options) {
         wanted = undefined;
         const state = F.stateOf(ctx.game, ctx.player);
+        const score = F.scorer(weights, state);
         // Claim a milestone at once: only three can be claimed, and the opponent may be a move away.
         const m = claim ? q.labels.findIndex((l) => l.startsWith('Claim a milestone')) : -1;
         if (m >= 0) return [m];
@@ -314,14 +315,14 @@ function learned(seed, epsilon = 0, file) {
           if (opt.type === 'projectCard' || M.isCardAction(opt)) {
             for (const c of (opt.cards || [])) {
               if (c.isDisabled || M.isWasted(ctx.game, label, c.name)) continue;
-              entries.push({i, card: c.name, s: F.score(weights, F.featurize(state, label, c.name, c.calculatedCost))});
+              entries.push({i, card: c.name, s: score(label, c.name, c.calculatedCost)});
             }
           } else if (M.isTrade(opt)) {
-            for (const name of M.tradeTargets(opt, ctx.game, ctx.player)) {
-              entries.push({i, card: name, s: F.score(weights, F.featurize(state, label, name))});
+            for (const name of M.tradeTargets(opt, ctx.game, ctx.player, state.trades)) {
+              entries.push({i, card: name, s: score(label, name)});
             }
           } else {
-            entries.push({i, s: F.score(weights, F.featurize(state, label))});
+            entries.push({i, s: score(label)});
           }
         });
         if (!entries.length) return base.choose(q, ctx);

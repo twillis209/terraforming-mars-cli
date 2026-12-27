@@ -3,7 +3,7 @@
 // top-level option label plus, for card plays and standard projects, a card name and cost.
 // Scores are linear in these features; only differences between candidates matter, so every
 // feature is tied to the candidate's kind or card.
-const {up} = require('./engine');
+const {up, points} = require('./engine');
 const {newCard} = up('server/createCard');
 const Colonies = require('./colonies');
 
@@ -112,8 +112,8 @@ const corpOf = (p) => { for (const c of p.tableau) if (String(c.type) === 'corpo
 
 /** State numbers shared by every candidate of one decision. */
 function stateOf(game, player) {
-  const left = (8 - game.getTemperature()) / 2 + (14 - game.getOxygenLevel()) +
-    (9 - game.board.getOceanSpaces().length);
+  const wet = game.board.getOceanSpaces().length;
+  const left = (8 - game.getTemperature()) / 2 + (14 - game.getOxygenLevel()) + (9 - wet);
   const others = game.players.filter((p) => p !== player);
   const cap = (x, n) => Math.min(x, n) / n;
   const foe = others[0];
@@ -123,8 +123,8 @@ function stateOf(game, player) {
   for (const c of player.tableau) {
     if (String(c.type) !== 'event') for (const t of c.tags) tags[t] = (tags[t] || 0) + 1;
   }
-  return {
-    ...(game.gameOptions.expansions.colonies ? colonyState(game, player, foe) : {}),
+  const vp = foe && left <= 6 ? points(game) : undefined;
+  const state = {
     // Third generation of inputs (2026-12-25): the race for milestones, awards and the game's end.
     race,
     awards: foe ? awardRace(game, player, foe) : {},
@@ -135,11 +135,11 @@ function stateOf(game, player) {
     finish: left > 0 ? canFinish(game, player) : 0,
     foefinish: foe && left > 0 ? canFinish(game, foe) : 0,
     // Who is ahead on points matters once somebody may end the game.
-    lead: foe && left <= 6 ? Math.max(-2, Math.min(2, (player.getVictoryPoints().total - foe.getVictoryPoints().total) / 20)) : 0,
+    lead: vp ? Math.max(-2, Math.min(2, (vp[game.players.indexOf(player)] - vp[game.players.indexOf(foe)]) / 20)) : 0,
     // Second generation of inputs (2026-12-22); weights fitted before then do not read them.
     temp: Math.max(0, (8 - game.getTemperature()) / 38),
     oxy: Math.max(0, (14 - game.getOxygenLevel()) / 14),
-    ocean: Math.max(0, (9 - game.board.getOceanSpaces().length) / 9),
+    ocean: Math.max(0, (9 - wet) / 9),
     heat: cap(player.heat, 24),
     plants: cap(player.plants, 24),
     steel: cap(player.steel, 10),
@@ -156,22 +156,31 @@ function stateOf(game, player) {
     left: left / 42,
     hand: Math.min(player.cardsInHand.length, 15) / 10,
   };
+  if (game.gameOptions.expansions.colonies) addColonies(state, game, player, foe);
+  return state;
 }
 
 /** Trading and colonies: what each trade now would give, and who has built what. */
-function colonyState(game, player, foe) {
+function addColonies(state, game, player, foe) {
   const trades = Colonies.trades(game, player);
   const mine = (p) => game.colonies.reduce((a, c) => a + c.colonies.filter((id) => id === p.id).length, 0);
   const net = Object.values(trades).map((t) => t.gain + t.mine - 0.7 * t.theirs);
-  const sites = player.colonies.getPlayableColonies().map((c) => Colonies.buildValue(game, player, c.name));
-  return {
+  Object.assign(state, {
     trades,
     colonies: Math.min(mine(player), 5) / 5,
     foecolonies: foe ? Math.min(mine(foe), 5) / 5 : 0,
     fleets: Math.max(0, player.colonies.getFleetSize() - player.colonies.usedTradeFleets) / 2,
     besttrade: Math.min(Math.max(0, ...net), 30) / 15,
-    site: Math.min(Math.max(0, ...sites), 40) / 20,
-  };
+  });
+  // Only moves that build a colony read this, so it is worked out when first asked for.
+  let site;
+  Object.defineProperty(state, 'site', {get: () => {
+    if (site === undefined) {
+      const sites = player.colonies.getPlayableColonies().map((c) => Colonies.buildValue(game, player, c.name));
+      site = Math.min(Math.max(0, ...sites), 40) / 20;
+    }
+    return site;
+  }});
 }
 
 /** What a candidate adds towards each milestone and award, in their own units. */
@@ -212,6 +221,39 @@ function featurize(state, label, card, cost) {
   }
   f[`k:${kind}*me:${state.corp}`] = 1;
   f[`k:${kind}*foe:${state.foecorp}`] = 1;
+  const r = raceOf(state, kind, card);
+  for (const [i, k] of RACE.entries()) {
+    if (!r[i]) continue;
+    f[`r:${k}`] = r[i];
+    f[`r:${k}*left`] = r[i] * state.left;
+  }
+  if (r.end) {
+    f['r:end'] = 1;
+    f['r:end*lead'] = state.lead;
+  }
+  if (kind === 'action' && card) {
+    f[`a:${card}`] = 1;
+    f[`a:${card}*left`] = state.left;
+  }
+  if (kind === 'play' && card) {
+    f[`p:${card}`] = 1;
+    const c = cardInfo(card), x = playOf(state, c, cost);
+    const put = (k, v) => {
+      if (!v) return;
+      f[`c:${k}`] = v;
+      f[`c:${k}*gen`] = v * state.gen;
+      f[`c:${k}*left`] = v * state.left;
+    };
+    put('cost', x[0]);
+    put(`type:${c.type}`, 1);
+    for (let i = 1; i < PLAY.length; i++) put(PLAY[i], x[i]);
+  }
+  return f;
+}
+
+const RACE = ['reach', 'near', 'race', 'take', 'hold', 'lose'];
+/** What a candidate does in the races for milestones and awards, in the order of RACE; `end` if it ends the game. */
+function raceOf(state, kind, card) {
   const add = progress(kind, kind === 'play' && card ? cardInfo(card) : undefined);
   let reach = 0, near = 0, race = 0, take = 0, hold = 0, lose = 0;
   for (const m in state.race) {
@@ -227,47 +269,25 @@ function featurize(state, label, card, cost) {
     else if (d > 0) hold = Math.max(hold, 1 / (1 + lead));
     else if (d < 0 && lead >= 0 && lead < -d) lose = 1;
   }
-  for (const [k, v] of [['reach', reach], ['near', near], ['race', race], ['take', take], ['hold', hold], ['lose', lose]]) {
-    if (!v) continue;
-    f[`r:${k}`] = v;
-    f[`r:${k}*left`] = v * state.left;
-  }
-  // The step that ends the game, by who is ahead.
-  if (state.left > 0 && state.left * 42 <= 1.01 && add.Terraformer > 0) {
-    f['r:end'] = 1;
-    f['r:end*lead'] = state.lead;
-  }
-  if (kind === 'action' && card) {
-    f[`a:${card}`] = 1;
-    f[`a:${card}*left`] = state.left;
-  }
-  if (kind === 'play' && card) {
-    f[`p:${card}`] = 1;
-    const c = cardInfo(card);
-    const price = (cost ?? 0) / 30;
-    const x = {
-      cost: price, [`type:${c.type}`]: 1, vp: c.vp, prod: c.prod / 3, mcprod: c.mcprod / 3,
-      global: c.global, tile: c.tile, draw: c.draw, stock: c.stock / 5, tags: c.tags / 2, req: c.req,
-      spare: (state.mc * 50 - (cost ?? 0)) / 50,
-    };
-    // What the card's global steps, metals and tags are worth here, rather than in general.
-    const here = {
-      temp: Math.min(c.temp, 1) * (state.temp > 0 ? 1 : 0), oxy: Math.min(c.oxy, 1) * (state.oxy > 0 ? 1 : 0),
-      ocean: c.ocean * (state.ocean > 0 ? 1 : 0), dead: (c.temp && !state.temp ? 1 : 0) + (c.oxy && !state.oxy ? 1 : 0) + (c.ocean && !state.ocean ? 1 : 0),
-      steel: c.building * state.steel, ti: c.space * state.ti, action: c.action,
-      same: c.names.reduce((a, t) => a + Math.min(state.tags[t] || 0, 6), 0) / 6,
-      colony: c.colony * (state.site ?? 0), fleet: c.fleet, tradeoff: c.tradeoff,
-      psteel: c.psteel, pti: c.pti, pplants: c.pplants, penergy: c.penergy, pheat: c.pheat,
-    };
-    Object.assign(x, here);
-    for (const [k, v] of Object.entries(x)) {
-      if (!v) continue;
-      f[`c:${k}`] = v;
-      f[`c:${k}*gen`] = v * state.gen;
-      f[`c:${k}*left`] = v * state.left;
-    }
-  }
-  return f;
+  const r = [reach, near, race, take, hold, lose];
+  r.end = state.left > 0 && state.left * 42 <= 1.01 && add.Terraformer > 0;
+  return r;
+}
+
+const PLAY = ['cost', 'vp', 'prod', 'mcprod', 'global', 'tile', 'draw', 'stock', 'tags', 'req', 'spare',
+  // What the card's global steps, metals and tags are worth here, rather than in general.
+  'temp', 'oxy', 'ocean', 'dead', 'steel', 'ti', 'action', 'same', 'colony', 'fleet', 'tradeoff',
+  'psteel', 'pti', 'pplants', 'penergy', 'pheat'];
+/** The values of PLAY for playing a card with facts `c`. */
+function playOf(state, c, cost) {
+  let same = 0;
+  for (const t of c.names) same += Math.min(state.tags[t] || 0, 6);
+  return [(cost ?? 0) / 30, c.vp, c.prod / 3, c.mcprod / 3, c.global, c.tile, c.draw, c.stock / 5, c.tags / 2, c.req,
+    (state.mc * 50 - (cost ?? 0)) / 50,
+    Math.min(c.temp, 1) * (state.temp > 0 ? 1 : 0), Math.min(c.oxy, 1) * (state.oxy > 0 ? 1 : 0),
+    c.ocean * (state.ocean > 0 ? 1 : 0), (c.temp && !state.temp ? 1 : 0) + (c.oxy && !state.oxy ? 1 : 0) + (c.ocean && !state.ocean ? 1 : 0),
+    c.building * state.steel, c.space * state.ti, c.action, same / 6,
+    c.colony ? c.colony * (state.site ?? 0) : 0, c.fleet, c.tradeoff, c.psteel, c.pti, c.pplants, c.penergy, c.pheat];
 }
 
 /** The dot product of a feature object with a weight object. */
@@ -277,4 +297,75 @@ function score(weights, f) {
   return s;
 }
 
-module.exports = {milestoneRace, awardRace, canFinish, progress, kindOf, cardInfo, stateOf, featurize, score};
+const compiled = new WeakMap();
+/** The weights rearranged so that scoring a candidate builds no names. */
+function compile(weights) {
+  let t = compiled.get(weights);
+  if (t === undefined) {
+    const w = (k) => weights[k] ?? 0;
+    const line = (k) => [w(k), w(k + '*gen'), w(k + '*left')];
+    t = {w, line, kinds: new Map(), cards: new Map(), types: new Map(), actions: new Map(), trades: new Map(),
+      site: w('t:site'), trade: ['gain', 'mine', 'theirs'].map((k) => [w(`t:${k}`), w(`t:${k}*left`)]),
+      race: RACE.map((k) => [w(`r:${k}`), w(`r:${k}*left`)]), end: [w('r:end'), w('r:end*lead')],
+      play: PLAY.map((k) => line(`c:${k}`))};
+    compiled.set(weights, t);
+  }
+  return t;
+}
+
+const memo = (map, key, make) => {
+  let v = map.get(key);
+  if (v === undefined) map.set(key, v = make());
+  return v;
+};
+
+/**
+ * A function (label, card, cost) => score for the candidates of one decision, equal to
+ * score(weights, featurize(state, label, card, cost)). What depends only on the kind of move is
+ * added up once. The terms are added in featurize's order, so not even the rounding differs.
+ */
+function scorer(weights, state) {
+  const t = compile(weights);
+  const shared = new Map();
+  const names = state.trades ? [...STATE, ...COLONY_STATE] : STATE;
+  return (label, card, cost) => {
+    const kind = kindOf(label, card);
+    const k = memo(shared, kind, () => {
+      const w = memo(t.kinds, kind, () => ({one: t.w(`k:${kind}`), me: new Map(), foe: new Map(),
+        state: [...STATE, ...COLONY_STATE].map((n) => t.w(`k:${kind}*${n}`))}));
+      let sum = w.one;
+      for (let i = 0; i < names.length; i++) sum += w.state[i] * state[names[i]];
+      return {sum, me: memo(w.me, state.corp, () => t.w(`k:${kind}*me:${state.corp}`)),
+        foe: memo(w.foe, state.foecorp, () => t.w(`k:${kind}*foe:${state.foecorp}`))};
+    });
+    let s = k.sum;
+    if (state.trades && kind === 'sp:Build Colony') s += t.site * state.site;
+    const d = kind === 'trade' && state.trades && state.trades[card];
+    if (d) {
+      s += memo(t.trades, card, () => t.w(`t:${card}`));
+      for (let i = 0; i < 3; i++) {
+        const v = i === 0 ? d.gain / 15 : i === 1 ? d.mine / 10 : d.theirs / 10;
+        if (v) s = s + t.trade[i][0] * v + t.trade[i][1] * (v * state.left);
+      }
+    }
+    s = s + k.me + k.foe;
+    const r = raceOf(state, kind, card);
+    for (let i = 0; i < r.length; i++) if (r[i]) s = s + t.race[i][0] * r[i] + t.race[i][1] * (r[i] * state.left);
+    if (r.end) s = s + t.end[0] + t.end[1] * state.lead;
+    if (kind === 'action' && card) {
+      const w = memo(t.actions, card, () => [t.w(`a:${card}`), t.w(`a:${card}*left`)]);
+      s = s + w[0] + w[1] * state.left;
+    }
+    if (kind === 'play' && card) {
+      const c = cardInfo(card), x = playOf(state, c, cost);
+      s += memo(t.cards, card, () => t.w(`p:${card}`));
+      const add = (w, v) => { if (v) s = s + w[0] * v + w[1] * (v * state.gen) + w[2] * (v * state.left); };
+      add(t.play[0], x[0]);
+      add(memo(t.types, c.type, () => t.line(`c:type:${c.type}`)), 1);
+      for (let i = 1; i < x.length; i++) add(t.play[i], x[i]);
+    }
+    return s;
+  };
+}
+
+module.exports = {scorer, milestoneRace, awardRace, canFinish, progress, kindOf, cardInfo, stateOf, featurize, score};

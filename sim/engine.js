@@ -57,10 +57,16 @@ function over(game) {
   return game.phase === 'end';
 }
 
+/** Every player's total victory points now, in seat order. */
+function points(game) {
+  return (totals && totals(game)) || game.players.map((p) => p.getVictoryPoints().total);
+}
+
 /** {color: total VP}. */
 function scores(game) {
   const s = {};
-  for (const p of game.players) s[p.color] = p.getVictoryPoints().total;
+  const vp = points(game);
+  game.players.forEach((p, i) => { s[p.color] = vp[i]; });
   return s;
 }
 
@@ -86,6 +92,8 @@ function setupOf(gameOptions) {
   return {'': 'base', 'colonies corpera prelude': 'full'}[on];
 }
 
+const totals = process.env.SIM_PLAIN_ENGINE ? undefined : require('./fast').install({up, setupOf});
+
 /** A fresh two-player game (Tharsis, no draft, base cards unless `options` add more); same seed, same deal. */
 function newGame(seed, options = {}) {
   const id = 'g' + String(seed).padStart(12, '0');
@@ -97,4 +105,4 @@ function newGame(seed, options = {}) {
     {...BASE_OPTIONS, ...options}, new SeededRandom(seed / 4294967296));
 }
 
-module.exports = {load, waiting, apply, over, scores, newGame, SETUPS, setupOf, out, up, UPSTREAM};
+module.exports = {load, waiting, apply, over, points, scores, newGame, SETUPS, setupOf, out, up, UPSTREAM};

@@ -131,9 +131,8 @@ function tradeFee(options) {
 
 const isTrade = (opt) => opt.type === 'and' && titleOf(opt).startsWith('Trade with');
 
-/** The colonies a trade option offers that would give this player anything. */
-function tradeTargets(opt, game, player) {
-  const worth = Colonies.trades(game, player);
+/** The colonies a trade option offers that would give this player anything; `worth` is Colonies.trades if known. */
+function tradeTargets(opt, game, player, worth = Colonies.trades(game, player)) {
   const pick = opt.options.find((o) => o.type === 'colony');
   return ((pick && pick.coloniesModel) || []).map((c) => c.name).filter((n) => worth[n] !== undefined);
 }
