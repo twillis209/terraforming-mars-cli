@@ -3,6 +3,7 @@
   "lead": 2,
   "left": 4
  },
+ "claim": true,
  "decisions": 46081,
  "free": true,
  "tau": 8.0,

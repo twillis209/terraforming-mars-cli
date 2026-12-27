@@ -93,6 +93,9 @@ VP per game with 95% intervals; mirrored pairs on fresh deals.
   corporations, ending the game) and `free` (no passing while a free move is left). The race inputs add
   little on held-out decisions (2.55 VP given up against 2.59 without, 2.64 for round 1). On 61 positions
   from five human games, its forecast bias falls from +14.8 to +10.0 VP (generations 9-13: +17.7 to +8.1).
+- Milestones are claimed as soon as they can be (`claim`, 2026-12-26), without a search. People watching the bot
+  saw it sit on Mayor and Gardener; its simulated opponents rarely race, so its playouts see no hurry. Without
+  search, 700 pairs: +0.7 (-0.3 to 1.7) against waiting, and no difference against the racing variant.
 - `plan` needs its evidence threshold. In a 14-pair screen, Z = 0, 1, 2 gave -2.3, +8.0, +10.6:
   taking the best noisy mean undoes the benefit of searching.
 

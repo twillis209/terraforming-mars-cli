@@ -118,6 +118,10 @@ function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair =
  */
 function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned', foe}) {
   let {own, cands, ownIsCandidate} = orderedCandidates(game, player, P.byName(policy, seed));
+  // A claim is not put to the playouts: their opponent seldom races for milestones, as people do.
+  if (P.loadWeights(policy.split('=')[1]).claim && cands[0].label.startsWith('Claim a milestone')) {
+    return {body: own, stats: [{label: cands[0].label, n: 0}], searched: false, pick: 0};
+  }
   if (P.loadWeights(policy.split('=')[1]).free && cands.some((c) => P.isFree(game, player, c.label, c.card))) {
     cands = cands.filter((c, i) => i === 0 || !c.label.startsWith('Pass'));
   }
