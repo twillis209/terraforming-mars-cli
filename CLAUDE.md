@@ -155,6 +155,9 @@ the public one.
 - Human against bot, no API cost: `scripts/setup-bot` once (server clone and build, venv,
   config), then `scripts/play-bot [--second]` starts the server if needed, creates a game,
   starts the bot on the other seat and opens the player link.
+- Share a finished human game: `scripts/share-game --dry-run`, show the user the preview, ask for
+  comments and permission (a public GitHub issue under their name), then `--note "..." --yes`.
+  Never pass `--yes` without their agreement. `--save` writes a file; `--unpack ISSUE DIR` reads one back.
 - Arena, no server: `$TFM_NODE sim/arena.js --a flat:16 --b rule --pairs 50` plays
   mirrored pairs between `random`, `rule`, `flat:N`, `uct:B[:c]` in worker threads.
   Needs Node 22+ (the launchd agent's node; the shell default is older).

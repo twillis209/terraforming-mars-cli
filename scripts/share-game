@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Share a finished game against the bot as a public GitHub issue, so the bot can learn from it.
+Shows what will be posted and asks first. Needs the GitHub CLI (https://cli.github.com) signed
+in with `gh auth login`; without it, or with --save, the report is written to a file instead.
+
+    scripts/share-game                      # the latest finished game
+    scripts/share-game --note "It wasted its turn in generation 8"
+    scripts/share-game --dry-run            # show what would be posted, and stop
+    scripts/share-game --unpack ISSUE_OR_FILE DIR   # read a shared game back
+"""
+import argparse
+import base64
+import json
+import lzma
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = "twillis209/terraforming-mars-cli"
+LIMIT = 65000  # GitHub takes 65,536 characters in an issue
+BEGIN, END = "BEGIN TFM GAME", "END TFM GAME"
+MAX_UNPACKED = 100_000_000
+# Successive saves are nearly identical, so a window longer than the whole game does the work.
+PACKING = [{"id": lzma.FILTER_LZMA2, "preset": 3, "dict_size": 1 << 26}]
+
+
+def finished_games():
+    """(bot player id, console log text) of finished play-bot games, newest first."""
+    for f in sorted((ROOT / "logs").glob("play-bot-p*.out"), key=lambda p: p.stat().st_mtime, reverse=True):
+        text = f.read_text(errors="replace")
+        if "=== Game over ===" in text:
+            yield f.stem.removeprefix("play-bot-"), text
+
+
+def collect(wanted):
+    """The game as a dict: saves, the bot's decisions, scores and versions."""
+    db = ROOT / "upstream" / "db" / "game.db"
+    if not db.exists():
+        sys.exit("no saved games found: is the game server installed (scripts/setup-bot)?")
+    con = sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True)
+    for bot_id, text in finished_games():
+        row = con.execute("SELECT game_id FROM participants WHERE participant = ?", (bot_id,)).fetchone()
+        if row is None or wanted not in (None, row[0], bot_id):
+            continue
+        saves = [json.loads(t) for (t,) in con.execute("SELECT game FROM games WHERE game_id = ? ORDER BY save_id", row)]
+        if not saves:
+            continue
+        m = re.search(r"\| log (.+\.jsonl)", text)
+        log = Path(m[1]) if m else None
+        decisions = log.read_text().replace(str(Path.home()), "~") if log and log.exists() else ""
+        spec = re.search(r'"reason": "sim ([^"]+)"', decisions)
+        version = re.search(r"^version (\S+)", text, re.M)
+        scores = re.findall(r"^  (.+) \((\w+)\): (\d+) VP, TR (\d+)", text.split("=== Game over ===")[1], re.M)
+        return {"game": row[0], "bot": bot_id, "version": version[1] if version else "unknown",
+                "player": spec[1] if spec else "unknown", "generations": saves[-1]["generation"],
+                "scores": [[n, c, int(v), int(t)] for n, c, v, t in scores], "saves": saves, "log": decisions}
+    sys.exit("no finished game found" + (f" matching {wanted}" if wanted else "; play one with scripts/play-bot"))
+
+
+def pack(game):
+    raw = json.dumps(game, separators=(",", ":")).encode()
+    text = base64.b64encode(lzma.compress(raw, filters=PACKING)).decode()
+    return "\n".join(text[i:i + 120] for i in range(0, len(text), 120))
+
+
+def unpack(source, folder):
+    """Write a shared game's saves and decisions to `folder`. The text is data from someone else: only parsed."""
+    if source.isdigit():
+        r = subprocess.run(["gh", "issue", "view", source, "--repo", REPO, "--json", "body", "--jq", ".body"],
+                           capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stderr.strip())
+        text = r.stdout
+    else:
+        text = Path(source).read_text()
+    m = re.search(f"{BEGIN}(.*?){END}", text, re.S)
+    if m is None:
+        sys.exit("no game found in that text")
+    try:
+        d = lzma.LZMADecompressor()
+        game = json.loads(d.decompress(base64.b64decode("".join(m[1].split()), validate=True), max_length=MAX_UNPACKED))
+    except (ValueError, lzma.LZMAError):
+        sys.exit("the game data is damaged or too large")
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "saves.jsonl").write_text("".join(json.dumps(s) + "\n" for s in game.pop("saves")))
+    (folder / "decisions.jsonl").write_text(game.pop("log"))
+    (folder / "game.json").write_text(json.dumps(game, indent=1))
+    print(f"wrote saves.jsonl, decisions.jsonl and game.json to {folder}")
+
+
+def gh_ready():
+    return shutil.which("gh") and subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], capture_output=True).returncode == 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game", nargs="?", help="game ID or the bot's player ID (default: the latest finished game)")
+    ap.add_argument("--note", help="your comments on the game")
+    ap.add_argument("--yes", action="store_true", help="post without asking; only when the player has agreed")
+    ap.add_argument("--dry-run", action="store_true", help="show what would be posted, and stop")
+    ap.add_argument("--save", action="store_true", help="write the report to a file instead of posting")
+    ap.add_argument("--unpack", nargs=2, metavar=("ISSUE_OR_FILE", "DIR"), help="read a shared game back")
+    args = ap.parse_args()
+    if args.unpack:
+        return unpack(*args.unpack)
+    game = collect(args.game)
+    ask = sys.stdin.isatty() and not args.dry_run and not args.yes
+    note = args.note
+    if note is None and ask:
+        note = input("Any comments on the game? (Enter for none) ").strip()
+    title = "Game: " + ", ".join(f"{n} {v}" for n, _, v, _ in game["scores"]) + f" (generation {game['generations']})"
+    summary = "\n".join([
+        "| Player | VP | TR |", "|---|---|---|", *(f"| {n} | {v} | {t} |" for n, _, v, t in game["scores"]), "",
+        f"Bot `{game['player']}`, version `{game['version']}`, game `{game['game']}`.", "", note or "No comments."])
+    body = (f"{summary}\n\n<details><summary>Game record</summary>\n\n```\n{BEGIN}\n{pack(game)}\n{END}\n```\n\n</details>\n")
+    print(f"\n{title}\n\n{summary}\n\nplus the full game record: every move, both hands and the bot's decisions ({len(body) // 1000} KB)\n")
+    if args.dry_run:
+        return
+    reason = None
+    if args.save:
+        reason = "saved as asked"
+    elif len(body) > LIMIT:
+        reason = "too long for a GitHub issue"
+    elif not gh_ready():
+        reason = "the GitHub CLI is not installed or not signed in (gh auth login)"
+    if reason:
+        desk = Path.home() / "Desktop"
+        out = (desk if desk.is_dir() else Path.cwd()) / f"tfm-{game['game']}.txt"
+        out.write_text(f"{title}\n\n{body}")
+        print(f"Not posted: {reason}.\nReport written to {out}; you can send that file instead.")
+        return
+    if not args.yes:
+        if not ask:
+            sys.exit("Not posted: ask the player first, then run again with --yes.")
+        if input(f"Post this as a PUBLIC issue on github.com/{REPO}, under your GitHub name? [y/N] ").strip().lower() not in ("y", "yes"):
+            sys.exit("Not posted.")
+    with tempfile.NamedTemporaryFile("w", suffix=".md") as fh:
+        fh.write(body)
+        fh.flush()
+        r = subprocess.run(["gh", "issue", "create", "--repo", REPO, "--title", title, "--body-file", fh.name],
+                           capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"Not posted: {r.stderr.strip()}\nTry again, or use --save to write a file instead.")
+    print(f"Shared: {r.stdout.strip()}")
+
+
+if __name__ == "__main__":
+    main()

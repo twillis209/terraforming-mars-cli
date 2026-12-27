@@ -93,6 +93,13 @@ connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
   .venv/bin/python tfmbot.py --player-id BOT_ID --chooser sim --sim-player plan:16:2+buyall
   ```
 
+**Sharing a game.** Games against people are the best guide to what the bot still gets
+wrong. After a game, run `scripts/share-game`, or ask your coding agent to share it.
+It posts the result, your comments and the full record of moves as a **public** issue
+on this repository, under your GitHub name, after showing you what it will post and
+asking. You need the [GitHub CLI](https://cli.github.com), signed in once with
+`gh auth login`. Without it, the script writes a file you can send instead.
+
 **Playing against Claude instead.** Create a game and hand one seat to the
 headless bot, which asks Claude for its decisions and costs API credits:
 

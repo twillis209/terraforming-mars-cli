@@ -86,7 +86,9 @@ def main():
     bot_id = bot.split("id=")[1]
     out = ROOT / "logs" / f"play-bot-{bot_id}.out"
     awake = ["caffeinate", "-i"] if shutil.which("caffeinate") else []
+    rev = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     with out.open("w") as fh:
+        print("version", rev or "unknown", file=fh, flush=True)  # scripts/share-game reports it
         proc = subprocess.Popen(
             [*awake, sys.executable, str(ROOT / "tfmbot.py"),
              "--player-id", bot_id, "--chooser", "sim", "--sim-player", args.player],
