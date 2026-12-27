@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the evaluator (sim/value.js) to self-play positions.
 
-    python3 sim/fit_value.py POSITIONS.jsonl [...] --out sim/value-expansions.json [--drop hand,open,...]
+    python3 sim/fit_value.py POSITIONS.jsonl [...] --out sim/value-expansions.json
 
 Each file is the output of `node sim/value.js`: a header with the inputs' names and a hash of the
 player weights, then one line per position and side: the inputs x and the final margin y. The model
@@ -67,29 +67,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--drop", default="", help="leave out inputs whose name starts with any of these, comma-separated")
     ap.add_argument("--hidden", type=int, default=64)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--decay", type=float, default=1e-3, help="pull of the weights towards zero")
     args = ap.parse_args()
     names, fitted, x, y, games = load(args.files)
-    drop = tuple(d for d in args.drop.split(",") if d)
-    keep = [i for i, n in enumerate(names) if not (drop and n.startswith(drop))]
-    x = x[:, keep]
     mean, sd = x.mean(0), x.std(0) + 1e-6
     x = (x - mean) / sd
     test = games % 10 == 0
     params = fit(x[~test], y[~test], args.hidden, args.epochs, 0, args.decay)
-    left = x[:, keep.index(names.index("left"))] * sd[keep.index(names.index("left"))] + mean[keep.index(names.index("left"))]
+    i = names.index("left")
+    left = x[:, i] * sd[i] + mean[i]
     miss = (SCALE * forward(params, x)[2][:, 0] - y) ** 2
-    print(f"{len(x)} positions, {len(keep)} inputs; held-out error {miss[test].mean() ** 0.5:.2f} VP (margins vary by {y[test].std():.2f})")
+    print(f"{len(x)} positions, {len(names)} inputs; held-out error {miss[test].mean() ** 0.5:.2f} VP (margins vary by {y[test].std():.2f})")
     for a, b in [(0, 10), (10, 20), (20, 30), (30, 43)]:
         k = test & (left >= a) & (left < b)
         if k.any():
             print(f"  {a}-{b} steps left: {miss[k].mean() ** 0.5:.2f}")
     layers = [{"w": params[i].tolist(), "b": params[i + 1].tolist()} for i in (0, 2, 4)]
     with open(args.out, "w") as fh:
-        json.dump({"fitted": fitted, "names": [names[i] for i in keep], "mean": mean.tolist(), "sd": sd.tolist(),
+        json.dump({"fitted": fitted, "names": names, "mean": mean.tolist(), "sd": sd.tolist(),
                    "scale": SCALE, "layers": layers}, fh)
 
 
