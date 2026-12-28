@@ -61,7 +61,8 @@ function read(file) {
 const hash = (file) => crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex');
 const NET = path.join(__dirname, 'value-expansions.json');
 const cache = new Map();
-/** The net fitted to `policy` ("learned[=FILE]") for `game`, or undefined, with a warning, when there is none. */
+/** The net fitted to `policy` ("learned[=FILE]") for `game`, or undefined, with a warning, when there is none.
+ * Weights in X.json may have their own net beside them, in X.value.json. */
 function forPolicy(policy, game) {
   const [kind, file] = String(policy).split('=');
   const full = E.setupOf(game.gameOptions) === 'full';
@@ -71,8 +72,12 @@ function forPolicy(policy, game) {
     try {
       if (!full) why = 'only games with the expansions have one';
       else if (kind !== 'learned') why = `${kind} has none`;
-      else if (JSON.parse(fs.readFileSync(NET, 'utf8')).fitted !== hash(P.weightsFile(file, game))) why = 'it was fitted to other player weights';
-      else net = read(NET);
+      else {
+        const own = file && P.weightsFile(file, game).replace(/\.json$/, '.value.json');
+        const found = read(own && fs.existsSync(own) ? own : NET);
+        if (found.fitted === hash(P.weightsFile(file, game))) net = found;
+        else why = 'it was fitted to other player weights';
+      }
     } catch (e) { why = e.message; }
     if (net === undefined) E.out.error(`no evaluator for ${policy}: ${why}; playing whole games`);
     cache.set(key, net);

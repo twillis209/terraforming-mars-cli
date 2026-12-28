@@ -19,22 +19,26 @@ import numpy as np
 
 
 def load(paths):
-    rows = []
+    """Decisions as {pick, means, f}, f holding each candidate's (feature ids, values), and {feature: id}.
+    Arrays, not dictionaries: 100,000 decisions would otherwise need some 20 GB."""
+    rows, ids = [], {}
     for p in paths:
         with open(p) as fh:
             for line in fh:
                 d = json.loads(line)
-                cands = [c for c in d["cands"] if c["mean"] is not None]
-                if len(cands) >= 2 and len(cands) == len(d["cands"]):
-                    rows.append(d)
-    return rows
+                if len(d["cands"]) < 2 or any(c["mean"] is None for c in d["cands"]):
+                    continue
+                f = [(np.array([ids.setdefault(k, len(ids)) for k in c["f"]], dtype=np.int32),
+                      np.array(list(c["f"].values()), dtype=float)) for c in d["cands"]]
+                rows.append({"pick": d["pick"], "means": [c["mean"] for c in d["cands"]], "f": f})
+    return rows, ids
 
 
 class Sparse:
     """Rows of features as (row, column, value) triplets, with the two products the fit needs."""
 
     def __init__(self, r, c, v, shape):
-        self.r, self.c, self.v, self.shape = np.array(r), np.array(c), np.array(v, dtype=float), shape
+        self.r, self.c, self.v, self.shape = r, c, v, shape
 
     def __matmul__(self, w):
         return np.bincount(self.r, self.v * w[self.c], self.shape[0])
@@ -48,25 +52,31 @@ class Sparse:
         return np.maximum(top, 1e-9)
 
 
-def build(rows, index, tau):
+def build(rows, ids, index, tau):
     """Sparse X (candidates x features), group id per candidate, soft target, hard pick."""
-    r, c_, v_, groups, target, hard = [], [], [], [], [], []
+    column = np.full(len(ids), -1, dtype=np.int32)
+    for k, i in ids.items():
+        column[i] = index.get(k, -1)
+    cs, vs, counts, groups, target, hard = [], [], [], [], [], []
     for g, d in enumerate(rows):
-        means = np.array([c["mean"] for c in d["cands"]], dtype=float)
+        means = np.array(d["means"], dtype=float)
         t = np.exp((means - means.max()) / tau)
         t /= t.sum()
-        for j, c in enumerate(d["cands"]):
-            at = len(groups)
-            f = {**c["f"], "rule": 1.0} if j == 0 else c["f"]  # candidate 0 is the rule player's own pick
-            for k, v in f.items():
-                if v and k in index:
-                    r.append(at)
-                    c_.append(index[k])
-                    v_.append(v)
+        for j, (k, v) in enumerate(d["f"]):
+            c = column[k]
+            keep = (v != 0) & (c >= 0)
+            c, v = c[keep], v[keep]
+            if j == 0 and "rule" in index:  # candidate 0 is the rule player's own pick
+                c, v = np.append(c, index["rule"]), np.append(v, 1.0)
+            cs.append(c)
+            vs.append(v)
+            counts.append(len(c))
             groups.append(g)
             target.append(t[j])
             hard.append(1.0 if j == d["pick"] else 0.0)
-    return Sparse(r, c_, v_, (len(groups), len(index))), np.array(groups), np.array(target), np.array(hard)
+    r = np.repeat(np.arange(len(counts), dtype=np.int32), counts)
+    return (Sparse(r, np.concatenate(cs), np.concatenate(vs), (len(groups), len(index))),
+            np.array(groups), np.array(target), np.array(hard))
 
 
 def probs(X, groups, w, n):
@@ -95,8 +105,8 @@ def regret(X, groups, w, rows):
     s = X @ w
     out, at = [], 0
     for d in rows:
-        k = len(d["cands"])
-        means = [c["mean"] for c in d["cands"]]
+        means = d["means"]
+        k = len(means)
         out.append(max(means) - means[int(np.argmax(s[at:at + k]))])
         at += k
     return float(np.mean(out))
@@ -115,10 +125,14 @@ def main():
     ap.add_argument("--no-rule", action="store_true", help="leave out the rule-player's-pick feature")
     args = ap.parse_args()
 
-    rows = load(args.inputs)
+    rows, ids = load(args.inputs)
     cut = int(len(rows) * (1 - args.holdout))
     train, held = rows[:cut], rows[cut:]
-    names = {k for d in train for c in d["cands"] for k in c["f"]}
+    seen = np.zeros(len(ids), dtype=bool)
+    for d in train:
+        for k, _ in d["f"]:
+            seen[k] = True
+    names = [k for k, i in ids.items() if seen[i]]
     start = {}
     if args.start:
         with open(args.start) as fh:
@@ -127,8 +141,8 @@ def main():
     if not args.no_rule:
         names.append("rule")
     index = {k: i for i, k in enumerate(names)}
-    X, G, T, H = build(train, index, args.tau)
-    Xh, Gh, Th, Hh = build(held, index, args.tau)
+    X, G, T, H = build(train, ids, index, args.tau)
+    Xh, Gh, Th, Hh = build(held, ids, index, args.tau)
     scale = X.scale()
     X.v, Xh.v = X.v / scale[X.c], Xh.v / scale[Xh.c]
 
@@ -145,8 +159,8 @@ def main():
 
     def report(name, X_, G_, H_, rows_):
         first = np.mean([1.0 if d["pick"] == 0 else 0.0 for d in rows_])
-        own = np.mean([max(c["mean"] for c in d["cands"]) - d["cands"][0]["mean"] for d in rows_])
-        rand = np.mean([max(c["mean"] for c in d["cands"]) - np.mean([c["mean"] for c in d["cands"]])
+        own = np.mean([max(d["means"]) - d["means"][0] for d in rows_])
+        rand = np.mean([max(d["means"]) - np.mean(d["means"])
                         for d in rows_])
         print(f"{name}: {len(rows_)} decisions | agreement with search {agreement(X_, G_, w, H_, len(rows_)):.1%} "
               f"(rule player {first:.1%}) | margin given up {regret(X_, G_, w, rows_):.2f} VP "
