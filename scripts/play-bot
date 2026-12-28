@@ -3,7 +3,7 @@
 creates a 2-player game, starts the bot on the other seat and opens your player link.
 No API cost. Run scripts/setup-bot once first.
 
-    scripts/play-bot [--expansions] [--second] [--player plan:16:2+buyall] [--name You] [--no-open] [--classic]
+    scripts/play-bot [--expansions] [--second] [--player PLAYER] [--name You] [--no-open] [--classic]
 """
 import argparse
 import os
@@ -91,11 +91,14 @@ def main():
     ap.add_argument("--expansions", action="store_true",
                     help="play with Corporate Era, Prelude and Colonies, all three together")
     ap.add_argument("--second", action="store_true", help="the bot takes the first turn")
-    ap.add_argument("--player", default="plan:16:2+buyall", help="bot strength (sim/players.js)")
+    ap.add_argument("--player", help="bot strength (sim/players.js); default plan:16:2+buyall, or "
+                    "plan:32~4:2+buyall with --expansions")
     ap.add_argument("--name", default="You", help="your name in the game")
     ap.add_argument("--no-open", action="store_true", help="print the link without opening it")
     ap.add_argument("--classic", action="store_true", help="open the game's own page, not the one-screen one")
     args = ap.parse_args()
+    # Only the expansions have an evaluator (sim/value.js) to stop simulated games early.
+    args.player = args.player or ("plan:32~4:2+buyall" if args.expansions else "plan:16:2+buyall")
     import tfm
     url = tfm.base_url()
     if urlsplit(url).hostname not in ("localhost", "127.0.0.1"):

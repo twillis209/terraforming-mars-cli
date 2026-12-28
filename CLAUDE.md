@@ -150,7 +150,7 @@ the public one.
   Same requirements as `--search`; the policy also answers follow-up prompts. Add `+buy[:N]` to
   a player to search research buys too, `+buyall[:N]` for the corporation and opening hand
   as well (`learned+buyall`, `fairflat:16+buyall`; also in the arena). Code: `sim/buy.js`.
-  `plan:N[:Z]` plays the learned policy's move unless N playouts beat it by Z standard errors.
+  `plan:N[~G][:Z]` plays the learned policy's move unless N playouts (stopped G generations on, judged by `sim/value.js`) beat it by Z standard errors.
 - Human against bot, no API cost: `scripts/setup-bot` once (server clone and build, venv,
   config), then `scripts/play-bot [--expansions] [--second]` starts the server if needed, creates a game,
   starts the bot on the other seat and opens the player link on the one-screen page (`ui/`, built from

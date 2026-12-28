@@ -46,10 +46,10 @@ with the bot's own rule (keep the trained player's move unless another leads by 
   `plan:35~4:2` (35 playouts, 4 generations); plain `plan:16:2` is unchanged.
   *Check:* fingerprints unchanged without `~`; failed playouts stay at zero; whole-decision time within 10%
   of `plan:16:2`, measured including loading.
-- [ ] **3. Better inputs, one round only.** Add what the bot holds in hand (count and value by the player
+- [x] **3. Better inputs, one round only.** (Result: no gain, not kept.) Add what the bot holds in hand (count and value by the player
   weights, for its own side only) and colony tracks. *Keep only if* the decision test above improves on
   fresh seeds.
-- [ ] **4. Match.** `plan:35~4:2+buyall` against `plan:16:2+buyall`, full strength, fresh deals, 60 deals.
+- [x] **4. Match.** (Result, with 32 playouts: +5.8 ± 3.0 VP over 60 deals, 74 games to 44. Adopted.) `plan:35~4:2+buyall` against `plan:16:2+buyall`, full strength, fresh deals, 60 deals.
   *Adopt only if* the 95% interval is above zero. If not, stop here and tell the user.
 - [ ] **5. Card buying.** The same early stop in `sim/buy.js`, after the 64-against-32 purchase match
   has reported. Decision test first, then a match under the same rule.

@@ -83,7 +83,7 @@ class SimChooser:
     def _buy_offer(self, player) -> list | None:
         """Card names on offer when this player searches the pending buy prompt, else None."""
         wf = player.get("waitingFor") or {}
-        suffix = re.search(r"\+(buy|buyall)(:\d+)?$", self.player_spec)
+        suffix = re.search(r"\+(buy|buyall)(:\d+(~\d+)?)?$", self.player_spec)
         if not suffix or player.get("phase") != "research":
             return None
         if wf.get("type") == "initialCards" and suffix[1] == "buyall":
