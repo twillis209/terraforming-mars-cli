@@ -53,7 +53,7 @@ with the bot's own rule (keep the trained player's move unless another leads by 
   *Adopt only if* the 95% interval is above zero. If not, stop here and tell the user.
 - [x] **5. Card buying.** (Result: `+buyall:160~4` beat `+buyall` by 3.7 ± 2.9 VP over 60 deals, 74 games to 44. Adopted.) The same early stop in `sim/buy.js`, after the 64-against-32 purchase match
   has reported. Decision test first, then a match under the same rule.
-- [ ] **6. Training.** Use early stopping to grade self-play, giving about twice the graded decisions per hour,
+- [x] **6. Training.** (Result: 1,000 graded games; the best of 14 fits beat the current weights by only 0.6 VP (0.2 to 0.9) over 6,000 quick deals, too little for a full match to confirm. Weights unchanged.) Use early stopping to grade self-play, giving about twice the graded decisions per hour,
   then another round of training. Refit the evaluator to the new weights and repeat task 4.
 
 Later, and only if 4 succeeds: planning two actions together; aiming to win rather than for margin late on.
