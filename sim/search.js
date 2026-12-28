@@ -79,6 +79,12 @@ function playout(text, color, body, seed, epsilon, fair, policy, foe = policy, s
   return E.over(game) ? margin(game, color) : V.estimate(stop.net, game, me);
 }
 
+/** `playout`'s `stop` for `gens` generations, or undefined without `gens` or an evaluator for `policy`. */
+function stopAt(gens, policy, game) {
+  const net = gens && V.forPolicy(policy, game);
+  return net ? {gens, net} : undefined;
+}
+
 function summary(xs) {
   const n = xs.length;
   if (!n) return {mean: NaN, se: Infinity, n};
@@ -101,19 +107,20 @@ function orderedCandidates(game, player, inner) {
 /**
  * Flat rollout search. Returns {body, stats} where stats lists every candidate's
  * {label, mean, se, n, failed}; body is the best mean (ties: the earlier, so the
- * inner policy's own pick wins a tie). Falls back to the own pick when there is
+ * inner policy's own pick wins a tie). `gens` stops the playouts early as in `plan`. Falls back to the own pick when there is
  * nothing to compare.
  */
-function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false, policy, foe, record}) {
+function flat(game, player, {playouts = 16, seed = 1, epsilon = 0, inner, fair = false, policy, foe, record, gens}) {
   inner = inner || P.rule(seed);
   const {own, cands, ownIsCandidate} = orderedCandidates(game, player, inner);
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
+  const stop = stopAt(gens, policy, game);
   const text = JSON.stringify(game.serialize());
   const stats = cands.map((c) => ({label: c.label, margins: [], failed: 0}));
   for (let k = 0; k < playouts; k++) {
     const s = seed * 1009 + k;
     cands.forEach((c, j) => {
-      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair, policy, foe)); } catch (e) { stats[j].failed++; }
+      try { stats[j].margins.push(playout(text, player.color, c.body, s, epsilon, fair, policy, foe, stop)); } catch (e) { stats[j].failed++; }
     });
   }
   let best = 0, top = -Infinity;
@@ -148,8 +155,7 @@ function plan(game, player, {playouts = 16, z = 1, seed = 1, policy = 'learned',
     cands = cands.filter((c, i) => i === 0 || !c.label.startsWith('Pass'));
   }
   if (!ownIsCandidate || cands.length < 2 || playouts <= 0) return {body: own, stats: [], searched: false};
-  const net = gens && V.forPolicy(policy, game);
-  const stop = net ? {gens, net} : undefined;
+  const stop = stopAt(gens, policy, game);
   const text = JSON.stringify(game.serialize());
   const runs = cands.map(() => []);
   const more = (js, from, to) => {
