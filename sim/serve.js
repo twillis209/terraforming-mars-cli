@@ -19,7 +19,7 @@ function buy(req, model, spec, t0) {
   const dealt = (model.type === 'card' ? [model] : model.options).flatMap(B.names).sort().join('|');
   if (dealt !== (req.offer || []).slice().sort().join('|')) throw new Error('the save does not deal the real offer');
   const r = B.choose({text: JSON.stringify(req.save), color: req.color, model, phase: 'research',
-    seed: Number(req.seed || 1), playouts: spec.playouts, policy: spec.policy});
+    seed: Number(req.seed || 1), playouts: spec.playouts, gens: spec.gens, policy: spec.policy});
   return {body: r.body, stats: r.stats.map((s) => ({label: s.label, mean: +s.mean.toFixed(2), se: null, n: s.n, bought: s.bought})),
     searched: true, playouts: r.playouts, failed: r.failed, ms: Date.now() - t0};
 }

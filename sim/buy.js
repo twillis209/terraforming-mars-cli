@@ -7,6 +7,7 @@ const E = require('./engine');
 const M = require('./moves');
 const P = require('./policies');
 const S = require('./search');
+const V = require('./value');
 const {newCard} = E.up('server/createCard');
 
 const names = (node) => (node.cards || []).map((c) => c.name);
@@ -94,15 +95,18 @@ function fairCopy(text, color, {offer, hidden = []}, seed) {
 }
 
 /** My final margin after `body` at the buy prompt of a fair copy. An opponent who has already
- * bought (`oppDone`) is offered cards again by the copy and buys none. */
-function rollout(text, color, view, body, seed, policy) {
+ * bought (`oppDone`) is offered cards again by the copy and buys none. With `gens` the game stops
+ * that many generations on and the evaluator judges it, where `policy` has one. */
+function rollout(text, color, view, body, seed, policy, gens) {
   const game = fairCopy(text, color, view, seed);
+  const net = gens && V.forPolicy(policy, game);
+  const until = net ? game.generation + gens : undefined;
   const pol = {};
   game.players.forEach((p, i) => { pol[p.color] = P.byName(policy, seed * 31 + i); });
   if (view.oppDone && view.offer) E.apply(game.players.find((p) => p.color !== color), {type: 'card', cards: []});
   E.apply(game.players.find((p) => p.color === color), body);
-  S.finish(game, (p) => pol[p.color]);
-  return S.margin(game, color);
+  S.finish(game, (p) => pol[p.color], until);
+  return E.over(game) ? S.margin(game, color) : V.estimate(net, game, game.players.find((p) => p.color === color));
 }
 
 /** Ridge least squares by Gauss-Jordan; column 0 is the unpenalised intercept. */
@@ -196,7 +200,7 @@ function opening(run, model, seed, playouts) {
  * Returns {body, stats: [{label, mean, n, bought}], playouts, failed}; throws when it is not
  * a prompt for this module or too few playouts finish.
  */
-function choose({text, color, model, phase, hidden = [], oppDone = false, seed = 1, playouts = 32, policy = 'learned'}) {
+function choose({text, color, model, phase, hidden = [], oppDone = false, seed = 1, playouts = 32, gens, policy = 'learned'}) {
   const kind = kindOf(model, phase);
   if (kind === undefined) throw new Error('not a buy prompt');
   const offer = kind === 'research' ? names(model) : undefined;
@@ -204,7 +208,7 @@ function choose({text, color, model, phase, hidden = [], oppDone = false, seed =
   const run = (body, k) => {
     try {
       count.playouts++;
-      return rollout(text, color, {offer, hidden, oppDone}, body, seed * 1009 + k, policy);
+      return rollout(text, color, {offer, hidden, oppDone}, body, seed * 1009 + k, policy, gens);
     } catch (e) {
       count.failed++;
       count.error = String(e.message).slice(0, 120);
@@ -225,14 +229,14 @@ function forGame(game, player, model, opts) {
     hidden: w && model.type === 'card' ? names(w.toModel(opp)) : [], oppDone: !w});
 }
 
-/** Split "NAME+buy[:N]" / "NAME+buyall[:N]" into {base, buy, playouts, policy}. A learned or
+/** Split "NAME+buy[:N[~GENS]]" / "NAME+buyall[:N[~GENS]]" into {base, buy, playouts, gens, policy}. A learned or
  * plan player's buys are judged by games it plays itself, so its weights file carries over. */
 function parse(spec) {
-  const m = /^(.*)\+(buy|buyall)(?::(\d+))?$/.exec(String(spec));
+  const m = /^(.*)\+(buy|buyall)(?::(\d+(?:~\d+)?))?$/.exec(String(spec));
   if (!m) return {base: String(spec)};
   const [kind, , , searched] = m[1].split(':');
   const policy = kind.startsWith('learned') ? m[1] : ((kind === 'plan' || kind === 'teach') && searched) || 'learned';
-  return {base: m[1], buy: m[2], playouts: Number(m[3] || 32), policy};
+  return {base: m[1], buy: m[2], ...S.budget(m[3], 32), policy};
 }
 
 /** Whether a player with suffix `buy` searches the prompt `model`. */
