@@ -51,7 +51,7 @@ with the bot's own rule (keep the trained player's move unless another leads by 
   fresh seeds.
 - [x] **4. Match.** (Result, with 32 playouts: +5.8 ± 3.0 VP over 60 deals, 74 games to 44. Adopted.) `plan:35~4:2+buyall` against `plan:16:2+buyall`, full strength, fresh deals, 60 deals.
   *Adopt only if* the 95% interval is above zero. If not, stop here and tell the user.
-- [ ] **5. Card buying.** The same early stop in `sim/buy.js`, after the 64-against-32 purchase match
+- [x] **5. Card buying.** (Result: `+buyall:160~4` beat `+buyall` by 3.7 ± 2.9 VP over 60 deals, 74 games to 44. Adopted.) The same early stop in `sim/buy.js`, after the 64-against-32 purchase match
   has reported. Decision test first, then a match under the same rule.
 - [ ] **6. Training.** Use early stopping to grade self-play, giving about twice the graded decisions per hour,
   then another round of training. Refit the evaluator to the new weights and repeat task 4.
