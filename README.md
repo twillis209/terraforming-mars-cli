@@ -1,31 +1,99 @@
 # Terraforming Mars CLI
 
-Use an AI coding agent to inspect, explain, and play your live game on the
-open-source [Terraforming Mars](https://github.com/terraforming-mars/terraforming-mars)
-app. The agent runs the CLI; you talk to the agent in plain language.
+This is a fork of deltazefiro's
+[Terraforming Mars CLI](https://github.com/deltazefiro/terraforming-mars-cli). Whilst it
+began as a project to enable LLMs to play Terraforming Mars (TM), I've since found an
+old-fashioned bot works much better (for the time being at least). My purpose in doing
+this work was to give my partner a better bot than the one available in Asmodee's TM game.
 
-It works with Claude Code and other agent harnesses that can run terminal
-commands.
+Just about the time I managed to have it beat her 2-1, though, I found out that there's
+been another, more comprehensive effort to provide a decent bot at
+[tfmbot.com](https://tfmbot.com/)! This one absolutely demolishes me and is much stronger
+than the bot in this repo.
 
-https://github.com/user-attachments/assets/c62c0c10-b984-4879-9d94-73f837372824
+The bot plays 2-player games on the Tharsis map, without drafting: either the base game
+(no expansions, no Corporate Era), or Corporate Era, Prelude and Colonies all together.
 
-## Setup
+You can use the repo as it was first intended, with
+[an AI coding agent](#use-an-ai-agent) that advises you or plays for you.
 
-Clone the repository, enter the directory, and launch your agent. For Claude
-Code:
+## Play against the bot
+
+The bot runs entirely on your computer. It works on
+macOS and Linux. You need [git](https://git-scm.com),
+[Node.js 26 or newer](https://nodejs.org) and
+[Python 3.10 or newer](https://www.python.org/downloads/).
+
+Set up once. This downloads and builds the game server, which takes a few minutes and
+about 400 MB of disk space:
 
 ```sh
-git clone https://github.com/deltazefiro/terraforming-mars-cli.git
+git clone https://github.com/twillis209/terraforming-mars-cli.git
 cd terraforming-mars-cli
-claude
+scripts/setup-bot
 ```
 
-For another agent harness, launch it with `terraforming-mars-cli` as its working
-directory.
+Then, whenever you want a game:
 
-## Usage
+```sh
+scripts/play-bot                # base game, you go first
+scripts/play-bot --expansions   # with Corporate Era, Prelude and Colonies
+```
 
-To begin a new game, tell the agent what you want. For example:
+Your seat opens in the browser on a page that fits one laptop screen. Point at a small
+card or colony to enlarge it, and use the tabs for played cards and colonies.
+
+Options, which you can combine:
+
+| Option | Effect |
+|---|---|
+| `--second` | The bot goes first |
+| `--classic` | Use the game's own page instead of the one-screen one |
+| `--player learned+buyall` | Medium bot |
+| `--player learned` | Easy bot |
+| `--player rule` | Beginner bot |
+
+### Play offline
+
+Once set up, the game needs no internet connection. Before a flight, turn Wi-Fi off and
+play a turn or two to check. Closing the laptop lid only pauses the game. Keep the tab
+open, or save the `Your link` address that `play-bot` prints so you can get back in.
+
+### If something stops
+
+- **The bot stops responding:** restart it with the command below. `BOT_ID` is the `p...`
+  part of the log filename that `play-bot` prints, not the ID in your own link. `PLAYER`
+  is the bot name on the `Bot:` line it prints, such as `plan:16:2+buyall`.
+
+  ```sh
+  .venv/bin/python tfmbot.py --player-id BOT_ID --chooser sim --sim-player PLAYER
+  ```
+
+- **You restarted the computer:** run `scripts/play-bot` to bring the server back (ignore
+  the new game it opens), then open your saved link and restart that game's bot as above.
+- **You have finished playing:** the servers keep running in the background. To stop them:
+  `pkill -f build/src/server/server.js; pkill -f ui/serve.mjs`.
+
+### Share a game
+
+Games against people are the best guide to what the bot still gets
+wrong. After a game, run `scripts/share-game`, or ask your coding agent to share it.
+It posts the result, your comments and the full record of moves as a **public** issue
+on this repository, under your GitHub name, after showing you what it will post and
+asking. You need the [GitHub CLI](https://cli.github.com), signed in once with
+`gh auth login`. Without it, the script writes a file you can send instead.
+
+## Use an AI agent
+
+Clone the repository as above (`scripts/setup-bot` isn't needed for games on the public
+server), then launch Claude Code, or another agent that can run terminal commands, from
+the `terraforming-mars-cli` directory. Tell it what you want in plain language.
+
+`scripts/setup-bot` points the tools at the server on your own computer. To use the public
+server after running it, delete `config.json`; put it back before playing the bot again,
+which `scripts/setup-bot` does for you.
+
+To start a game, for example:
 
 > Create a 2-player game. You play as the second player, and give me the first
 > player's link. Good luck!
@@ -49,77 +117,19 @@ The agent can inspect game state, cards, legal actions, the board, opponents,
 and recent logs. Be explicit about whether you want advice only or permission
 to submit moves.
 
-### Play against a bot
+### Play against Claude
 
-Play a 2-player game (Tharsis map; base game, or with Corporate Era, Prelude and
-Colonies all together) against a bot that runs
-entirely on your computer, with no account, API key or cost. It works on macOS
-and Linux. You need [git](https://git-scm.com),
-[Node.js 26 or newer](https://nodejs.org) and
-[Python 3.10 or newer](https://www.python.org/downloads/).
-
-Set up once. This downloads and builds the game server, which takes a few
-minutes and about 400 MB of disk space:
-
-```sh
-git clone https://github.com/twillis209/terraforming-mars-cli.git
-cd terraforming-mars-cli
-scripts/setup-bot
-```
-
-Then, whenever you want a game:
-
-```sh
-scripts/play-bot            # you go first
-scripts/play-bot --second   # the bot goes first
-scripts/play-bot --expansions   # with Corporate Era, Prelude and Colonies
-scripts/play-bot --classic      # on the game's own page instead of the one-screen one
-```
-
-Your seat opens in the browser on a page that fits one laptop screen: the board, both
-players, your actions, the log and your cards, with nothing to scroll past. Point at a small card
-or colony to enlarge it, and use the tabs for played cards and colonies. The game's own page
-works for the same game too; `play-bot` prints both links.
-
-The servers start by themselves if they are not already running. To make the bot easier, add `--player learned+buyall` (medium),
-`--player learned` (easy) or `--player rule` (beginner).
-
-**Playing offline, such as on a flight.** Once set up, the game needs no internet
-connection. Before you leave, turn Wi-Fi off and play a turn or two to check.
-
-- Closing the laptop lid only pauses the game. Keep the tab open, or save the
-  `Your link` address that `play-bot` prints so you can get back in.
-- After restarting the computer, run `scripts/play-bot` to bring the server back,
-  then open your saved link and restart that game's bot as below.
-- The game server keeps running in the background. To stop it when you have finished
-  playing: `pkill -f build/src/server/server.js; pkill -f ui/serve.mjs`.
-- If the bot stops responding, restart it. `BOT_ID` is the `p...` part of the log
-  filename that `play-bot` prints, not the ID in your own link:
-
-  ```sh
-  .venv/bin/python tfmbot.py --player-id BOT_ID --chooser sim --sim-player plan:16:2+buyall
-  ```
-
-**Sharing a game.** Games against people are the best guide to what the bot still gets
-wrong. After a game, run `scripts/share-game`, or ask your coding agent to share it.
-It posts the result, your comments and the full record of moves as a **public** issue
-on this repository, under your GitHub name, after showing you what it will post and
-asking. You need the [GitHub CLI](https://cli.github.com), signed in once with
-`gh auth login`. Without it, the script writes a file you can send instead.
-
-**Playing against Claude instead.** Create a game and hand one seat to the
-headless bot, which asks Claude for its decisions and costs API credits:
+You can hand a seat to Claude instead of the bot. This costs API credits and needs
+`ANTHROPIC_API_KEY` set. Run `scripts/setup-bot` once, and `scripts/play-bot` if the game
+server isn't running (ignore the game it opens). Then:
 
 ```sh
 python3 tfm.py create --players 2           # prints a link for each seat
-.venv/bin/python tfmbot.py --player-id p... # the bot's seat (needs ANTHROPIC_API_KEY)
+.venv/bin/python tfmbot.py --player-id p... # the ID from Claude's link
 ```
 
-Open the other seat's link in your browser. The bot prints a line per decision
-with a short reason, and stops at game end or at `--max-cost` dollars.
-
-To compare two bot versions, `tournament.py` plays them against each other
-over mirrored deals and reports which is stronger (see `CLAUDE.md`).
+Open the other seat's link in your browser. Claude's seat prints a line per decision with
+a short reason, and stops at game end or at `--max-cost` dollars (10 by default).
 
 ## Disclaimer
 
@@ -138,6 +148,8 @@ Use it at your own risk and follow the rules of the server you connect to.
 - The contributors to the
   [open-source Terraforming Mars web game](https://github.com/terraforming-mars/terraforming-mars)
   for the game implementation, server, and API that make this CLI possible.
+- **deltazefiro** for the original
+  [Terraforming Mars CLI](https://github.com/deltazefiro/terraforming-mars-cli).
 - **Simeon Simeonov** for the
   [Terraforming Mars card reference](https://github.com/ssimeonoff/ssimeonoff.github.io)
   used for the CLI's bundled card rules.
