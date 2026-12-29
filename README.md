@@ -1,5 +1,14 @@
 # Terraforming Mars CLI
 
+Play Terraforming Mars in your browser against a bot that runs on your own computer:
+[how to play](#play-against-the-bot). It plays 2-player games on the Tharsis map, without drafting: either the base game
+(no expansions, no Corporate Era), or Corporate Era, Prelude and Colonies all together.
+
+You can also use the repo as it was first intended, with
+[an AI coding agent](#use-an-ai-agent) that advises you or plays for you.
+
+## Background
+
 This is a fork of deltazefiro's
 [Terraforming Mars CLI](https://github.com/deltazefiro/terraforming-mars-cli). Whilst it
 began as a project to enable LLMs to play Terraforming Mars (TM), I've since found an
@@ -10,12 +19,6 @@ Just about the time I managed to have it beat her 2-1, though, I found out that 
 been another, more comprehensive effort to provide a decent bot at
 [tfmbot.com](https://tfmbot.com/)! This one absolutely demolishes me and is much stronger
 than the bot in this repo.
-
-The bot plays 2-player games on the Tharsis map, without drafting: either the base game
-(no expansions, no Corporate Era), or Corporate Era, Prelude and Colonies all together.
-
-You can use the repo as it was first intended, with
-[an AI coding agent](#use-an-ai-agent) that advises you or plays for you.
 
 ## Play against the bot
 
