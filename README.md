@@ -13,7 +13,7 @@ This is a fork of deltazefiro's
 [Terraforming Mars CLI](https://github.com/deltazefiro/terraforming-mars-cli). Whilst it
 began as a project to enable LLMs to play Terraforming Mars (TM), I've since found an
 old-fashioned bot works much better (for the time being at least). My purpose in doing
-this work was to give my partner a better bot than the one available in Asmodee's TM game.
+this work was to give my partner (love you, dear!) a better bot than the one available in Asmodee's TM game.
 
 Just about the time I managed to have it beat her 2-1, though, I found out that there's
 been another, more comprehensive effort to provide a decent bot at
