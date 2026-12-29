@@ -154,7 +154,7 @@ the public one.
 - Human against bot, no API cost: `scripts/setup-bot` once (server clone and build, venv,
   config), then `scripts/play-bot [--expansions] [--second]` starts the server if needed, creates a game,
   starts the bot on the other seat and opens the player link on the one-screen page (`ui/`, built from
-  `upstream/` by `node ui/build.mjs`, port 8088; `--classic` = the game's own page).
+  `upstream/` by `node ui/build.mjs`, port 8088; `--classic` = the game's own page; `--server-only` = start the servers, no game).
 - Share a finished human game: `scripts/share-game --dry-run`, show the user the preview, ask for
   comments and permission (a public GitHub issue under their name), then `--note "..." --yes`.
   Never pass `--yes` without their agreement. `--save` writes a file; `--unpack ISSUE DIR` reads one back.

@@ -62,15 +62,17 @@ open, or save the `Your link` address that `play-bot` prints so you can get back
 ### If something stops
 
 - **The bot stops responding:** restart it with the command below. `BOT_ID` is the `p...`
-  part of the log filename that `play-bot` prints, not the ID in your own link. `PLAYER`
-  is the bot name on the `Bot:` line it prints, such as `plan:16:2+buyall`.
+  part of the log filename that `play-bot` prints (`logs/play-bot-BOT_ID.out`), not the ID
+  in your own link. `PLAYER` is the bot name on the `Bot:` line it prints:
+  `plan:16:2+buyall` for the base game and `plan:32~4:2+buyall:160~4` with `--expansions`,
+  unless you chose another.
 
   ```sh
   .venv/bin/python tfmbot.py --player-id BOT_ID --chooser sim --sim-player PLAYER
   ```
 
-- **You restarted the computer:** run `scripts/play-bot` to bring the server back (ignore
-  the new game it opens), then open your saved link and restart that game's bot as above.
+- **You restarted the computer:** run `scripts/play-bot --server-only` to bring the servers
+  back, then open your saved link and restart that game's bot as above.
 - **You have finished playing:** the servers keep running in the background. To stop them:
   `pkill -f build/src/server/server.js; pkill -f ui/serve.mjs`.
 
@@ -88,11 +90,6 @@ asking. You need the [GitHub CLI](https://cli.github.com), signed in once with
 Clone the repository as above (`scripts/setup-bot` isn't needed for games on the public
 server), then launch Claude Code, or another agent that can run terminal commands, from
 the `terraforming-mars-cli` directory. Tell it what you want in plain language.
-
-`scripts/setup-bot` points the tools at the server on your own computer. To use the public
-server after running it, delete `config.json`; put it back before playing the bot again,
-which `scripts/setup-bot` does for you.
-
 To start a game, for example:
 
 > Create a 2-player game. You play as the second player, and give me the first
@@ -117,11 +114,16 @@ The agent can inspect game state, cards, legal actions, the board, opponents,
 and recent logs. Be explicit about whether you want advice only or permission
 to submit moves.
 
+If you have run `scripts/setup-bot`, the tools use the server on your own computer. To use
+the public one, launch the agent with
+`TFM_BASE_URL=https://terraforming-mars.herokuapp.com` set, for example
+`TFM_BASE_URL=https://terraforming-mars.herokuapp.com claude`.
+
 ### Play against Claude
 
 You can hand a seat to Claude instead of the bot. This costs API credits and needs
-`ANTHROPIC_API_KEY` set. Run `scripts/setup-bot` once, and `scripts/play-bot` if the game
-server isn't running (ignore the game it opens). Then:
+`ANTHROPIC_API_KEY` set. Run `scripts/setup-bot` once, and `scripts/play-bot --server-only` if
+the game server isn't running. Then:
 
 ```sh
 python3 tfm.py create --players 2           # prints a link for each seat

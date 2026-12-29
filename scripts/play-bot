@@ -4,6 +4,7 @@ creates a 2-player game, starts the bot on the other seat and opens your player 
 No API cost. Run scripts/setup-bot once first.
 
     scripts/play-bot [--expansions] [--second] [--player PLAYER] [--name You] [--no-open] [--classic]
+    scripts/play-bot --server-only    # start the servers without creating a game
 """
 import argparse
 import os
@@ -96,6 +97,8 @@ def main():
     ap.add_argument("--name", default="You", help="your name in the game")
     ap.add_argument("--no-open", action="store_true", help="print the link without opening it")
     ap.add_argument("--classic", action="store_true", help="open the game's own page, not the one-screen one")
+    ap.add_argument("--server-only", action="store_true",
+                    help="start the game server and the one-screen page, create no game")
     args = ap.parse_args()
     # Only the expansions have an evaluator (sim/value.js) to stop simulated games early.
     args.player = args.player or ("plan:32~4:2+buyall:160~4" if args.expansions else "plan:16:2+buyall")
@@ -105,6 +108,10 @@ def main():
         sys.exit(f"the bot needs a local server, not {url}: run scripts/setup-bot, or set base_url in config.json")
     (ROOT / "logs").mkdir(exist_ok=True)
     start_server(url)
+    if args.server_only:
+        page = one_screen(url)
+        print(f"Game server ready at {url}" + (f"; one-screen page at {page}" if page else ""))
+        return
     # The order of the seats is the order of play.
     seats = [("Bot", "green"), (args.name, "red")] if args.second else [(args.name, "red"), ("Bot", "green")]
     cmd = [sys.executable, str(ROOT / "tfm.py"), "create", "--players", "2", "--set", "undoOption=true"]
