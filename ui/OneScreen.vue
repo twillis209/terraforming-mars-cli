@@ -527,6 +527,7 @@ export default defineComponent({
     border-radius: 6px;
   }
   .one-actions .cardbox:has(> .colony-card) { zoom: 0.47; }
+  .one-choose { color: #f5b041; margin: 0 0 4px; }
 
   // Short windows: the sidebar's two groups of icons would run into each other.
   @media (max-height: 760px) { .sidebar-cont { zoom: 0.85; } }
