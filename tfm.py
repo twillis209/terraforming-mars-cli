@@ -498,7 +498,8 @@ def default_game_config(player_count):
         "undoOption": False,
         "showTimers": True,
         "fastModeOption": False,
-        "showOtherPlayersVP": False,
+        "showVP": "yours",
+        "showOtherPlayersVP": False,  # the older servers' name for it
         "aresExtremeVariant": False,
         "politicalAgendasExtension": "Standard",
         "solarPhaseOption": False,

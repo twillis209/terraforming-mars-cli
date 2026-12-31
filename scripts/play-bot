@@ -114,7 +114,8 @@ def main():
         return
     # The order of the seats is the order of play.
     seats = [("Bot", "green"), (args.name, "red")] if args.second else [(args.name, "red"), ("Bot", "green")]
-    cmd = [sys.executable, str(ROOT / "tfm.py"), "create", "--players", "2", "--set", "undoOption=true"]
+    cmd = [sys.executable, str(ROOT / "tfm.py"), "create", "--players", "2", "--set", "undoOption=true",
+           "--set", "showVP=all"]
     if args.expansions:
         for name in ("corpera", "prelude", "colonies"):
             cmd += ["--set", f"expansions.{name}=true"]
