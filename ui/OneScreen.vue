@@ -37,6 +37,7 @@
           <div v-for="colony in game.colonies" :key="colony.name" class="player-home-colony">
             <Colony :colony="colony" :active="colony.isActive" />
           </div>
+          <ColonyNote :playerView="playerView" />
         </div>
       </section>
       <section v-if="playerView.players.length > 1" class="one-goals" data-fit="box" data-max="1">
@@ -117,6 +118,7 @@
           <div v-for="colony in game.colonies" :key="colony.name" class="player-home-colony">
             <Colony :colony="colony" :active="colony.isActive" />
           </div>
+          <ColonyNote :playerView="playerView" />
         </div>
         <div v-else class="one-row">
           <div v-for="card in tableau" :key="card.name" class="cardbox">
@@ -139,6 +141,7 @@ import Board from '@/client/components/Board.vue';
 import Card from '@/client/components/card/Card.vue';
 import CardSortButtons from '@/client/components/CardSortButtons.vue';
 import Colony from '@/client/components/colonies/Colony.vue';
+import ColonyNote from './ColonyNote.vue';
 import KeyboardShortcuts from '@/client/components/KeyboardShortcuts.vue';
 import LogPanel from '@/client/components/logpanel/LogPanel.vue';
 import Milestones from '@/client/components/Milestones.vue';
@@ -175,7 +178,7 @@ export default defineComponent({
   name: 'PlayerHome',
   mixins: [HomeMixin],
   components: {
-    Awards, Board, Card, CardSortButtons, Colony, KeyboardShortcuts, LogPanel, Milestones, PlayerInfo, Sidebar,
+    Awards, Board, Card, CardSortButtons, Colony, ColonyNote, KeyboardShortcuts, LogPanel, Milestones, PlayerInfo, Sidebar,
     SortableCards, WaitingFor,
   },
   props: {
@@ -527,6 +530,8 @@ export default defineComponent({
     border-radius: 6px;
   }
   .one-actions .cardbox:has(> .colony-card) { zoom: 0.47; }
+  .one-colony-note { max-width: 520px; margin: 6px 0; color: #ccc; font: 17px/1.35 Ubuntu, sans-serif; }
+  .one-colonies .one-colony-note { font-size: 24px; }
   .one-choose { color: #f5b041; margin: 0 0 4px; }
 
   // Short windows: the sidebar's two groups of icons would run into each other.

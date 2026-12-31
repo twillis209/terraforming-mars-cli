@@ -67,7 +67,7 @@ def one_screen(game):
     from bot.simchooser import node_path
     ui = ROOT / "ui"
     built = ui / "dist" / "index.html"
-    sources = [ui / "OneScreen.vue", ui / "build.mjs"]
+    sources = [*ui.glob("*.vue"), ui / "build.mjs"]
     if not built.exists() or built.stat().st_mtime < max(f.stat().st_mtime for f in sources):
         done = subprocess.run([node_path(), "ui/build.mjs"], cwd=ROOT, capture_output=True, text=True)
         if done.returncode or not built.exists():

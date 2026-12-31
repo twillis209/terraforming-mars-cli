@@ -29,13 +29,23 @@ const CHOICES = [
     `    <label v-if="selectedOption === undefined" class="one-choose">{{ $t('Select one option') }}:</label>
     <label v-if="playerinput.warning !== undefined"`],
 ];
-const unticked = {
-  name: 'one-screen-unticked-choices',
+// The menus for trading and for building a colony say why the other tiles are missing.
+const COLONIES = [
+  ['    <div v-if="showsave === true" class="nofloat">',
+    '    <ColonyNote :playerView="playerView" :input="playerinput" />\n    <div v-if="showsave === true" class="nofloat">'],
+  ["import Colony from '@/client/components/colonies/Colony.vue';",
+    `import Colony from '@/client/components/colonies/Colony.vue';\nimport ColonyNote from ${JSON.stringify(path.join(ui, 'ColonyNote.vue'))};`],
+  ['    Colony,\n', '    Colony,\n    ColonyNote,\n'],
+];
+const CHANGES = {'OrOptions.vue': CHOICES, 'SelectColony.vue': COLONIES};
+const changed = {
+  name: 'one-screen-changes',
   enforce: 'pre',
   transform(code, id) {
-    if (!id.endsWith('/src/client/components/OrOptions.vue')) return null;
-    for (const [from, to] of CHOICES) {
-      if (code.split(from).length !== 2) throw new Error(`ui/build.mjs: OrOptions.vue has changed near "${from.trim()}"`);
+    const file = Object.keys(CHANGES).find((name) => id.endsWith('/src/client/components/' + name));
+    if (file === undefined) return null;
+    for (const [from, to] of CHANGES[file]) {
+      if (code.split(from).length !== 2) throw new Error(`ui/build.mjs: ${file} has changed near "${from.trim()}"`);
       code = code.replace(from, () => to);
     }
     return code;
@@ -48,7 +58,7 @@ await build({
   cacheDir: path.join(ui, 'dist/.vite'),
   publicDir: false,
   logLevel: 'error',
-  plugins: [unticked, vue({template: {transformAssetUrls: false}})],
+  plugins: [changed, vue({template: {transformAssetUrls: false}})],
   resolve: {
     alias: [
       {find: '@/client/components/PlayerHome.vue', replacement: path.join(ui, 'OneScreen.vue')},
