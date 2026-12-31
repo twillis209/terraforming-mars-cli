@@ -3,7 +3,7 @@
 // POLICY names the playout policy: rule or learned[=FILE]), "learned[=FILE]",
 // "uct:BUDGET[:c]", "plan:N[~GENS][:Z[:POLICY]]" (POLICY's move unless fair playouts clearly beat it; with
 // ~GENS the playouts stop that many generations on and an evaluator judges the position, sim/value.js).
-// Any of them with "+buy[:N[~GENS]]" searches research buys, "+buyall[:N[~GENS]]" also the opening (sim/buy.js).
+// Any of them with "+buy[:N[~GENS]]" searches research buys and draft picks, "+buyall[:N[~GENS]]" also the opening (sim/buy.js).
 // A player is {name, act(game, player) -> response body, stats}.
 const M = require('./moves');
 const P = require('./policies');
@@ -15,7 +15,7 @@ function withBuying(inner, {buy, playouts, gens, policy}, spec, seed) {
   const stats = Object.assign(inner.stats, {buys: 0, buyPlayouts: 0, buyPlayoutsFailed: 0, buyErrors: 0});
   let n = 0;
   return {name: spec, stats, act(game, player) {
-    const model = game.phase === 'research' ? player.getWaitingFor().toModel(player) : undefined;
+    const model = game.phase === 'research' || game.phase === 'drafting' ? player.getWaitingFor().toModel(player) : undefined;
     if (!B.handles(buy, model, game.phase)) return inner.act(game, player);
     try {
       const r = B.forGame(game, player, model, {seed: seed * 7919 + n++, playouts, gens, policy});

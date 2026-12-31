@@ -35,7 +35,8 @@ function margin(game, color) {
  * Hide what `color` cannot see in a parsed save: pool the draw pile with every opponent's
  * hand, sort, shuffle by `seed`, and deal back at the same sizes; reseed the engine's
  * generator. The result depends only on the seed and on what `color` can see. The discard
- * pile is treated as known, which slightly overstates what a player sees.
+ * pile is treated as known, which slightly overstates what a player sees. Later drafts are dropped:
+ * playouts pick and buy at random, so four random cards a player are as good, and faster.
  */
 function determinize(save, color, seed) {
   const next = P.mulberry32((Math.imul(seed | 0, 0x9E3779B1) + 97) >>> 0);
@@ -49,6 +50,7 @@ function determinize(save, color, seed) {
   for (const p of others) { p.cardsInHand = pool.slice(at, at + p.cardsInHand.length); at += p.cardsInHand.length; }
   save.projectDeck.drawPile = pool.slice(at);
   save.rng = {kind: 'sfc32', state: [0, 1, 2, 3].map(() => Math.floor(next() * 4294967296))};
+  save.gameOptions.draftVariant = false;
   hidePreludes(save, others, next);
   return save;
 }

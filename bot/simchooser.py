@@ -4,7 +4,7 @@ Design: docs/superpowers/specs/2026-12-17-inprocess-sim-design.md
 At "Take your first/next action" the latest save of the game is sent to a
 long-lived Node process, which searches on clones of the real engine and
 returns a complete response body. Players named "...+buy" or "...+buyall" also
-search card buying (sim/buy.js). Follow-up prompts inside a move are answered by
+search card buying and draft picks (sim/buy.js). Follow-up prompts inside a move are answered by
 the simulator's policy after replaying the move from the save. Every other prompt, and any failure, goes to
 the inner (rule) chooser. Needs a local server (the save is read from its
 database) and a game created with undoOption=true (so there is a save per action).
@@ -81,11 +81,14 @@ class SimChooser:
         return json.loads(line)
 
     def _buy_offer(self, player) -> list | None:
-        """Card names on offer when this player searches the pending buy prompt, else None."""
+        """Card names on offer when this player searches the pending buy or draft prompt, else None."""
         wf = player.get("waitingFor") or {}
         suffix = re.search(r"\+(buy|buyall)(:\d+(~\d+)?)?$", self.player_spec)
-        if not suffix or player.get("phase") != "research":
+        if not suffix or player.get("phase") not in ("research", "drafting"):
             return None
+        if player["phase"] == "drafting":
+            keep = wf.get("type") == "card" and tfm.title_of(wf).startswith("Select a card to keep")
+            return [c["name"] for c in wf["cards"]] if keep else None
         if wf.get("type") == "initialCards" and suffix[1] == "buyall":
             groups = wf["options"]
         elif wf.get("type") == "card" and "to buy" in tfm.title_of(wf):
@@ -153,7 +156,7 @@ class SimChooser:
                 self.game_id = sim.game_id_of(player)
             _, game = sim._load(self.game_id, None, sim.MAIN_DB)
             if game.get("generation") != player.get("generation") or (
-                    game.get("phase") != "research" if offer is not None else
+                    game.get("phase") != player.get("phase") if offer is not None else
                     game.get("activePlayer") != player.get("id")
                     or game.get("gameAge") != player.get("gameAge")):
                 raise sim.SimError("stale save")

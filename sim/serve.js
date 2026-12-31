@@ -2,7 +2,7 @@
 // Search service for tfmbot.py: one JSON request per line on stdin, one reply per line
 // on stdout. Request: {id, save, color, player, seed}; `save` is the serialized game at
 // an action menu, `color` the seat to move, `player` a name from sim/players.js. With a
-// "+buy" or "+buyall" player the save may instead be at that seat's buy prompt; then `offer`
+// "+buy" or "+buyall" player the save may instead be at that seat's buy prompt or draft pick; then `offer`
 // lists the card names really on offer, to check that the reloaded save deals the same.
 // A follow-up prompt inside a move (where to put a tile, whom to hit) is in no save: send
 // `prompt` (the real waitingFor) and `replay`, the seat's own answers since the save.
@@ -18,7 +18,7 @@ const B = require('./buy');
 function buy(req, model, spec, t0) {
   const dealt = (model.type === 'card' ? [model] : model.options).flatMap(B.names).sort().join('|');
   if (dealt !== (req.offer || []).slice().sort().join('|')) throw new Error('the save does not deal the real offer');
-  const r = B.choose({text: JSON.stringify(req.save), color: req.color, model, phase: 'research',
+  const r = B.choose({text: JSON.stringify(req.save), color: req.color, model, phase: req.save.phase,
     seed: Number(req.seed || 1), playouts: spec.playouts, gens: spec.gens, policy: spec.policy});
   return {body: r.body, stats: r.stats.map((s) => ({label: s.label, mean: +s.mean.toFixed(2), se: null, n: s.n, bought: s.bought})),
     searched: true, playouts: r.playouts, failed: r.failed, ms: Date.now() - t0};

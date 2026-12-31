@@ -3,7 +3,7 @@
 creates a 2-player game, starts the bot on the other seat and opens your player link.
 No API cost. Run scripts/setup-bot once first.
 
-    scripts/play-bot [--expansions] [--second] [--player PLAYER] [--name You] [--no-open] [--classic]
+    scripts/play-bot [--expansions [--draft]] [--second] [--player PLAYER] [--name You] [--no-open] [--classic]
     scripts/play-bot --server-only    # start the servers without creating a game
 """
 import argparse
@@ -91,6 +91,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--expansions", action="store_true",
                     help="play with Corporate Era, Prelude and Colonies, all three together")
+    ap.add_argument("--draft", action="store_true",
+                    help="with --expansions: draft the four cards of each generation after the first")
     ap.add_argument("--second", action="store_true", help="the bot takes the first turn")
     ap.add_argument("--player", help="bot strength (sim/players.js); default plan:16:2+buyall, or "
                     "plan:32~4:2+buyall:160~4 with --expansions")
@@ -100,6 +102,8 @@ def main():
     ap.add_argument("--server-only", action="store_true",
                     help="start the game server and the one-screen page, create no game")
     args = ap.parse_args()
+    if args.draft and not args.expansions:
+        ap.error("--draft needs --expansions")
     # Only the expansions have an evaluator (sim/value.js) to stop simulated games early.
     args.player = args.player or ("plan:32~4:2+buyall:160~4" if args.expansions else "plan:16:2+buyall")
     import tfm
@@ -119,6 +123,8 @@ def main():
     if args.expansions:
         for name in ("corpera", "prelude", "colonies"):
             cmd += ["--set", f"expansions.{name}=true"]
+    if args.draft:
+        cmd += ["--set", "draftVariant=true"]
     for name, color in seats:
         cmd += ["--player", f"{name}:{color}"]
     made = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)

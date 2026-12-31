@@ -2,7 +2,7 @@
 // In-process matches between two named players, as mirrored pairs (the same deal
 // twice with seats swapped), spread over worker threads.
 //   node sim/arena.js --a flat:16 --b rule --pairs 50 [--threads 10] [--seed 1] [--out FILE]
-//                      [--setup full]   (Corporate Era, Prelude and Colonies)
+//                      [--setup full|draft]   (Corporate Era, Prelude and Colonies; draft: and a draft each generation)
 //                      [--record FILE]   (append one line per search decision, for sim/fit_policy.py)
 const {Worker, isMainThread, parentPort, workerData} = require('worker_threads');
 const os = require('os');
@@ -59,8 +59,8 @@ if (!isMainThread) {
     console.error('usage: node sim/arena.js --a PLAYER --b PLAYER --pairs N [--threads T] [--seed S] [--out FILE]');
     process.exit(2);
   }
-  if (args.setup && !['base', 'full'].includes(args.setup)) {
-    console.error('--setup is base or full');
+  if (args.setup && !['base', 'full', 'draft'].includes(args.setup)) {
+    console.error('--setup is base, full or draft');
     process.exit(2);
   }
   const pairs = Number(args.pairs);

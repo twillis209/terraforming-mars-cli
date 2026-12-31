@@ -80,11 +80,13 @@ const BASE_OPTIONS = {
     ceo: false, starwars: false, underworld: false, deltaProject: false},
 };
 
-// The two supported setups: the base game, and Corporate Era, Prelude and Colonies all together.
+// The two supported setups: the base game, and Corporate Era, Prelude and Colonies all together. The
+// second can also be played with a draft each generation.
 const SETUPS = {
   base: {},
   full: {expansions: {...BASE_OPTIONS.expansions, corpera: true, prelude: true, colonies: true}},
 };
+SETUPS.draft = {...SETUPS.full, draftVariant: true};
 
 /** 'base' or 'full' for a save's or game's options, or undefined for any other mix of expansions. */
 function setupOf(gameOptions) {

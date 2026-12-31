@@ -1,8 +1,9 @@
 # Terraforming Mars CLI
 
 Play Terraforming Mars in your browser against a bot that runs on your own computer:
-[how to play](#play-against-the-bot). It plays 2-player games on the Tharsis map, without drafting: either the base game
-(no expansions, no Corporate Era), or Corporate Era, Prelude and Colonies all together.
+[how to play](#play-against-the-bot). It plays 2-player games on the Tharsis map: either the base game
+(no expansions, no Corporate Era), or Corporate Era, Prelude and Colonies all together,
+with or without drafting.
 
 You can also use the repo as it was first intended, with
 [an AI coding agent](#use-an-ai-agent) that advises you or plays for you.
@@ -50,6 +51,7 @@ Options, which you can combine:
 
 | Option | Effect |
 |---|---|
+| `--draft` | With `--expansions`: draft the four cards of each generation after the first |
 | `--second` | The bot goes first |
 | `--classic` | Use the game's own page instead of the one-screen one |
 | `--player learned+buyall` | Medium bot |
