@@ -54,9 +54,30 @@ Options, which you can combine:
 | `--draft` | With `--expansions`: draft the four cards of each generation after the first |
 | `--second` | The bot goes first |
 | `--classic` | Use the game's own page instead of the one-screen one |
-| `--player learned+buyall` | Medium bot |
-| `--player learned` | Easy bot |
-| `--player rule` | Beginner bot |
+| `--player PLAYER` | Play an easier bot: see [Difficulty](#difficulty) |
+
+### Difficulty
+
+There are four levels, and each works with every kind of game:
+
+| Level | Option | How it plays |
+|---|---|---|
+| Hard | none (the default) | Before each action, simulates games to check whether another move beats its first choice. Chooses its cards the same way |
+| Medium | `--player learned+buyall` | Simulates games to choose cards, but plays its first choice of action |
+| Easy | `--player learned` | Always plays its first choice, learned from games against itself. Buys and drafts cards without simulating |
+| Beginner | `--player rule` | Follows a few fixed rules |
+
+In matches between the bots, each level won at least 80% of its games against the one below.
+
+How hard the default bot is also depends on the kind of game. Bots can't measure this, because
+in every match both sides play the same kind of game. The only guide is games against people,
+and there are few of those:
+
+| Game | Default bot against people |
+|---|---|
+| Base game | The most tested. Won 4 of 5 since it was last retrained |
+| `--expansions` | Won the only game recorded so far |
+| `--expansions --draft` | Drew its only game 100–100, losing the tie-break on leftover M€ |
 
 ### Play offline
 
